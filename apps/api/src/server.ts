@@ -1,4 +1,5 @@
 import multipart from '@fastify/multipart';
+import type { EmbeddingProvider, LlmProvider } from '@finsmartdoc/core';
 import type { Db } from '@finsmartdoc/db';
 import type { ObjectStorage } from '@finsmartdoc/storage';
 import Fastify, {
@@ -16,14 +17,18 @@ import { AppError } from './errors.js';
 import type { IngestQueue } from './queue.js';
 import { documentRoutes } from './routes/documents.js';
 import { healthRoutes } from './routes/health.js';
+import { queryRoutes } from './routes/query.js';
 
 export interface ServerDeps {
   db: Db;
   storage: ObjectStorage;
   queue: IngestQueue;
+  embedder: EmbeddingProvider;
+  llm: LlmProvider;
   config: {
     maxUploadBytes: number;
     devUserId: string;
+    retrieval: { topK: number; candidates: number; rrfK: number };
   };
 }
 
@@ -67,6 +72,7 @@ export async function buildServer(
 
   await app.register(healthRoutes, { deps });
   await app.register(documentRoutes, { deps });
+  await app.register(queryRoutes, { deps });
 
   return app;
 }
