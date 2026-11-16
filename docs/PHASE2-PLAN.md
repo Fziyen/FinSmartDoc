@@ -6,6 +6,7 @@ Status: **Approved; milestone 1 done.** Written 2026-11-16, after phase 1 (see [
 |---|---|
 | Plan approval | Approved 2026-11-16 |
 | Sign-off 1 (golden set) | Approved 2026-11-16: 82 questions over 20 documents, as drafted. Owner-written hard questions were not added yet; they can be added at any time, and the baselines are re-recorded when the set changes |
+| Milestone 2 (harness + retrieval suite) | Done 2026-11-16: retrieval baseline recorded in `packages/eval/baselines/retrieval.json` (see §12) |
 | Sign-off 2 (grading) | Pending (milestone 3) |
 
 ## 1. Goal
@@ -295,3 +296,42 @@ answer runs) in your `.env`. Nothing paid runs before you say go.
   for phase 3's large levers (reranking, chunk size), not for fine prompt tuning.
 - **Ollama runs** use the same harness (`LLM_PROVIDER=ollama`), so the local model can be
   compared with Haiku on the same questions once it is installed.
+
+## 12. Results so far
+
+### Retrieval baseline (milestone 2, 2026-11-16)
+`voyage-4` (1024 dims) from the committed cache, hybrid retrieval with production settings
+(topK 10 for the @10 metrics, 40 candidates, RRF k 60, chunk target 1,200, context header
+on), 71 answerable questions, 128 chunks. 95% bootstrap intervals in brackets.
+
+| Group | n | recall@10 | MRR@10 | nDCG@10 | hit@1 |
+|---|---|---|---|---|---|
+| overall | 71 | 92.3 [85.9–97.9] | 74.0 [65.0–82.2] | 78.2 [70.5–85.2] | 63.4 [52.1–74.6] |
+| Finnish | 35 | 92.9 | 74.5 | 78.5 | 62.9 |
+| English | 36 | 91.7 | 73.5 | 77.9 | 63.9 |
+| cross-lingual | 10 | 60.0 | 23.3 | 32.2 | 10.0 |
+| paraphrase | 8 | 87.5 | 64.1 | 69.7 | 50.0 |
+| factoid / numeric / table-list | 44 | 100.0 | 83–88 | 87–91 | 70–83 |
+
+For comparison, the fake word-matching embedder scores 79.6 recall@10 overall and 10.0 on
+cross-lingual questions. Real vectors are what make cross-language retrieval possible, and
+the eval can see the difference.
+
+### Findings for phase 3
+1. **Cross-language questions are the weak spot** (recall@10 60%). Two failure modes:
+   an English question about the Finnish maintenance agreement is swamped by the English
+   MSA on the same topic (`en-xl-03`), and a Finnish question finds the right English
+   document but the wrong section (`fi-xl-01`). Candidates: reranking, query translation,
+   or weighting the vector branch higher for cross-language queries.
+2. **Ranking finds the evidence but often not first** (recall@10 92%, hit@1 63%). A
+   reranker should mainly lift MRR and hit@1.
+3. **Full-text ranking favours long, term-dense chunks.** With word matching only, the
+   long MSA outranks the statement of work's fee section (`en-num-03`). `ts_rank_cd`
+   without length normalisation is the likely cause.
+
+### Notes
+- The Voyage account has no payment method, so it runs at the free-tier limits (3 requests
+  and 10,000 tokens per minute). `pnpm eval:embed` batches and paces requests to fit:
+  filling the cache took 5 requests and 28,693 tokens. Adding a payment method lifts the
+  limits; the free token allowance still applies.
+
