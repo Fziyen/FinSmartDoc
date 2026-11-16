@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { canReadDocument, type UserContext } from '@finsmartdoc/core';
-import { and, chunks, count, desc, documentUnits, documents, eq, type Db } from '@finsmartdoc/db';
+import { and, asc, count, desc, documentUnits, documents, eq, sql, type Db } from '@finsmartdoc/db';
 import { documentObjectKey } from '@finsmartdoc/storage';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { resolveUserContext } from '../auth/dev-user.js';
 import {
   badRequest,
   conflict,
+  forbidden,
   notFound,
   payloadTooLarge,
   unsupportedMediaType,
@@ -27,11 +28,21 @@ const DocumentSummary = z.object({
   pageCount: z.number().nullable(),
   createdAt: z.date(),
   processedAt: z.date().nullable(),
+  chunkCount: z.number(),
+  isOwner: z.boolean(),
 });
 
 const DocumentDetail = DocumentSummary.extend({
   unitCount: z.number(),
-  chunkCount: z.number(),
+});
+
+const UnitSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(['page', 'section']),
+  ordinal: z.number(),
+  pageNumber: z.number().nullable(),
+  headingPath: z.array(z.string()).nullable(),
+  text: z.string(),
 });
 
 const summaryColumns = {
@@ -46,7 +57,13 @@ const summaryColumns = {
   pageCount: documents.pageCount,
   createdAt: documents.createdAt,
   processedAt: documents.processedAt,
+  // Qualified explicitly: inside a select list drizzle renders columns unqualified, and a bare
+  // "id" in this subquery would resolve to chunks.id.
+  chunkCount: sql<number>`(select count(*)::int from chunks c where c.document_id = "documents"."id")`,
 };
+
+const isOwnerColumn = (user: UserContext) =>
+  sql<boolean>`(${documents.ownerId} = ${user.userId})`.as('is_owner');
 
 export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { deps }) => {
   const { db, storage, queue, config } = deps;
@@ -129,7 +146,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     async (request) => {
       const user = resolveUserContext(request, config.devUserId);
       const rows = await db
-        .select(summaryColumns)
+        .select({ ...summaryColumns, isOwner: isOwnerColumn(user) })
         .from(documents)
         .where(canReadDocument(user))
         .orderBy(desc(documents.createdAt))
@@ -149,16 +166,102 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     async (request) => {
       const user = resolveUserContext(request, config.devUserId);
       const [doc] = await db
-        .select(summaryColumns)
+        .select({ ...summaryColumns, isOwner: isOwnerColumn(user) })
         .from(documents)
         .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
       if (!doc) throw notFound('Document');
 
-      const [[units], [chunkRows]] = await Promise.all([
-        db.select({ n: count() }).from(documentUnits).where(eq(documentUnits.documentId, doc.id)),
-        db.select({ n: count() }).from(chunks).where(eq(chunks.documentId, doc.id)),
-      ]);
-      return { ...doc, unitCount: units?.n ?? 0, chunkCount: chunkRows?.n ?? 0 };
+      const [units] = await db
+        .select({ n: count() })
+        .from(documentUnits)
+        .where(eq(documentUnits.documentId, doc.id));
+      return { ...doc, unitCount: units?.n ?? 0 };
+    },
+  );
+
+  /** Deletes a document, everything derived from it, and its original file. Owner only. */
+  app.delete(
+    '/documents/:id',
+    { schema: { params: z.object({ id: z.uuid() }) } },
+    async (request, reply) => {
+      const user = resolveUserContext(request, config.devUserId);
+      const [doc] = await db
+        .select({ id: documents.id, ownerId: documents.ownerId, storageKey: documents.storageKey })
+        .from(documents)
+        .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
+      if (!doc) throw notFound('Document');
+      if (doc.ownerId !== user.userId) throw forbidden('Only the owner can delete this document');
+
+      // Cascades to units, chunks, embeddings and ingestion runs.
+      await db.delete(documents).where(eq(documents.id, doc.id));
+      try {
+        await storage.delete(doc.storageKey);
+      } catch (err) {
+        // The database row is gone, so the document is deleted for users; log the orphan.
+        request.log.warn({ err, storageKey: doc.storageKey }, 'could not delete stored file');
+      }
+      request.log.info({ documentId: doc.id }, 'document deleted');
+      return reply.status(204).send();
+    },
+  );
+
+  /** The original uploaded file, for in-browser preview (inline) or download. */
+  app.get(
+    '/documents/:id/file',
+    { schema: { params: z.object({ id: z.uuid() }) } },
+    async (request, reply) => {
+      const user = resolveUserContext(request, config.devUserId);
+      const [doc] = await db
+        .select({
+          storageKey: documents.storageKey,
+          mimeType: documents.mimeType,
+          filename: documents.filename,
+        })
+        .from(documents)
+        .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
+      if (!doc) throw notFound('Document');
+      const bytes = await storage.get(doc.storageKey);
+      return reply
+        .header('content-type', doc.mimeType)
+        .header(
+          'content-disposition',
+          `inline; filename*=UTF-8''${encodeURIComponent(doc.filename)}`,
+        )
+        .header('x-content-type-options', 'nosniff')
+        .header('cache-control', 'private, max-age=300')
+        .send(Buffer.from(bytes));
+    },
+  );
+
+  /** Extracted text per page (PDF) or section (DOCX), for the text preview. */
+  app.get(
+    '/documents/:id/units',
+    {
+      schema: {
+        params: z.object({ id: z.uuid() }),
+        response: { 200: z.object({ units: z.array(UnitSchema) }) },
+      },
+    },
+    async (request) => {
+      const user = resolveUserContext(request, config.devUserId);
+      const [doc] = await db
+        .select({ id: documents.id })
+        .from(documents)
+        .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
+      if (!doc) throw notFound('Document');
+      const units = await db
+        .select({
+          id: documentUnits.id,
+          kind: documentUnits.kind,
+          ordinal: documentUnits.ordinal,
+          pageNumber: documentUnits.pageNumber,
+          headingPath: documentUnits.headingPath,
+          text: documentUnits.text,
+        })
+        .from(documentUnits)
+        .where(eq(documentUnits.documentId, doc.id))
+        .orderBy(asc(documentUnits.ordinal));
+      return { units };
     },
   );
 
