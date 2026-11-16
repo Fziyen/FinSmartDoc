@@ -25,7 +25,10 @@
     "eval:validate": "pnpm --filter @finsmartdoc/eval validate",
     "eval:review": "pnpm --filter @finsmartdoc/eval review",
     "eval:embed": "pnpm --filter @finsmartdoc/eval embed",
-    "eval:retrieval": "pnpm --filter @finsmartdoc/eval retrieval"
+    "eval:retrieval": "pnpm --filter @finsmartdoc/eval retrieval",
+    "eval:answer": "pnpm --filter @finsmartdoc/eval answer",
+    "eval:judge-check": "pnpm --filter @finsmartdoc/eval judge-check",
+    "eval:calibrate": "pnpm --filter @finsmartdoc/eval calibrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
