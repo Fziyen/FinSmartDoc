@@ -18,14 +18,17 @@
     "format": "prettier --write .",
     "db:generate": "pnpm --filter @finsmartdoc/db generate",
     "db:migrate": "pnpm --filter @finsmartdoc/db migrate",
-    "db:studio": "pnpm --filter @finsmartdoc/db studio"
+    "db:studio": "pnpm --filter @finsmartdoc/db studio",
+    "fixtures": "tsx scripts/make-fixtures.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
     "@types/node": "^24.0.0",
+    "docx": "^9.15.4",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.0",
     "globals": "^17.0.0",
+    "pdf-lib": "^1.17.1",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
