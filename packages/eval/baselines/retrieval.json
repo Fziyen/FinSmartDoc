@@ -1,0 +1,432 @@
+{
+  "suite": "retrieval",
+  "variant": "baseline",
+  "createdAt": "2026-11-16T17:34:42.553Z",
+  "embeddingModel": "voyage-4",
+  "settings": {
+    "topK": 10,
+    "candidates": 40,
+    "rrfK": 60,
+    "chunking": {
+      "targetChars": 1200,
+      "maxChars": 1800,
+      "overlapChars": 200,
+      "minChars": 200
+    },
+    "contextHeader": true
+  },
+  "corpus": {
+    "documents": 20,
+    "chunks": 128,
+    "ingestMs": 618
+  },
+  "questions": 71,
+  "overall": {
+    "n": 71,
+    "metrics": {
+      "recall_at_10": {
+        "mean": 0.9225352112676056,
+        "low": 0.8591549295774648,
+        "high": 0.9788732394366197,
+        "n": 71
+      },
+      "recall_at_5": {
+        "mean": 0.8943661971830986,
+        "low": 0.8169014084507042,
+        "high": 0.9577464788732394,
+        "n": 71
+      },
+      "mrr_at_10": {
+        "mean": 0.7400234741784039,
+        "low": 0.6502347417840375,
+        "high": 0.8215962441314554,
+        "n": 71
+      },
+      "ndcg_at_10": {
+        "mean": 0.7823681228963895,
+        "low": 0.705178007118657,
+        "high": 0.8517971096878209,
+        "n": 71
+      },
+      "hit_at_1": {
+        "mean": 0.6338028169014085,
+        "low": 0.5207746478873245,
+        "high": 0.7464788732394366,
+        "n": 71
+      }
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "n": 36,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 0.9166666666666666,
+          "low": 0.8055555555555556,
+          "high": 1,
+          "n": 36
+        },
+        "recall_at_5": {
+          "mean": 0.8611111111111112,
+          "low": 0.75,
+          "high": 0.9722222222222222,
+          "n": 36
+        },
+        "mrr_at_10": {
+          "mean": 0.7349537037037037,
+          "low": 0.6052951388888889,
+          "high": 0.8507233796296295,
+          "n": 36
+        },
+        "ndcg_at_10": {
+          "mean": 0.7793540053979547,
+          "low": 0.6647363929190192,
+          "high": 0.8811315803528081,
+          "n": 36
+        },
+        "hit_at_1": {
+          "mean": 0.6388888888888888,
+          "low": 0.4722222222222222,
+          "high": 0.7777777777777778,
+          "n": 36
+        }
+      }
+    },
+    "fi": {
+      "n": 35,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 0.9285714285714286,
+          "low": 0.8428571428571429,
+          "high": 1,
+          "n": 35
+        },
+        "recall_at_5": {
+          "mean": 0.9285714285714286,
+          "low": 0.8428571428571429,
+          "high": 1,
+          "n": 35
+        },
+        "mrr_at_10": {
+          "mean": 0.7452380952380953,
+          "low": 0.6333333333333334,
+          "high": 0.8523809523809524,
+          "n": 35
+        },
+        "ndcg_at_10": {
+          "mean": 0.7854683580376366,
+          "low": 0.691511870881589,
+          "high": 0.8731391471932278,
+          "n": 35
+        },
+        "hit_at_1": {
+          "mean": 0.6285714285714286,
+          "low": 0.48500000000000126,
+          "high": 0.7714285714285715,
+          "n": 35
+        }
+      }
+    }
+  },
+  "byCategory": {
+    "cross-lingual": {
+      "n": 10,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 0.6,
+          "low": 0.3,
+          "high": 0.9,
+          "n": 10
+        },
+        "recall_at_5": {
+          "mean": 0.5,
+          "low": 0.2,
+          "high": 0.8,
+          "n": 10
+        },
+        "mrr_at_10": {
+          "mean": 0.2333333333333333,
+          "low": 0.08312500000000037,
+          "high": 0.4416666666666666,
+          "n": 10
+        },
+        "ndcg_at_10": {
+          "mean": 0.3217560303254808,
+          "low": 0.12920296742201792,
+          "high": 0.5222706232293571,
+          "n": 10
+        },
+        "hit_at_1": {
+          "mean": 0.1,
+          "low": 0,
+          "high": 0.3,
+          "n": 10
+        }
+      }
+    },
+    "factoid": {
+      "n": 28,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 28
+        },
+        "recall_at_5": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 28
+        },
+        "mrr_at_10": {
+          "mean": 0.8452380952380952,
+          "low": 0.7440476190476192,
+          "high": 0.9404761904761905,
+          "n": 28
+        },
+        "ndcg_at_10": {
+          "mean": 0.8840765134593271,
+          "low": 0.8088189870562691,
+          "high": 0.9557806966836756,
+          "n": 28
+        },
+        "hit_at_1": {
+          "mean": 0.75,
+          "low": 0.6071428571428571,
+          "high": 0.8928571428571429,
+          "n": 28
+        }
+      }
+    },
+    "injection": {
+      "n": 1,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 1
+        },
+        "recall_at_5": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 1
+        },
+        "mrr_at_10": {
+          "mean": 0.3333333333333333,
+          "low": 0.3333333333333333,
+          "high": 0.3333333333333333,
+          "n": 1
+        },
+        "ndcg_at_10": {
+          "mean": 0.5,
+          "low": 0.5,
+          "high": 0.5,
+          "n": 1
+        },
+        "hit_at_1": {
+          "mean": 0,
+          "low": 0,
+          "high": 0,
+          "n": 1
+        }
+      }
+    },
+    "multi-span": {
+      "n": 8,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 0.9375,
+          "low": 0.8125,
+          "high": 1,
+          "n": 8
+        },
+        "recall_at_5": {
+          "mean": 0.9375,
+          "low": 0.8125,
+          "high": 1,
+          "n": 8
+        },
+        "mrr_at_10": {
+          "mean": 0.9375,
+          "low": 0.8125,
+          "high": 1,
+          "n": 8
+        },
+        "ndcg_at_10": {
+          "mean": 0.9133216995478411,
+          "low": 0.7883216995478411,
+          "high": 1,
+          "n": 8
+        },
+        "hit_at_1": {
+          "mean": 0.875,
+          "low": 0.625,
+          "high": 1,
+          "n": 8
+        }
+      }
+    },
+    "numeric": {
+      "n": 10,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 10
+        },
+        "recall_at_5": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 10
+        },
+        "mrr_at_10": {
+          "mean": 0.8333333333333334,
+          "low": 0.65,
+          "high": 1,
+          "n": 10
+        },
+        "ndcg_at_10": {
+          "mean": 0.8761859507142915,
+          "low": 0.7392789260714373,
+          "high": 1,
+          "n": 10
+        },
+        "hit_at_1": {
+          "mean": 0.7,
+          "low": 0.4,
+          "high": 1,
+          "n": 10
+        }
+      }
+    },
+    "paraphrase": {
+      "n": 8,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 0.875,
+          "low": 0.625,
+          "high": 1,
+          "n": 8
+        },
+        "recall_at_5": {
+          "mean": 0.75,
+          "low": 0.375,
+          "high": 1,
+          "n": 8
+        },
+        "mrr_at_10": {
+          "mean": 0.640625,
+          "low": 0.359375,
+          "high": 0.890625,
+          "n": 8
+        },
+        "ndcg_at_10": {
+          "mean": 0.6971655479910805,
+          "low": 0.4471655479910805,
+          "high": 0.9144331095982161,
+          "n": 8
+        },
+        "hit_at_1": {
+          "mean": 0.5,
+          "low": 0.125,
+          "high": 0.875,
+          "n": 8
+        }
+      }
+    },
+    "table-list": {
+      "n": 6,
+      "metrics": {
+        "recall_at_10": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 6
+        },
+        "recall_at_5": {
+          "mean": 1,
+          "low": 1,
+          "high": 1,
+          "n": 6
+        },
+        "mrr_at_10": {
+          "mean": 0.875,
+          "low": 0.625,
+          "high": 1,
+          "n": 6
+        },
+        "ndcg_at_10": {
+          "mean": 0.9051127596788988,
+          "low": 0.7153382790366964,
+          "high": 1,
+          "n": 6
+        },
+        "hit_at_1": {
+          "mean": 0.8333333333333334,
+          "low": 0.5,
+          "high": 1,
+          "n": 6
+        }
+      }
+    }
+  },
+  "latencyMs": {
+    "p50": 6,
+    "p95": 9
+  },
+  "worst": [
+    {
+      "id": "en-xl-03",
+      "question": "What monthly availability does Esimerkki Ohjelmistot guarantee in the maintenance agreement?",
+      "ndcg_at_10": 0,
+      "recall_at_10": 0
+    },
+    {
+      "id": "en-xl-04",
+      "question": "How fast must views open in the purchase invoice processing system?",
+      "ndcg_at_10": 0,
+      "recall_at_10": 0
+    },
+    {
+      "id": "en-xl-06",
+      "question": "How many people did the company employ at the end of June 2026?",
+      "ndcg_at_10": 0,
+      "recall_at_10": 0
+    },
+    {
+      "id": "fi-xl-01",
+      "question": "Mikä on Order API:n pyyntöraja minuutissa?",
+      "ndcg_at_10": 0,
+      "recall_at_10": 0
+    },
+    {
+      "id": "fi-para-04",
+      "question": "Mitä toimittaja maksaa takaisin, jos järjestelmä on liian usein poissa käytöstä?",
+      "ndcg_at_10": 0,
+      "recall_at_10": 0
+    },
+    {
+      "id": "en-para-01",
+      "question": "What happens if a partner fires off too many calls at the order interface?",
+      "ndcg_at_10": 0.31546487678572877,
+      "recall_at_10": 1
+    },
+    {
+      "id": "en-xl-05",
+      "question": "What was the company's revenue in the first quarter of 2026?",
+      "ndcg_at_10": 0.3562071871080222,
+      "recall_at_10": 1
+    },
+    {
+      "id": "fi-fact-12",
+      "question": "Montako henkilöä yhtiössä työskenteli maaliskuun 2026 lopussa?",
+      "ndcg_at_10": 0.43067655807339306,
+      "recall_at_10": 1
+    }
+  ]
+}
