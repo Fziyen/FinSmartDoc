@@ -1,0 +1,259 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from 'drizzle-orm/pg-core';
+import { regconfig, tsvector } from './custom-types.js';
+
+/**
+ * Vector size is fixed because HNSW indexes need a fixed-size column.
+ * Every embedding model we benchmark must be able to output this many dimensions.
+ */
+export const EMBEDDING_DIMENSIONS = 1024;
+
+const timestamps = {
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+// ---------------------------------------------------------------------------
+// documents
+// ---------------------------------------------------------------------------
+
+export const documentStatus = pgEnum('document_status', [
+  'queued',
+  'processing',
+  'ready',
+  'failed',
+]);
+
+export const documents = pgTable(
+  'documents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Uploading user. Access check: owner_id = user OR acl_principals && principals. */
+    ownerId: text('owner_id').notNull(),
+    /** Extra users/groups allowed to read. Filled in by phase 4 (auth). */
+    aclPrincipals: text('acl_principals')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    title: text('title').notNull(),
+    filename: text('filename').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    sha256: text('sha256').notNull(),
+    storageKey: text('storage_key').notNull(),
+    status: documentStatus('status').notNull().default('queued'),
+    error: text('error'),
+    /** Dominant language: 'fi' | 'en' | 'other'. */
+    language: text('language'),
+    pageCount: integer('page_count'),
+    processedAt: timestamp('processed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index('documents_owner_id_idx').on(t.ownerId),
+    index('documents_acl_principals_idx').using('gin', t.aclPrincipals),
+    uniqueIndex('documents_owner_sha256_uq').on(t.ownerId, t.sha256),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// document_units: the citable source text (a PDF page or a DOCX section)
+// ---------------------------------------------------------------------------
+
+export const unitKind = pgEnum('unit_kind', ['page', 'section']);
+
+export const documentUnits = pgTable(
+  'document_units',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    kind: unitKind('kind').notNull(),
+    /** 0-based order within the document. */
+    ordinal: integer('ordinal').notNull(),
+    /** 1-based; PDF pages only. */
+    pageNumber: integer('page_number'),
+    /** DOCX only, e.g. {'3 Maksuehdot','3.2 Viivästyskorko'}. */
+    headingPath: text('heading_path').array(),
+    /** Normalized text; all chunk offsets point into this. */
+    text: text('text').notNull(),
+    /** DOCX: start offset of each paragraph in `text`. */
+    paragraphOffsets: integer('paragraph_offsets').array(),
+  },
+  (t) => [
+    uniqueIndex('document_units_document_ordinal_uq').on(t.documentId, t.ordinal),
+    check(
+      'document_units_kind_location_ck',
+      sql`(${t.kind} = 'page' AND ${t.pageNumber} IS NOT NULL) OR (${t.kind} = 'section' AND ${t.pageNumber} IS NULL)`,
+    ),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// chunks
+// ---------------------------------------------------------------------------
+
+export const chunks = pgTable(
+  'chunks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    unitId: uuid('unit_id')
+      .notNull()
+      .references(() => documentUnits.id, { onDelete: 'cascade' }),
+    chunkIndex: integer('chunk_index').notNull(),
+    /** Copied from the unit (PDF). */
+    pageNumber: integer('page_number'),
+    /** Last element of the unit's heading path (DOCX). */
+    sectionHeading: text('section_heading'),
+    /** DOCX paragraph index range within the section, inclusive. */
+    paragraphStart: integer('paragraph_start'),
+    paragraphEnd: integer('paragraph_end'),
+    /** Half-open [char_start, char_end) into document_units.text. */
+    charStart: integer('char_start').notNull(),
+    charEnd: integer('char_end').notNull(),
+    /** 'fi' | 'en' | 'other'. */
+    language: text('language').notNull(),
+    tsConfig: regconfig('ts_config').notNull(),
+    content: text('content').notNull(),
+    tokenEstimate: integer('token_estimate').notNull(),
+    contentTsv: tsvector('content_tsv')
+      .notNull()
+      .generatedAlwaysAs(sql`to_tsvector(ts_config, content)`),
+  },
+  (t) => [
+    index('chunks_document_id_idx').on(t.documentId),
+    uniqueIndex('chunks_document_chunk_index_uq').on(t.documentId, t.chunkIndex),
+    index('chunks_content_tsv_idx').using('gin', t.contentTsv),
+    index('chunks_ts_config_idx').on(t.tsConfig),
+    check('chunks_offsets_ck', sql`${t.charStart} >= 0 AND ${t.charEnd} > ${t.charStart}`),
+    check('chunks_language_ck', sql`${t.language} IN ('fi', 'en', 'other')`),
+    check(
+      'chunks_ts_config_ck',
+      sql`${t.tsConfig} IN ('finnish'::regconfig, 'english'::regconfig, 'simple'::regconfig)`,
+    ),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// chunk_embeddings: one row per (chunk, model) so models can be compared side by side
+// ---------------------------------------------------------------------------
+
+export const chunkEmbeddings = pgTable(
+  'chunk_embeddings',
+  {
+    chunkId: uuid('chunk_id')
+      .notNull()
+      .references(() => chunks.id, { onDelete: 'cascade' }),
+    model: text('model').notNull(),
+    embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.chunkId, t.model] }),
+    index('chunk_embeddings_embedding_hnsw_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// ingestion_runs: one row per worker attempt (design rule 6, ingestion side)
+// ---------------------------------------------------------------------------
+
+export const ingestionRunStatus = pgEnum('ingestion_run_status', [
+  'running',
+  'succeeded',
+  'failed',
+]);
+
+export const ingestionRuns = pgTable(
+  'ingestion_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    status: ingestionRunStatus('status').notNull().default('running'),
+    parseMs: integer('parse_ms'),
+    chunkMs: integer('chunk_ms'),
+    embedMs: integer('embed_ms'),
+    totalMs: integer('total_ms'),
+    unitCount: integer('unit_count'),
+    chunkCount: integer('chunk_count'),
+    embeddingModel: text('embedding_model'),
+    embeddingTokens: integer('embedding_tokens'),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('ingestion_runs_document_id_idx').on(t.documentId)],
+);
+
+// ---------------------------------------------------------------------------
+// query_logs: one row per /query (design rule 6, query side)
+// ---------------------------------------------------------------------------
+
+export interface RetrievedChunkLog {
+  chunkId: string;
+  rank: number;
+  vectorRank: number | null;
+  textRank: number | null;
+  score: number;
+}
+
+export interface CitationLog {
+  chunkId: string;
+  quote: string;
+  quoteVerified: boolean;
+}
+
+export const queryLogs = pgTable(
+  'query_logs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id').notNull(),
+    question: text('question').notNull(),
+    queryLanguage: text('query_language'),
+    topK: integer('top_k').notNull(),
+    embeddingModel: text('embedding_model').notNull(),
+    llmModel: text('llm_model'),
+    embedMs: integer('embed_ms'),
+    retrieveMs: integer('retrieve_ms'),
+    generateMs: integer('generate_ms'),
+    totalMs: integer('total_ms'),
+    embeddingTokens: integer('embedding_tokens'),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    cacheReadTokens: integer('cache_read_tokens'),
+    retrieved: jsonb('retrieved').$type<RetrievedChunkLog[]>().notNull().default([]),
+    answer: text('answer'),
+    citations: jsonb('citations').$type<CitationLog[]>().notNull().default([]),
+    abstained: boolean('abstained').notNull().default(false),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('query_logs_created_at_idx').on(t.createdAt),
+    index('query_logs_user_id_idx').on(t.userId),
+  ],
+);
