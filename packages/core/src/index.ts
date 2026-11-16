@@ -17,6 +17,7 @@ export * from './generation/anthropic.js';
 export * from './generation/citations.js';
 export * from './generation/factory.js';
 export * from './generation/fake.js';
+export * from './generation/ollama.js';
 export * from './generation/prompt.js';
 export * from './generation/provider.js';
 export * from './pipeline/answer.js';

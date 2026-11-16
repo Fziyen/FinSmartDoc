@@ -70,16 +70,27 @@ export function parseEnv<S extends z.ZodType>(
 }
 
 export const llmEnvSchema = z.object({
-  LLM_PROVIDER: z.enum(['anthropic', 'fake']).default('anthropic'),
+  LLM_PROVIDER: z.enum(['anthropic', 'ollama', 'fake']).default('anthropic'),
   LLM_MODEL: z.string().min(1).default('claude-haiku-5-5'),
   LLM_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
   LLM_MAX_TOKENS: z.coerce.number().int().min(256).max(64_000).default(4096),
   ANTHROPIC_API_KEY: z.string().optional(),
+  OLLAMA_HOST: z.url().default('http://127.0.0.1:11434'),
+  OLLAMA_MODEL: z.string().min(1).default('qwen3:4b'),
+  OLLAMA_NUM_CTX: z.coerce.number().int().min(2048).default(8192),
 });
 export type LlmEnv = z.infer<typeof llmEnvSchema>;
 
 export function toLlmConfig(env: LlmEnv): LlmProviderConfig {
   if (env.LLM_PROVIDER === 'fake') return { provider: 'fake' };
+  if (env.LLM_PROVIDER === 'ollama') {
+    return {
+      provider: 'ollama',
+      host: env.OLLAMA_HOST,
+      model: env.OLLAMA_MODEL,
+      numCtx: env.OLLAMA_NUM_CTX,
+    };
+  }
   if (!env.ANTHROPIC_API_KEY) {
     throw new Error('ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic');
   }
