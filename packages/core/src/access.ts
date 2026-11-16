@@ -15,3 +15,8 @@ export function canReadDocument(user: UserContext): SQL {
 export function toTextArray(values: readonly string[]): SQL {
   return sql`${`{${values.map((v) => `"${v.replace(/(["\\])/g, '\\$1')}"`).join(',')}}`}::text[]`;
 }
+
+/** Binds a JS string array of UUIDs as a Postgres uuid[] parameter. */
+export function toUuidArray(values: readonly string[]): SQL {
+  return sql`${`{${values.join(',')}}`}::uuid[]`;
+}
