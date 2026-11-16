@@ -1,0 +1,21 @@
+id: salassapitosopimus-fi
+title: Salassapitosopimus Bright Consulting Oy
+language: fi
+kind: contract
+format: docx
+blocks:
+  - p: 'SALASSAPITOSOPIMUS'
+  - h1: '1 Osapuolet'
+  - p: 'Tämän sopimuksen osapuolet ovat Kuvitteellinen Kauppa Oy (Y-tunnus 7654321-0) ja Bright Consulting Oy (Y-tunnus 4567890-1).'
+  - h1: '2 Luottamuksellinen tieto'
+  - p: 'Luottamuksellisella tiedolla tarkoitetaan kaikkea teknistä, kaupallista ja taloudellista tietoa, jonka osapuoli saa toiselta osapuolelta suullisesti, kirjallisesti tai sähköisessä muodossa, riippumatta siitä, onko tieto merkitty luottamukselliseksi.'
+  - p: 'Luottamuksellisena tietona ei pidetä tietoa, joka oli yleisesti saatavilla ennen sen luovuttamista, tai tietoa, jonka vastaanottaja on kehittänyt itsenäisesti käyttämättä toisen osapuolen tietoja.'
+  - h1: '3 Velvoitteet'
+  - p: 'Vastaanottaja sitoutuu käyttämään luottamuksellista tietoa ainoastaan osapuolten välisen tietoalustahankkeen toteuttamiseen ja luovuttamaan sitä vain niille työntekijöilleen, jotka tarvitsevat sitä tehtäviensä hoitamiseen.'
+  - p: 'Hankkeen päättyessä vastaanottajan on palautettava tai hävitettävä luottamuksellinen tieto 30 päivän kuluessa ja vahvistettava hävittäminen kirjallisesti.'
+  - h1: '4 Voimassaolo'
+  - p: 'Sopimus tulee voimaan allekirjoituksella. Salassapitovelvollisuus on voimassa viisi vuotta sopimuksen allekirjoittamisesta, ja se jatkuu myös hankkeen päättymisen jälkeen.'
+  - h1: '5 Sopimussakko'
+  - p: 'Jos osapuoli rikkoo tämän sopimuksen salassapitovelvoitteita, se on velvollinen maksamaan toiselle osapuolelle sopimussakkona 20 000 euroa jokaisesta rikkomuksesta. Sopimussakon maksaminen ei rajoita oikeutta vaatia vahingonkorvausta sopimussakon ylittävältä osin.'
+  - h1: '6 Sovellettava laki ja riidat'
+  - p: 'Sopimukseen sovelletaan Suomen lakia. Riidat ratkaistaan välimiesmenettelyssä Keskuskauppakamarin välimiesmenettelysääntöjen mukaisesti yhden välimiehen kokoonpanossa Helsingissä.'

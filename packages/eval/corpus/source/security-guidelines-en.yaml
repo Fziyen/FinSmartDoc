@@ -1,0 +1,36 @@
+id: security-guidelines-en
+title: Information Security Guidelines
+language: en
+kind: spec
+format: docx
+blocks:
+  - p: 'INFORMATION SECURITY GUIDELINES – Fictional Retail Ltd, version 3.1'
+  - h1: '1 Purpose'
+  - p: 'These guidelines apply to all employees, contractors and partners who access Fictional Retail systems or data. They set the minimum requirements; individual systems may require stricter controls.'
+  - h1: '2 Accounts and passwords'
+  - p: 'Passwords must be at least 14 characters long and must not be reused across services. Using the company password manager is mandatory for all shared service accounts. Passwords do not expire on a schedule, but they must be changed immediately if a compromise is suspected.'
+  - p: 'Multi-factor authentication is required for all administrator accounts, for remote access and for every system that holds Confidential or Restricted data. Hardware security keys are required for domain administrators.'
+  - h1: '3 Data classification'
+  - table:
+      - ['Class', 'Examples', 'Handling']
+      - ['Public', 'Marketing material, published prices', 'No restrictions']
+      - ['Internal', 'Internal guidelines, meeting notes', 'Shared only within the company']
+      - [
+          'Confidential',
+          'Contracts, customer data, financial reports before publication',
+          'Encrypted in transit and at rest; access on a need-to-know basis',
+        ]
+      - [
+          'Restricted',
+          'Payment card data, credentials, security keys',
+          'Stored only in approved systems; access logged and reviewed monthly',
+        ]
+  - h1: '4 Devices'
+  - p: "Company laptops must use full-disk encryption and lock the screen automatically after 5 minutes of inactivity. Operating system and browser security updates must be installed within 14 days of release. Personal devices may be used for email and chat only through the company's device management app."
+  - h1: '5 Encryption keys'
+  - p: 'Encryption keys for production systems are stored in the cloud key management service. Keys that protect Restricted data are rotated every 90 days, and all other production keys at least once a year.'
+  - h1: '6 Incident reporting'
+  - p: 'Any suspected security incident, such as a lost laptop, a phishing email that was clicked, or unexpected access to data, must be reported to the security team within 24 hours through the incident form or by email to security@fictional-retail.example.'
+  - p: 'Personal data breaches are assessed by the data protection officer, who decides whether the supervisory authority must be notified. Notification to the authority must happen within 72 hours of the company becoming aware of the breach.'
+  - h1: '7 Third parties'
+  - p: 'Suppliers that process Confidential or Restricted data must sign a data processing agreement and complete the security questionnaire before access is granted. Supplier access is reviewed every six months.'

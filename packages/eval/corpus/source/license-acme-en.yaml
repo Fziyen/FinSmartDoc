@@ -1,0 +1,28 @@
+id: license-acme-en
+title: Acme Analytics Software License Agreement
+language: en
+kind: contract
+format: docx
+blocks:
+  - p: 'SOFTWARE LICENSE AGREEMENT – Acme Analytics Inc. and Fictional Retail Ltd'
+  - h1: '1 License grant'
+  - p: 'Acme Analytics grants the Customer a non-exclusive, non-transferable license to use the Acme Insights platform for its internal business purposes for up to 50 named users.'
+  - p: "A named user license may be reassigned to another person only if the original user has left the Customer's organisation or changed roles permanently."
+  - h1: '2 Fees'
+  - h2: '2.1 Subscription fees'
+  - table:
+      - ['Item', 'Price']
+      - ['Named user license', 'EUR 45 per user per month']
+      - ['Additional users above the licensed quantity', 'EUR 55 per user per month']
+      - ['Premium onboarding package', 'EUR 4,000 one-time']
+  - h2: '2.2 Billing'
+  - p: 'Subscription fees are billed annually in advance. Additional users are billed quarterly in arrears based on the highest number of active users in the quarter.'
+  - h2: '2.3 Price changes on renewal'
+  - p: 'Acme Analytics may increase fees at renewal by giving 60 days written notice. Any increase is capped at 5% of the fees for the preceding term.'
+  - h1: '3 Term and termination'
+  - p: 'The agreement has an initial term of 12 months from the effective date of 1 February 2026 and renews automatically for further 12-month terms unless either party cancels at least 30 days before renewal.'
+  - p: 'Either party may terminate the agreement for material breach if the breach is not cured within 30 days of written notice.'
+  - h1: '4 Audit'
+  - p: "Acme Analytics may audit the Customer's use of the platform once per calendar year, with at least 30 days written notice, to verify compliance with the licensed quantity."
+  - h1: '5 Support'
+  - p: 'Standard support is included and covers business hours 8:00–17:00 CET on weekdays. Critical issues are acknowledged within 4 business hours.'

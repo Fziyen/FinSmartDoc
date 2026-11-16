@@ -1,0 +1,31 @@
+id: sow-data-platform-en
+title: Statement of Work – Data Platform Migration
+language: en
+kind: contract
+format: docx
+blocks:
+  - p: 'STATEMENT OF WORK No. 3 – Data Platform Migration'
+  - h1: '1 Parties and background'
+  - p: 'This statement of work is issued under the consulting framework agreement between Fictional Retail Ltd ("Customer") and Bright Consulting Oy ("Consultant"). The Customer is moving its reporting databases from an on-premises data warehouse to a managed cloud data platform.'
+  - h1: '2 Scope'
+  - bullets:
+      - 'Discovery: inventory of 140 existing reports and their data sources'
+      - 'Migration of the sales, inventory and finance data marts'
+      - 'Rebuilding the 25 most-used reports on the new platform'
+      - "Handover: documentation and two training sessions for the Customer's analysts"
+  - p: 'Out of scope: migration of the HR data mart and any changes to source systems.'
+  - h1: '3 Timeline'
+  - p: 'The work starts on 2 March 2026 and is planned to finish by 29 May 2026.'
+  - h1: '4 Fees and milestones'
+  - p: 'The work is delivered for a fixed fee of EUR 48,000, excluding VAT, invoiced in three milestones:'
+  - table:
+      - ['Milestone', 'Deliverable', 'Share of fee']
+      - ['M1', 'Discovery report approved', '20% (EUR 9,600)']
+      - ['M2', 'Data marts migrated and reconciled', '50% (EUR 24,000)']
+      - ['M3', 'Reports rebuilt and handover completed', '30% (EUR 14,400)']
+  - h1: '5 Acceptance'
+  - p: 'The Customer reviews each deliverable within 10 business days of delivery. A deliverable is deemed accepted if the Customer does not report material defects within that period.'
+  - h1: '6 Change requests'
+  - p: 'Work outside the agreed scope is handled through written change requests and charged at EUR 950 per consultant day.'
+  - h1: '7 Key personnel'
+  - p: "The Consultant's project lead is Aino Virtanen. The Consultant may replace key personnel only with the Customer's prior written approval, which may not be unreasonably withheld."
