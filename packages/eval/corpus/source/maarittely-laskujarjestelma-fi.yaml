@@ -8,6 +8,7 @@ blocks:
   - h1: '1 Tausta ja tavoitteet'
   - p: 'Kuvitteellinen Kauppa Oy vastaanottaa noin 1 800 ostolaskua kuukaudessa. Nykyisin laskut tarkastetaan ja hyväksytään sähköpostitse, mikä hidastaa käsittelyä ja vaikeuttaa seurantaa. Uuden järjestelmän tavoitteena on lyhentää laskun keskimääräinen käsittelyaika nykyisestä yhdeksästä päivästä alle kolmeen päivään.'
   - p: 'Järjestelmä vastaanottaa verkkolaskut, ohjaa ne tarkastajille ja hyväksyjille kustannuspaikan perusteella ja siirtää hyväksytyt laskut kirjanpitoon ja maksatukseen.'
+  - p: 'Muita tavoitteita ovat myöhästyneistä maksuista aiheutuvien viivästyskorkojen ja muistutusmaksujen poistaminen, käteisalennusten hyödyntäminen silloin, kun toimittaja tarjoaa niitä, sekä reaaliaikainen näkymä hyväksymättömiin laskuihin ja tuleviin maksuihin talousosastolle. Järjestelmän on tuettava kaikkia yhtiön kolmea yhtiötunnusta ja niiden erillisiä kirjanpitoja. Määrittely ei kata myyntilaskutusta eikä matkalaskuja, jotka käsitellään nykyisissä järjestelmissä myös jatkossa.'
   - h1: '2 Arkkitehtuuri'
   - h2: '2.1 Komponentit'
   - bullets:
@@ -15,8 +16,28 @@ blocks:
       - 'Kierrätysmoottori, joka määrittää tarkastajat ja hyväksyjät sääntöjen perusteella'
       - 'Selainkäyttöliittymä tarkastajille, hyväksyjille ja pääkäyttäjille'
       - 'Integraatiopalvelu kirjanpitojärjestelmään ja pankkiyhteyteen'
+  - p: 'Komponentit toteutetaan erillisinä palveluina, jotka viestivät keskenään viestijonon välityksellä. Näin yksittäisen palvelun häiriö ei pysäytä koko järjestelmää: jos esimerkiksi kirjanpitojärjestelmä ei ole käytettävissä, hyväksytyt laskut jäävät jonoon ja siirtyvät automaattisesti, kun yhteys palautuu. Kaikki palvelut ajetaan pilvipalvelussa Euroopan talousalueella sijaitsevassa konesalissa, ja tuotanto-, testi- ja kehitysympäristöt on eriytetty toisistaan.'
   - h2: '2.2 Integraatiot'
   - p: 'Verkkolaskut vastaanotetaan Finvoice 3.0 -muodossa verkkolaskuoperaattorin rajapinnan kautta. Paperilaskut skannataan ulkoisessa skannauspalvelussa ja muunnetaan Finvoice-muotoon ennen vastaanottoa. Hyväksytyt laskut siirretään kirjanpitojärjestelmään kerran tunnissa, ja maksuaineisto lähetetään pankkiin ISO 20022 -muotoisena kahdesti arkipäivässä.'
+  - p: 'Toimittajarekisteri ja kustannuspaikat haetaan toiminnanohjausjärjestelmästä joka yö. Ostotilausten tiedot haetaan samasta järjestelmästä laskun vastaanoton yhteydessä, jotta laskua voidaan verrata tilaukseen ja vastaanottokirjaukseen. Pankin maksupalautteet luetaan järjestelmään kerran tunnissa, jolloin laskun tila päivittyy maksetuksi. Kaikki integraatiot käyttävät salattua yhteyttä, ja epäonnistuneet siirrot yritetään uudelleen automaattisesti enintään kymmenen kertaa ennen kuin niistä lähetetään hälytys pääkäyttäjille.'
+  - h2: '2.3 Tietomalli'
+  - p: 'Laskusta tallennetaan vähintään seuraavat tiedot. Lisäksi tallennetaan alkuperäinen Finvoice-sanoma ja laskukuva muuttamattomina.'
+  - table:
+      - ['Tieto', 'Kuvaus']
+      - ['Laskun tunniste', 'Järjestelmän antama yksilöivä tunniste']
+      - ['Toimittaja', 'Y-tunnus, nimi ja toimittajanumero toiminnanohjausjärjestelmässä']
+      - ['Laskun numero ja päivämäärä', 'Toimittajan ilmoittamat tiedot']
+      - ['Eräpäivä', 'Laskun eräpäivä; käytetään maksupäivän määrittämiseen']
+      - ['Summat', 'Veroton summa, arvonlisävero verokannoittain ja verollinen summa']
+      - ['Viite', 'Viitenumero tai viesti maksua varten']
+      - ['Tiliöinti', 'Kirjanpitotili, kustannuspaikka ja projekti riveittäin']
+      - [
+          'Tila',
+          'Vastaanotettu, tarkastettavana, hyväksyttävänä, hyväksytty, hylätty, siirretty tai maksettu',
+        ]
+      - ['Käsittelyhistoria', 'Kaikki tapahtumat, niiden tekijät ja aikaleimat']
+  - h2: '2.4 Virhetilanteet'
+  - p: 'Jos vastaanotettu sanoma ei ole kelvollinen Finvoice-sanoma, se siirretään erilliseen virhejonoon ja pääkäyttäjä saa siitä ilmoituksen. Jos laskun toimittajaa ei löydy toimittajarekisteristä, lasku ohjataan ostoreskontran käsittelijälle, joka voi perustaa toimittajan tai yhdistää laskun oikeaan toimittajaan. Mahdolliset kaksoislaskut tunnistetaan vertaamalla toimittajaa, laskun numeroa, päivämäärää ja summaa, ja epäilty kaksoislasku pysäytetään tarkastettavaksi ennen kuin se etenee hyväksyntään.'
   - h1: '3 Hyväksyntäsäännöt'
   - p: 'Jokaisella laskulla on vähintään yksi tarkastaja ja yksi hyväksyjä, jotka eivät saa olla sama henkilö. Hyväksyntäraja määräytyy laskun verottoman summan mukaan:'
   - table:
@@ -25,15 +46,18 @@ blocks:
       - ['5 000–50 000 €', 'Yksikön johtaja']
       - ['yli 50 000 €', 'Talousjohtaja']
   - p: 'Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.'
+  - p: 'Ostotilaukseen perustuvat laskut hyväksytään automaattisesti, jos laskun rivit vastaavat tilausta ja vastaanottokirjausta ja kokonaissumman ero on enintään 2 prosenttia tai 50 euroa. Muussa tapauksessa lasku ohjataan tilauksen tekijälle tarkastettavaksi. Toistuvat laskut, kuten vuokrat ja ylläpitomaksut, voidaan merkitä sopimuslaskuiksi, jolloin ne hyväksytään automaattisesti, kun summa vastaa sopimukseen tallennettua summaa. Pääkäyttäjä voi määrittää kustannuspaikkakohtaisia poikkeussääntöjä, ja jokainen sääntömuutos vaatii toisen pääkäyttäjän hyväksynnän.'
   - h1: '4 Ei-toiminnalliset vaatimukset'
   - h2: '4.1 Suorituskyky'
   - p: 'Käyttöliittymän näkymien on avauduttava 95 prosentissa pyynnöistä alle 300 millisekunnissa, kun samanaikaisia käyttäjiä on enintään 150. Laskukuvan on avauduttava alle kahdessa sekunnissa.'
+  - p: 'Järjestelmän on pystyttävä vastaanottamaan vähintään 10 000 laskua vuorokaudessa, mikä kattaa tilikauden päättymisen ruuhkahuiput. Kirjanpitoon siirron on valmistuttava tunnin sisällä myös silloin, kun siirrettäviä laskuja on yli 2 000. Suorituskyky testataan ennen käyttöönottoa kuormitustestillä, jossa simuloidaan kaksinkertaista arvioitua huippukuormaa.'
   - h2: '4.2 Tietojen säilytys'
   - p: 'Laskut ja niiden käsittelyhistoria säilytetään kirjanpitolain mukaisesti kymmenen vuotta tilikauden päättymisestä. Säilytysajan jälkeen tiedot poistetaan automaattisesti kerran vuodessa ajettavalla eräajolla.'
   - h2: '4.3 Varmuuskopiointi ja palautus'
   - p: 'Tietokannasta otetaan täysvarmuuskopio joka yö kello 02.00 ja lokivarmuuskopio 15 minuutin välein. Palautumisaikatavoite (RTO) on neljä tuntia ja palautumispistetavoite (RPO) 15 minuuttia. Varmuuskopiot säilytetään erillisellä alueella 90 päivää.'
   - h2: '4.4 Tietoturva'
   - p: 'Kirjautuminen tapahtuu yrityksen keskitetyn tunnistautumisen kautta, ja pääkäyttäjiltä vaaditaan monivaiheinen tunnistautuminen. Kaikki muutokset hyväksyntäsääntöihin kirjataan muuttamattomaan tapahtumalokiin.'
+  - p: 'Käyttäjä näkee vain ne laskut, jotka koskevat hänen kustannuspaikkojaan tai jotka on ohjattu hänelle. Toimittajan pankkitilin muutos laskulla aiheuttaa aina pysäytyksen: lasku siirtyy ostoreskontran käsittelijälle, joka varmistaa tilinmuutoksen toimittajalta erikseen ennen maksua. Tällä torjutaan laskupetoksia, joissa maksuja yritetään ohjata väärälle tilille.'
   - h1: '5 Käyttäjäroolit'
   - table:
       - ['Rooli', 'Oikeudet']
@@ -41,3 +65,8 @@ blocks:
       - ['Hyväksyjä', 'Hyväksyy tai hylkää laskun']
       - ['Pääkäyttäjä', 'Ylläpitää käyttäjiä ja hyväksyntäsääntöjä']
       - ['Lukija', 'Näkee laskut ja raportit ilman muutosoikeuksia']
+  - h1: '6 Raportointi'
+  - p: 'Järjestelmä tarjoaa vakioraportit avoimista laskuista käsittelyvaiheittain, laskujen käsittelyajoista kustannuspaikoittain, tulevista maksuista eräpäivittäin sekä myöhässä maksetuista laskuista. Raportit voi suodattaa yhtiön, toimittajan, kustannuspaikan ja aikavälin mukaan ja viedä taulukkolaskentamuotoon. Talousjohtaja saa joka maanantai sähköpostiyhteenvedon, jossa näkyvät yli viisi arkipäivää hyväksyntää odottaneet laskut sekä seuraavan kahden viikon maksut.'
+  - h1: '7 Testaus ja käyttöönotto'
+  - p: 'Toimittaja testaa järjestelmän yksikkö-, integraatio- ja suorituskykytesteillä. Asiakkaan hyväksymistestaus kestää kolme viikkoa, ja siihen osallistuu edustaja jokaisesta käyttäjäroolista. Hyväksymistestauksen läpäisyn ehtona on, ettei avoimia kriittisiä tai vakavia virheitä ole. Käyttöönotto tehdään vaiheittain: ensin otetaan käyttöön emoyhtiö, ja kahden viikon vakiintumisjakson jälkeen tytäryhtiöt.'
+  - p: 'Ennen käyttöönottoa koulutetaan noin 120 tarkastajaa ja hyväksyjää. Koulutus järjestetään etäkoulutuksena, ja lisäksi käyttäjille laaditaan lyhyet ohjevideot yleisimmistä tehtävistä. Vanhan sähköpostikierrätyksen laskut käsitellään loppuun vanhalla tavalla, eikä niitä siirretä uuteen järjestelmään.'
