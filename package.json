@@ -1,0 +1,35 @@
+{
+  "name": "finsmartdoc",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:api": "pnpm --filter @finsmartdoc/api dev",
+    "dev:worker": "pnpm --filter @finsmartdoc/worker dev",
+    "dev:web": "pnpm --filter @finsmartdoc/web dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "db:generate": "pnpm --filter @finsmartdoc/db generate",
+    "db:migrate": "pnpm --filter @finsmartdoc/db migrate",
+    "db:studio": "pnpm --filter @finsmartdoc/db studio"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.0",
+    "globals": "^17.0.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.2",
+    "vitest": "^5.1.0"
+  }
+}
