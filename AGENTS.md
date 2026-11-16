@@ -108,6 +108,9 @@ pnpm eval:review              # regenerate packages/eval/golden/REVIEW.md
 pnpm eval:corpus              # render corpus YAML sources to PDF/DOCX
 pnpm eval:embed               # fill the Voyage embedding cache (needs VOYAGE_API_KEY; --rpm/--tpm)
 pnpm eval:retrieval           # retrieval suite on cached vectors (--embedder fake works without a cache)
+pnpm eval:answer --pilot      # answer suite + judge on local Ollama (EVAL_LLM_MODEL / EVAL_JUDGE_MODEL)
+pnpm eval:judge-check         # known-negative checks for the judge
+pnpm eval:calibrate           # agreement between your labels and the judge
 ```
 
 ## Git workflow
