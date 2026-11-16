@@ -1,4 +1,4 @@
-import { parseEnv } from '@finsmartdoc/core';
+import { embeddingEnvSchema, llmEnvSchema, parseEnv, retrievalEnvSchema } from '@finsmartdoc/core';
 import { storageEnvSchema } from '@finsmartdoc/storage';
 import { z } from 'zod';
 
@@ -15,6 +15,9 @@ const EnvSchema = z.object({
     .default(25 * 1024 * 1024),
   DEV_USER_ID: z.string().min(1).default('dev-user'),
   ...storageEnvSchema.shape,
+  ...embeddingEnvSchema.shape,
+  ...llmEnvSchema.shape,
+  ...retrievalEnvSchema.shape,
 });
 
 export type ApiEnv = z.infer<typeof EnvSchema>;

@@ -2,6 +2,7 @@ import {
   DEFAULT_CHUNKING_OPTIONS,
   DOCX_MIME,
   FakeEmbeddingProvider,
+  FakeLlmProvider,
   PDF_MIME,
   ingestDocument,
 } from '@finsmartdoc/core';
@@ -33,7 +34,13 @@ beforeEach(async () => {
     db: tdb.db,
     storage,
     queue,
-    config: { maxUploadBytes: MAX_UPLOAD, devUserId: 'alice' },
+    embedder: new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS }),
+    llm: new FakeLlmProvider(),
+    config: {
+      maxUploadBytes: MAX_UPLOAD,
+      devUserId: 'alice',
+      retrieval: { topK: 8, candidates: 40, rrfK: 60 },
+    },
   });
 });
 
