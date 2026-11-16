@@ -10,6 +10,9 @@
   },
   "dependencies": {
     "@finsmartdoc/core": "workspace:*",
+    "@finsmartdoc/db": "workspace:*",
+    "@finsmartdoc/storage": "workspace:*",
+    "pg-boss": "^12.38.2",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
