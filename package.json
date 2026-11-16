@@ -23,7 +23,9 @@
     "smoke": "tsx scripts/smoke.ts",
     "eval:corpus": "pnpm --filter @finsmartdoc/eval corpus",
     "eval:validate": "pnpm --filter @finsmartdoc/eval validate",
-    "eval:review": "pnpm --filter @finsmartdoc/eval review"
+    "eval:review": "pnpm --filter @finsmartdoc/eval review",
+    "eval:embed": "pnpm --filter @finsmartdoc/eval embed",
+    "eval:retrieval": "pnpm --filter @finsmartdoc/eval retrieval"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

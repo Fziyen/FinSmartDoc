@@ -345,6 +345,12 @@ importers:
       '@finsmartdoc/core':
         specifier: workspace:*
         version: link:../core
+      '@finsmartdoc/db':
+        specifier: workspace:*
+        version: link:../db
+      '@testcontainers/postgresql':
+        specifier: ^12.2.1
+        version: 12.2.1(bare-buffer@3.7.2)
       docx:
         specifier: ^9.15.4
         version: 9.15.4

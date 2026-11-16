@@ -103,6 +103,11 @@ pnpm db:generate              # drizzle-kit generate after schema changes
 pnpm db:studio                # drizzle-kit studio
 pnpm fixtures                 # regenerate test fixtures
 pnpm smoke                    # end-to-end check against a running stack
+pnpm eval:validate            # check the eval corpus + golden set
+pnpm eval:review              # regenerate packages/eval/golden/REVIEW.md
+pnpm eval:corpus              # render corpus YAML sources to PDF/DOCX
+pnpm eval:embed               # fill the Voyage embedding cache (needs VOYAGE_API_KEY; --rpm/--tpm)
+pnpm eval:retrieval           # retrieval suite on cached vectors (--embedder fake works without a cache)
 ```
 
 ## Git workflow
