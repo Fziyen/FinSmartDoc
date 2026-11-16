@@ -1,0 +1,14 @@
+# Architecture Decision Records
+
+Short records of decisions that shape the system: the context, the decision, and its
+consequences. A new ADR replaces an old one instead of editing it.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-postgres-for-everything.md) | PostgreSQL for data, vectors, full-text search and the job queue | Accepted |
+| [0002](0002-citable-units-and-exact-offsets.md) | Citable units (pages / sections) with exact character offsets | Accepted |
+| [0003](0003-hybrid-retrieval-with-rrf.md) | Hybrid retrieval: pgvector + per-language full-text, fused with RRF | Accepted |
+| [0004](0004-access-filtering-inside-sql.md) | Access filtering inside the retrieval SQL | Accepted |
+| [0005](0005-providers-behind-interfaces.md) | LLM and embedding providers behind interfaces | Accepted |
+| [0006](0006-server-side-citation-validation.md) | Structured answers and server-side citation validation | Accepted |
+| [0007](0007-rustfs-for-local-s3.md) | RustFS instead of MinIO for local S3 | Accepted |
