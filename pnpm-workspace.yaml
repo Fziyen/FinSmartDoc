@@ -6,3 +6,8 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: true
+  # Optional native add-ons pulled in by testcontainers (ssh2 / docker-modem);
+  # pure-JS fallbacks are used instead.
+  cpu-features: false
+  ssh2: false
+  protobufjs: false
