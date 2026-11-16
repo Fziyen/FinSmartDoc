@@ -1,0 +1,15 @@
+id: lasku-2026-02-fi
+title: Lasku 2026-0211 (helmikuu)
+language: fi
+kind: invoice
+format: pdf
+pages:
+  - - 'LASKU'
+    - 'Laskun numero: 2026-0211. Laskun päivämäärä: 13.02.2026. Eräpäivä: 15.03.2026.'
+    - 'Myyjä: Esimerkki Ohjelmistot Oy, Y-tunnus 1234567-8, Hämeenkatu 10, 33100 Tampere.'
+    - 'Ostaja: Kuvitteellinen Kauppa Oy, Y-tunnus 7654321-0, Aleksanterinkatu 5, 00100 Helsinki.'
+    - 'Laskutuskausi: helmikuu 2026.'
+    - 'Rivit: Pilvipalvelun ylläpito helmikuu 2026, 1 kk, 3 200,00 €. Käyttäjätuki 8 h á 110,00 €, yhteensä 880,00 €. Tietokannan siirto uuteen palvelinympäristöön, kertaluonteinen työ, 1 500,00 €.'
+    - 'Veroton yhteensä 5 580,00 €. Arvonlisävero 25,5 % 1 422,90 €. Maksettava yhteensä 7 002,90 €.'
+    - 'Viitenumero: 2026 0211 9. Tilinumero: FI21 1234 5600 0007 85 (Esimerkkipankki).'
+    - 'Maksuehto 30 päivää netto. Viivästyskorko korkolain mukaan.'

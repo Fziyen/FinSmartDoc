@@ -1,0 +1,15 @@
+id: lasku-2026-01-fi
+title: Lasku 2026-0103 (tammikuu)
+language: fi
+kind: invoice
+format: pdf
+pages:
+  - - 'LASKU'
+    - 'Laskun numero: 2026-0103. Laskun päivämäärä: 14.01.2026. Eräpäivä: 13.02.2026.'
+    - 'Myyjä: Esimerkki Ohjelmistot Oy, Y-tunnus 1234567-8, Hämeenkatu 10, 33100 Tampere.'
+    - 'Ostaja: Kuvitteellinen Kauppa Oy, Y-tunnus 7654321-0, Aleksanterinkatu 5, 00100 Helsinki.'
+    - 'Laskutuskausi: tammikuu 2026.'
+    - 'Rivit: Pilvipalvelun ylläpito tammikuu 2026, 1 kk, 3 200,00 €. Käyttäjätuki 12 h á 110,00 €, yhteensä 1 320,00 €.'
+    - 'Veroton yhteensä 4 520,00 €. Arvonlisävero 25,5 % 1 152,60 €. Maksettava yhteensä 5 672,60 €.'
+    - 'Viitenumero: 2026 0103 4. Tilinumero: FI21 1234 5600 0007 85 (Esimerkkipankki).'
+    - 'Maksuehto 30 päivää netto. Viivästyskorko korkolain mukaan.'

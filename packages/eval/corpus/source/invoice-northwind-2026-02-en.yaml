@@ -1,0 +1,13 @@
+id: invoice-northwind-2026-02-en
+title: Northwind Cloud invoice NW-55821 (February)
+language: en
+kind: invoice
+format: pdf
+pages:
+  - - 'INVOICE NW-55821'
+    - 'Northwind Cloud Ltd, 12 Harbour Street, Dublin 2, Ireland. VAT IE9876543X.'
+    - 'Bill to: Fictional Retail Ltd (Kuvitteellinen Kauppa Oy), Aleksanterinkatu 5, 00100 Helsinki, Finland. VAT FI76543210.'
+    - 'Invoice date: 2 March 2026. Service period: 1-28 February 2026. Due date: 1 April 2026.'
+    - 'Compute instances: EUR 1,840.00. Object storage 3.2 TB at EUR 18.00 per TB: EUR 57.60. Data egress 410 GB at EUR 0.05 per GB: EUR 20.50. Business support plan: EUR 300.00.'
+    - 'Subtotal: EUR 2,218.10. VAT 0% (reverse charge, Article 196 of the EU VAT Directive). Total due: EUR 2,218.10.'
+    - 'Payment terms: net 30 days. Late payments incur a fee of 1.5% per month on the overdue amount.'

@@ -1,0 +1,14 @@
+id: lasku-siivous-2026-02-fi
+title: Lasku 4471 Puhdas Toimisto Oy
+language: fi
+kind: invoice
+format: pdf
+pages:
+  - - 'LASKU 4471'
+    - 'Laskun päivämäärä: 21.02.2026. Eräpäivä: 07.03.2026.'
+    - 'Laskuttaja: Puhdas Toimisto Oy, Y-tunnus 2345678-9, Satamakatu 3, 00160 Helsinki.'
+    - 'Asiakas: Kuvitteellinen Kauppa Oy, Mannerheimintie 100, 00250 Helsinki.'
+    - 'Palvelut helmikuu 2026: Toimistosiivous 22 käyntiä á 85,00 €, yhteensä 1 870,00 €. Ikkunanpesu (sisä- ja ulkopinnat), 340,00 €.'
+    - 'Veroton yhteensä 2 210,00 €. Arvonlisävero 25,5 % 563,55 €. Laskun summa 2 773,55 €.'
+    - 'Maksuehto 14 päivää. Viivästyskorko 8 %. Muistutusmaksu 7,00 €.'
+    - 'Viite: 44711. Tilinumero: FI37 9876 5400 0012 34.'

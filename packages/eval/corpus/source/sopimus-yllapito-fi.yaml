@@ -1,0 +1,52 @@
+id: sopimus-yllapito-fi
+title: Ylläpito- ja tukipalvelusopimus
+language: fi
+kind: contract
+format: docx
+blocks:
+  - p: 'YLLÄPITO- JA TUKIPALVELUSOPIMUS – Esimerkki Ohjelmistot Oy ja Kuvitteellinen Kauppa Oy'
+  - h1: '1 Sopimuksen osapuolet'
+  - p: 'Palveluntarjoaja on Esimerkki Ohjelmistot Oy (Y-tunnus 1234567-8), jäljempänä Toimittaja. Asiakas on Kuvitteellinen Kauppa Oy (Y-tunnus 7654321-0), jäljempänä Asiakas.'
+  - h1: '2 Sopimuksen kohde'
+  - p: 'Toimittaja ylläpitää Asiakkaan verkkokauppa- ja varastonhallintajärjestelmää pilvipalvelussa ja tarjoaa sen käyttäjille tukipalvelun.'
+  - p: 'Ylläpitoon sisältyvät seuraavat tehtävät:'
+  - bullets:
+      - 'palvelinympäristön valvonta ympäri vuorokauden'
+      - 'tietoturvapäivitysten asentaminen viimeistään 14 päivän kuluessa niiden julkaisusta'
+      - 'päivittäiset varmuuskopiot, joita säilytetään 35 päivää'
+      - 'palautustesti kaksi kertaa vuodessa'
+  - h1: '3 Palvelutaso'
+  - h2: '3.1 Käytettävyys'
+  - p: 'Toimittaja takaa tuotantoympäristön kuukausittaiseksi käytettävyydeksi 99,5 prosenttia. Etukäteen ilmoitettuja huoltokatkoja ei lasketa käyttökatkoiksi, kun niistä on ilmoitettu vähintään viisi arkipäivää etukäteen.'
+  - h2: '3.2 Vasteajat'
+  - table:
+      - ['Vikaluokka', 'Kuvaus', 'Vasteaika']
+      - [
+          'Kriittinen',
+          'Palvelu ei ole käytettävissä yhdellekään käyttäjälle',
+          '1 tunti, ympäri vuorokauden',
+        ]
+      - ['Korkea', 'Palvelun keskeinen toiminto ei toimi', '4 tuntia arkipäivisin']
+      - ['Normaali', 'Muu vika tai kysymys', '2 arkipäivää']
+  - h2: '3.3 Hyvitykset'
+  - p: 'Jos kuukausittainen käytettävyys jää alle taatun tason, Asiakas on oikeutettu hyvitykseen, joka on 5 prosenttia kuukausimaksusta jokaista alkavaa puolen prosenttiyksikön alitusta kohden. Hyvitysten enimmäismäärä on 50 prosenttia kuukausimaksusta.'
+  - h1: '4 Hinnat ja maksuehdot'
+  - h2: '4.1 Hinnoittelu'
+  - p: 'Palvelun hinnat ilman arvonlisäveroa:'
+  - table:
+      - ['Palvelu', 'Hinta']
+      - ['Ylläpito', '3 200 € / kk']
+      - ['Lisätyö arkipäivisin klo 8–16', '110 € / h']
+      - ['Päivystystyö muina aikoina', '165 € / h']
+  - h2: '4.2 Laskutus'
+  - p: 'Ylläpito laskutetaan kuukausittain etukäteen ja lisätyöt toteutuneen mukaan kuukausittain jälkikäteen. Maksuaika on 30 päivää netto. Viivästyneestä maksusta peritään korkolain mukainen viivästyskorko.'
+  - h2: '4.3 Hintojen tarkistus'
+  - p: 'Toimittajalla on oikeus tarkistaa ylläpidon hintaa kerran vuodessa 1.4. alkaen Tilastokeskuksen palvelujen tuottajahintaindeksin muutosta vastaavasti. Hinnantarkistuksesta on ilmoitettava viimeistään 30 päivää etukäteen.'
+  - h1: '5 Voimassaolo ja irtisanominen'
+  - p: 'Sopimus tulee voimaan 1.10.2025 ja on voimassa 24 kuukautta. Määräajan jälkeen sopimus jatkuu toistaiseksi voimassa olevana, ja kumpikin osapuoli voi irtisanoa sen kolmen kuukauden irtisanomisajalla.'
+  - h1: '6 Vastuunrajoitus'
+  - p: 'Toimittajan vastuu rajoittuu välittömiin vahinkoihin, ja sen enimmäismäärä on vahinkoa edeltäneiden 12 kuukauden aikana maksettujen ylläpitomaksujen määrä. Toimittaja ei vastaa välillisistä vahingoista, kuten saamatta jääneestä voitosta.'
+  - h1: '7 Tietosuoja'
+  - p: 'Toimittaja käsittelee henkilötietoja Asiakkaan lukuun ja säilyttää kaikki tiedot Euroopan talousalueella.'
+  - h1: '8 Riitojen ratkaiseminen'
+  - p: 'Sopimukseen sovelletaan Suomen lakia. Riidat ratkaistaan ensisijaisesti neuvottelemalla ja viime kädessä Helsingin käräjäoikeudessa.'

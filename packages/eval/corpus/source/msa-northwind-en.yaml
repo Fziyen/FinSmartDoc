@@ -1,0 +1,17 @@
+id: msa-northwind-en
+title: Northwind Cloud Master Services Agreement
+language: en
+kind: contract
+format: pdf
+pages:
+  - - 'MASTER SERVICES AGREEMENT'
+    - 'This agreement is made between Northwind Cloud Ltd, Dublin, Ireland ("Northwind") and Fictional Retail Ltd, Helsinki, Finland ("Customer").'
+    - '1. Services. Northwind provides cloud infrastructure services: compute instances, object storage, managed databases and network services, as ordered by the Customer through the Northwind console.'
+    - '2. Term and renewal. The agreement starts on 1 January 2026 and has an initial term of 36 months. It renews automatically for successive 12-month periods unless either party gives written notice of non-renewal at least 90 days before the end of the current term.'
+    - '3. Service level. Northwind targets a monthly uptime of 99.9% for each production service. If monthly uptime falls below 99.9%, the Customer receives a service credit of 5% of the monthly fee for the affected service; below 99.0% the credit is 15%; below 95.0% the credit is 30%. Credits must be requested within 30 days of the end of the month.'
+    - '4. Support. Support requests are classified by severity. Severity 1 (production down): response within 30 minutes, 24/7. Severity 2 (major degradation): response within 2 hours. Severity 3 (other issues): response by the next business day.'
+  - - '5. Fees and payment. Fees are charged monthly in arrears based on actual usage at the rates in the price list. Invoices are payable within 30 days. Northwind may change list prices with 60 days written notice.'
+    - '6. Data protection. Northwind processes personal data on behalf of the Customer in accordance with the GDPR and the attached data processing addendum. Customer data is stored in the Frankfurt and Helsinki regions and is not transferred outside the European Economic Area.'
+    - '7. Sub-processors. Northwind maintains a list of sub-processors and notifies the Customer at least 30 days before adding a new one. The Customer may object on reasonable data protection grounds.'
+    - "8. Liability. Each party's total liability under this agreement is limited to the fees paid by the Customer in the 12 months preceding the event giving rise to the claim. Neither party is liable for indirect or consequential damages."
+    - '9. Governing law. This agreement is governed by the laws of England and Wales, and the courts of London have exclusive jurisdiction.'

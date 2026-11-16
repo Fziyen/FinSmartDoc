@@ -1,0 +1,30 @@
+id: api-spec-orders-en
+title: Order API v2 Specification
+language: en
+kind: spec
+format: docx
+blocks:
+  - p: 'ORDER API v2 – Integration Specification'
+  - h1: '1 Overview'
+  - p: 'The Order API lets partner systems create, update and track customer orders in the Fictional Retail order management system. Version 2 replaces version 1, which will be shut down on 30 June 2026. Partners must migrate before that date; after it, version 1 requests return HTTP 410 Gone.'
+  - h1: '2 Authentication'
+  - p: 'The API uses the OAuth 2.0 client credentials flow. Partners request an access token from the token endpoint with their client ID and secret. Access tokens are valid for 60 minutes. Client secrets must be rotated at least every 12 months.'
+  - h1: '3 Rate limits'
+  - p: 'Each client may send up to 600 requests per minute. Requests above the limit receive HTTP 429 Too Many Requests with a Retry-After header that states, in seconds, when the client may try again. Bulk operations count as one request per item.'
+  - h1: '4 Endpoints'
+  - table:
+      - ['Method', 'Path', 'Purpose']
+      - ['POST', '/v2/orders', 'Create an order']
+      - ['GET', '/v2/orders/{id}', 'Fetch one order']
+      - ['GET', '/v2/orders', 'List orders, newest first']
+      - ['PATCH', '/v2/orders/{id}', 'Update shipping details before dispatch']
+      - ['POST', '/v2/orders/{id}/cancel', 'Cancel an order that has not been dispatched']
+  - h1: '5 Pagination'
+  - p: 'List endpoints use cursor-based pagination. The limit parameter defaults to 50 and accepts at most 200 items per page. The response contains a next_cursor value; when next_cursor is null, the client has reached the last page.'
+  - h1: '6 Idempotency'
+  - p: 'POST requests should include an Idempotency-Key header with a unique value such as a UUID. If the same key is reused within 24 hours, the API returns the original response instead of creating a duplicate order. Keys older than 24 hours are forgotten.'
+  - h1: '7 Webhooks'
+  - p: "Partners can subscribe to the events order.created, order.dispatched and order.cancelled. Each webhook request is signed with an HMAC-SHA256 signature in the X-Signature header, computed with the partner's webhook secret."
+  - p: "If the partner's endpoint does not respond with a 2xx status within 10 seconds, delivery is retried up to 5 times with exponential backoff, starting at 1 minute and ending at 24 hours. After the final failed attempt the event is moved to a dead-letter queue, where it is kept for 7 days."
+  - h1: '8 Errors'
+  - p: 'Errors use the problem+json format with the fields type, title, status and detail. Validation errors return HTTP 422 with a list of invalid fields in the errors array.'

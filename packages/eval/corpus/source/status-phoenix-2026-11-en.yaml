@@ -1,0 +1,11 @@
+id: status-phoenix-2026-11-en
+title: Project Phoenix status report – November 2026
+language: en
+kind: report
+format: pdf
+pages:
+  - - 'PROJECT PHOENIX – ERP MIGRATION – STATUS REPORT, NOVEMBER 2026'
+    - 'Overall status: GREEN. The steering group approved the two additional contractors on 6 November 2026, and integration testing is back on schedule.'
+    - 'Budget: EUR 291,100 of the approved EUR 410,000 has been used (71%). The steering group raised the approved budget to EUR 448,000, including the contractors, so the forecast at completion of EUR 436,000 is now within budget.'
+    - 'Milestones: User acceptance testing was completed on 21 November 2026. At the end of UAT there were 14 open defects, two of them critical. Both critical defects must be fixed before go-live. Go-live is confirmed for 12 January 2027.'
+    - 'Next steps: fix the critical defects by 15 December 2026, run the final data load rehearsal on 18 December 2026, and freeze changes from 22 December 2026.'

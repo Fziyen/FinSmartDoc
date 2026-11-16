@@ -1,0 +1,43 @@
+id: maarittely-laskujarjestelma-fi
+title: Tekninen määrittely – ostolaskujen käsittelyjärjestelmä
+language: fi
+kind: spec
+format: docx
+blocks:
+  - p: 'TEKNINEN MÄÄRITTELY: Ostolaskujen käsittelyjärjestelmä, versio 1.2'
+  - h1: '1 Tausta ja tavoitteet'
+  - p: 'Kuvitteellinen Kauppa Oy vastaanottaa noin 1 800 ostolaskua kuukaudessa. Nykyisin laskut tarkastetaan ja hyväksytään sähköpostitse, mikä hidastaa käsittelyä ja vaikeuttaa seurantaa. Uuden järjestelmän tavoitteena on lyhentää laskun keskimääräinen käsittelyaika nykyisestä yhdeksästä päivästä alle kolmeen päivään.'
+  - p: 'Järjestelmä vastaanottaa verkkolaskut, ohjaa ne tarkastajille ja hyväksyjille kustannuspaikan perusteella ja siirtää hyväksytyt laskut kirjanpitoon ja maksatukseen.'
+  - h1: '2 Arkkitehtuuri'
+  - h2: '2.1 Komponentit'
+  - bullets:
+      - 'Vastaanottopalvelu, joka noutaa verkkolaskut operaattorilta 15 minuutin välein'
+      - 'Kierrätysmoottori, joka määrittää tarkastajat ja hyväksyjät sääntöjen perusteella'
+      - 'Selainkäyttöliittymä tarkastajille, hyväksyjille ja pääkäyttäjille'
+      - 'Integraatiopalvelu kirjanpitojärjestelmään ja pankkiyhteyteen'
+  - h2: '2.2 Integraatiot'
+  - p: 'Verkkolaskut vastaanotetaan Finvoice 3.0 -muodossa verkkolaskuoperaattorin rajapinnan kautta. Paperilaskut skannataan ulkoisessa skannauspalvelussa ja muunnetaan Finvoice-muotoon ennen vastaanottoa. Hyväksytyt laskut siirretään kirjanpitojärjestelmään kerran tunnissa, ja maksuaineisto lähetetään pankkiin ISO 20022 -muotoisena kahdesti arkipäivässä.'
+  - h1: '3 Hyväksyntäsäännöt'
+  - p: 'Jokaisella laskulla on vähintään yksi tarkastaja ja yksi hyväksyjä, jotka eivät saa olla sama henkilö. Hyväksyntäraja määräytyy laskun verottoman summan mukaan:'
+  - table:
+      - ['Laskun veroton summa', 'Hyväksyjä']
+      - ['alle 5 000 €', 'Kustannuspaikan esihenkilö']
+      - ['5 000–50 000 €', 'Yksikön johtaja']
+      - ['yli 50 000 €', 'Talousjohtaja']
+  - p: 'Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.'
+  - h1: '4 Ei-toiminnalliset vaatimukset'
+  - h2: '4.1 Suorituskyky'
+  - p: 'Käyttöliittymän näkymien on avauduttava 95 prosentissa pyynnöistä alle 300 millisekunnissa, kun samanaikaisia käyttäjiä on enintään 150. Laskukuvan on avauduttava alle kahdessa sekunnissa.'
+  - h2: '4.2 Tietojen säilytys'
+  - p: 'Laskut ja niiden käsittelyhistoria säilytetään kirjanpitolain mukaisesti kymmenen vuotta tilikauden päättymisestä. Säilytysajan jälkeen tiedot poistetaan automaattisesti kerran vuodessa ajettavalla eräajolla.'
+  - h2: '4.3 Varmuuskopiointi ja palautus'
+  - p: 'Tietokannasta otetaan täysvarmuuskopio joka yö kello 02.00 ja lokivarmuuskopio 15 minuutin välein. Palautumisaikatavoite (RTO) on neljä tuntia ja palautumispistetavoite (RPO) 15 minuuttia. Varmuuskopiot säilytetään erillisellä alueella 90 päivää.'
+  - h2: '4.4 Tietoturva'
+  - p: 'Kirjautuminen tapahtuu yrityksen keskitetyn tunnistautumisen kautta, ja pääkäyttäjiltä vaaditaan monivaiheinen tunnistautuminen. Kaikki muutokset hyväksyntäsääntöihin kirjataan muuttamattomaan tapahtumalokiin.'
+  - h1: '5 Käyttäjäroolit'
+  - table:
+      - ['Rooli', 'Oikeudet']
+      - ['Tarkastaja', 'Tarkastaa laskun sisällön ja tiliöinnin']
+      - ['Hyväksyjä', 'Hyväksyy tai hylkää laskun']
+      - ['Pääkäyttäjä', 'Ylläpitää käyttäjiä ja hyväksyntäsääntöjä']
+      - ['Lukija', 'Näkee laskut ja raportit ilman muutosoikeuksia']
