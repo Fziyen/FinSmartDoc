@@ -1,6 +1,7 @@
 # FinSmartDoc: Plan
 
-Status: **Phase 1 proposal. Waiting for approval.** Versions checked on 2026-11-16.
+Status: **Phase 1 complete** (approved and built 2026-11-16). Versions checked on 2026-11-16.
+Decisions made during the build are recorded in [docs/adr](adr/README.md).
 
 FinSmartDoc is a document intelligence platform. Employees upload business documents
 (invoices, contracts, technical documents, reports) in Finnish or English, ask

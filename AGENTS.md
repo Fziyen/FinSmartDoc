@@ -102,8 +102,8 @@ pnpm format                   # prettier --write
 pnpm db:generate              # drizzle-kit generate after schema changes
 pnpm db:studio                # drizzle-kit studio
 pnpm fixtures                 # regenerate test fixtures
+pnpm smoke                    # end-to-end check against a running stack
 ```
-(These commands are added during the phase 1 scaffold milestone.)
 
 ## Git workflow
 - Small commits with clear messages in Conventional Commits style:
@@ -113,8 +113,8 @@ pnpm fixtures                 # regenerate test fixtures
   `docs/PLAN.md` §11).
 
 ## Roadmap (context only: do not build ahead)
-1. Scaffold and core pipeline ← **current**
-2. Evaluation harness: golden dataset, recall@k, MRR, nDCG, faithfulness judge,
+1. Scaffold and core pipeline ✅ (done)
+2. Evaluation harness ← **next**: golden dataset, recall@k, MRR, nDCG, faithfulness judge,
    citation accuracy, abstention, latency, CI regression gate
 3. Retrieval quality experiments (reranking, chunking)
 4. Auth and document-level permissions
