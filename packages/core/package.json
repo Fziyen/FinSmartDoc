@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
     "@finsmartdoc/db": "workspace:*",
     "eld": "^2.1.1",
     "mammoth": "^1.13.0",
