@@ -7,6 +7,7 @@ blocks:
   - p: 'YLLÄPITO- JA TUKIPALVELUSOPIMUS – Esimerkki Ohjelmistot Oy ja Kuvitteellinen Kauppa Oy'
   - h1: '1 Sopimuksen osapuolet'
   - p: 'Palveluntarjoaja on Esimerkki Ohjelmistot Oy (Y-tunnus 1234567-8), jäljempänä Toimittaja. Asiakas on Kuvitteellinen Kauppa Oy (Y-tunnus 7654321-0), jäljempänä Asiakas.'
+  - p: 'Osapuolten yhteyshenkilöt sopimusasioissa ja palvelun ohjauksessa nimetään liitteessä 4. Yhteyshenkilön vaihtumisesta on ilmoitettava toiselle osapuolelle kirjallisesti viipymättä. Tässä sopimuksessa kirjallisella ilmoituksella tarkoitetaan myös sähköpostia, joka on lähetetty liitteessä 4 nimetylle yhteyshenkilölle.'
   - h1: '2 Sopimuksen kohde'
   - p: 'Toimittaja ylläpitää Asiakkaan verkkokauppa- ja varastonhallintajärjestelmää pilvipalvelussa ja tarjoaa sen käyttäjille tukipalvelun.'
   - p: 'Ylläpitoon sisältyvät seuraavat tehtävät:'
@@ -15,9 +16,13 @@ blocks:
       - 'tietoturvapäivitysten asentaminen viimeistään 14 päivän kuluessa niiden julkaisusta'
       - 'päivittäiset varmuuskopiot, joita säilytetään 35 päivää'
       - 'palautustesti kaksi kertaa vuodessa'
+  - p: 'Ylläpitoon eivät sisälly järjestelmän uudet toiminnot, integraatiot uusiin järjestelmiin, Asiakkaan käyttäjien koulutus eivätkä Asiakkaan pyynnöstä tehtävät konfiguraatiomuutokset. Näistä sovitaan erikseen kohdan 9 mukaisella muutospyynnöllä, ja ne laskutetaan lisätyönä. Toimittaja vastaa myös kolmansien osapuolten ohjelmistokomponenttien päivittämisestä tuettuihin versioihin siltä osin kuin päivitys ei edellytä muutoksia järjestelmän toiminnallisuuteen.'
+  - p: 'Toimittaja käyttää ylläpidossa omaa henkilöstöään. Alihankkijoiden käyttö edellyttää Asiakkaan etukäteen antamaa kirjallista hyväksyntää, eikä hyväksyntää saa evätä ilman perusteltua syytä. Toimittaja vastaa alihankkijoidensa työstä kuin omastaan.'
   - h1: '3 Palvelutaso'
   - h2: '3.1 Käytettävyys'
   - p: 'Toimittaja takaa tuotantoympäristön kuukausittaiseksi käytettävyydeksi 99,5 prosenttia. Etukäteen ilmoitettuja huoltokatkoja ei lasketa käyttökatkoiksi, kun niistä on ilmoitettu vähintään viisi arkipäivää etukäteen.'
+  - p: 'Käytettävyys mitataan Toimittajan valvontajärjestelmällä, joka tarkistaa verkkokaupan etusivun, tuotehaun ja kassan toiminnan viiden minuutin välein. Palvelu katsotaan käyttökatkoksi, kun jokin näistä toiminnoista ei vastaa tai palauttaa virheen kahdessa peräkkäisessä tarkistuksessa. Huoltokatkot tehdään ensisijaisesti arkipäivisin kello 23–05, eikä niiden yhteenlaskettu kesto saa ylittää kuutta tuntia kalenterikuukaudessa. Kampanja-aikoina, joista Asiakas ilmoittaa vähintään kaksi viikkoa etukäteen, huoltokatkoja ei tehdä lainkaan.'
+  - p: 'Käytettävyyden laskennassa ei huomioida katkoja, jotka johtuvat Asiakkaan tekemistä muutoksista, Asiakkaan vastuulla olevista järjestelmistä, kuten maksunvälittäjästä tai toiminnanohjausjärjestelmästä, eikä ylivoimaisesta esteestä.'
   - h2: '3.2 Vasteajat'
   - table:
       - ['Vikaluokka', 'Kuvaus', 'Vasteaika']
@@ -28,8 +33,11 @@ blocks:
         ]
       - ['Korkea', 'Palvelun keskeinen toiminto ei toimi', '4 tuntia arkipäivisin']
       - ['Normaali', 'Muu vika tai kysymys', '2 arkipäivää']
+  - p: 'Vasteajalla tarkoitetaan aikaa vikailmoituksen vastaanottamisesta siihen, kun Toimittajan asiantuntija on aloittanut vian selvittämisen ja ilmoittanut siitä Asiakkaalle. Kriittiset viat ilmoitetaan puhelimitse päivystysnumeroon, muut viat tukipalvelun palvelupyyntöjärjestelmään. Toimittaja työskentelee kriittisen vian parissa keskeytyksettä, kunnes palvelu on palautettu tai käytössä on kiertotie, ja raportoi Asiakkaalle tilanteesta vähintään tunnin välein.'
+  - p: 'Toimittaja pyrkii korjaamaan korkean vikaluokan viat kahden arkipäivän ja normaalit viat kymmenen arkipäivän kuluessa ilmoituksesta. Vian luokituksesta päättää Asiakas, mutta Toimittaja voi perustellusta syystä ehdottaa luokituksen muuttamista.'
   - h2: '3.3 Hyvitykset'
   - p: 'Jos kuukausittainen käytettävyys jää alle taatun tason, Asiakas on oikeutettu hyvitykseen, joka on 5 prosenttia kuukausimaksusta jokaista alkavaa puolen prosenttiyksikön alitusta kohden. Hyvitysten enimmäismäärä on 50 prosenttia kuukausimaksusta.'
+  - p: 'Hyvitys vähennetään seuraavasta ylläpitolaskusta. Asiakkaan on esitettävä hyvitysvaatimus kirjallisesti 60 päivän kuluessa sen kuukauden päättymisestä, jota vaatimus koskee. Jos käytettävyys jää alle 97 prosentin kahtena peräkkäisenä kuukautena, Asiakkaalla on oikeus purkaa sopimus kohdan 5 mukaisesti.'
   - h1: '4 Hinnat ja maksuehdot'
   - h2: '4.1 Hinnoittelu'
   - p: 'Palvelun hinnat ilman arvonlisäveroa:'
@@ -38,15 +46,26 @@ blocks:
       - ['Ylläpito', '3 200 € / kk']
       - ['Lisätyö arkipäivisin klo 8–16', '110 € / h']
       - ['Päivystystyö muina aikoina', '165 € / h']
+  - p: 'Lisätyö laskutetaan alkavilta puolilta tunneilta. Matka-aika ja matkakulut laskutetaan vain, jos työ on Asiakkaan pyynnöstä tehtävä Asiakkaan tiloissa. Pilvipalvelun kapasiteetti- ja lisenssikustannukset sisältyvät ylläpitomaksuun siihen asti, kun verkkokaupan kuukausittaiset tilaukset ylittävät 60 000 tilausta; sen ylittävältä osalta kapasiteettikustannukset laskutetaan toteutuneen mukaan ilman katetta.'
   - h2: '4.2 Laskutus'
   - p: 'Ylläpito laskutetaan kuukausittain etukäteen ja lisätyöt toteutuneen mukaan kuukausittain jälkikäteen. Maksuaika on 30 päivää netto. Viivästyneestä maksusta peritään korkolain mukainen viivästyskorko.'
+  - p: 'Laskut lähetetään verkkolaskuina Asiakkaan verkkolaskuosoitteeseen. Lisätyölaskun liitteenä toimitetaan erittely, josta käyvät ilmi työn tekijä, päivämäärä, käytetty aika ja palvelupyynnön numero. Asiakas voi huomauttaa laskusta 14 päivän kuluessa sen vastaanottamisesta; riidaton osa laskusta on maksettava eräpäivänä.'
   - h2: '4.3 Hintojen tarkistus'
   - p: 'Toimittajalla on oikeus tarkistaa ylläpidon hintaa kerran vuodessa 1.4. alkaen Tilastokeskuksen palvelujen tuottajahintaindeksin muutosta vastaavasti. Hinnantarkistuksesta on ilmoitettava viimeistään 30 päivää etukäteen.'
   - h1: '5 Voimassaolo ja irtisanominen'
   - p: 'Sopimus tulee voimaan 1.10.2025 ja on voimassa 24 kuukautta. Määräajan jälkeen sopimus jatkuu toistaiseksi voimassa olevana, ja kumpikin osapuoli voi irtisanoa sen kolmen kuukauden irtisanomisajalla.'
+  - p: 'Kumpikin osapuoli voi purkaa sopimuksen päättymään välittömästi, jos toinen osapuoli rikkoo sopimusta olennaisesti eikä korjaa rikkomustaan 30 päivän kuluessa kirjallisesta huomautuksesta, tai jos toinen osapuoli asetetaan konkurssiin, yrityssaneeraukseen tai selvitystilaan. Sopimuksen päättyessä Toimittaja luovuttaa Asiakkaalle järjestelmän tietokannan, lähdekoodin ja ympäristön dokumentaation yleisesti käytetyssä muodossa sekä avustaa palvelun siirrossa uudelle toimittajalle enintään kolmen kuukauden ajan kohdan 4.1 mukaisin tuntihinnoin.'
   - h1: '6 Vastuunrajoitus'
   - p: 'Toimittajan vastuu rajoittuu välittömiin vahinkoihin, ja sen enimmäismäärä on vahinkoa edeltäneiden 12 kuukauden aikana maksettujen ylläpitomaksujen määrä. Toimittaja ei vastaa välillisistä vahingoista, kuten saamatta jääneestä voitosta.'
-  - h1: '7 Tietosuoja'
+  - p: 'Vastuunrajoitus ei koske vahinkoa, joka on aiheutettu tahallisesti tai törkeällä huolimattomuudella, eikä salassapitovelvoitteen tai tietosuojaa koskevien velvoitteiden rikkomista. Toimittajalla on oltava voimassa toimintaansa kattava vastuuvakuutus, jonka vakuutusmäärä on vähintään 500 000 euroa vahinkoa kohden.'
+  - h1: '7 Tietosuoja ja tietoturva'
   - p: 'Toimittaja käsittelee henkilötietoja Asiakkaan lukuun ja säilyttää kaikki tiedot Euroopan talousalueella.'
-  - h1: '8 Riitojen ratkaiseminen'
+  - p: 'Henkilötietojen käsittelystä on sovittu tarkemmin tämän sopimuksen liitteenä olevassa tietojenkäsittelysopimuksessa. Toimittaja ilmoittaa Asiakkaalle tietoturvaloukkauksesta, joka koskee Asiakkaan tietoja, viipymättä ja viimeistään 24 tunnin kuluessa siitä, kun loukkaus on havaittu. Toimittaja suojaa pääsyn tuotantoympäristöön monivaiheisella tunnistautumisella, ja kaikki ylläpitäjien toimenpiteet kirjataan lokiin, jota säilytetään vähintään 12 kuukautta.'
+  - h1: '8 Raportointi ja palvelun ohjaus'
+  - p: 'Toimittaja toimittaa Asiakkaalle kuukausiraportin kunkin kuukauden kymmenenteen arkipäivään mennessä. Raportissa esitetään toteutunut käytettävyys, kaikki käyttökatkot syineen, palvelupyyntöjen määrät vikaluokittain, vasteaikojen toteutuminen, asennetut tietoturvapäivitykset ja lisätyöt tunteineen. Osapuolet pitävät ohjausryhmän kokouksen kerran neljännesvuodessa. Kokouksessa käsitellään raportit, kehitysehdotukset, riskit ja tulevat muutokset, ja Toimittaja laatii kokouksesta muistion viiden arkipäivän kuluessa.'
+  - h1: '9 Muutoshallinta'
+  - p: 'Asiakas voi pyytää järjestelmään muutoksia tukipalvelun palvelupyyntöjärjestelmän kautta. Toimittaja toimittaa muutospyynnöstä kirjallisen arvion, joka sisältää työmäärän, kustannukset, aikataulun ja vaikutukset palvelutasoon, kymmenen arkipäivän kuluessa. Muutostyö aloitetaan vasta, kun Asiakas on hyväksynyt arvion kirjallisesti. Jos toteutuva työmäärä uhkaa ylittää arvion yli 15 prosentilla, Toimittajan on ilmoitettava siitä Asiakkaalle ennen ylityksen syntymistä.'
+  - p: 'Kaikki muutokset testataan Toimittajan testiympäristössä ennen tuotantoon vientiä, ja Asiakas hyväksyy merkittävät muutokset hyväksymistestauksessa. Tuotantoon vienti tehdään arkipäivisin klo 8–15 lukuun ottamatta kiireellisiä tietoturvakorjauksia.'
+  - h1: '10 Riitojen ratkaiseminen'
   - p: 'Sopimukseen sovelletaan Suomen lakia. Riidat ratkaistaan ensisijaisesti neuvottelemalla ja viime kädessä Helsingin käräjäoikeudessa.'
+  - p: 'Ennen oikeudenkäyntiä erimielisyydet käsitellään ohjausryhmässä ja tarvittaessa osapuolten toimitusjohtajien välisessä neuvottelussa. Jos neuvottelu ei johda ratkaisuun 30 päivän kuluessa siitä, kun osapuoli on pyytänyt sitä kirjallisesti, kumpikin osapuoli voi saattaa asian tuomioistuimen ratkaistavaksi.'

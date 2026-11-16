@@ -7,10 +7,24 @@ blocks:
   - p: 'ORDER API v2 – Integration Specification'
   - h1: '1 Overview'
   - p: 'The Order API lets partner systems create, update and track customer orders in the Fictional Retail order management system. Version 2 replaces version 1, which will be shut down on 30 June 2026. Partners must migrate before that date; after it, version 1 requests return HTTP 410 Gone.'
+  - p: 'The API is organised around REST. Requests and responses use JSON encoded as UTF-8, all timestamps are ISO 8601 strings in UTC, and all monetary amounts are integers in the minor currency unit (cents) together with an ISO 4217 currency code. Field names use snake_case. Unknown fields in requests are rejected rather than ignored, so that typos are caught early.'
+  - p: 'Two environments are available. The sandbox environment at https://sandbox.api.fictional-retail.example is reset every Sunday at 03:00 UTC and never sends real orders to the warehouse. The production environment at https://api.fictional-retail.example is available after the partner has passed the certification tests described in section 13.'
+  - p: 'This document describes the contract that partners can rely on. Fields marked as optional may be absent from responses. New optional fields and new enum values may be added to responses at any time without a version change, so partner code must ignore unknown fields and treat unknown enum values as a generic state.'
   - h1: '2 Authentication'
   - p: 'The API uses the OAuth 2.0 client credentials flow. Partners request an access token from the token endpoint with their client ID and secret. Access tokens are valid for 60 minutes. Client secrets must be rotated at least every 12 months.'
+  - p: 'The token endpoint is POST /oauth/token. The request body is form-encoded and contains grant_type=client_credentials and the requested scopes separated by spaces. The response contains access_token, token_type (always Bearer), expires_in in seconds and the granted scope. Partners should cache the token and request a new one shortly before it expires instead of requesting a token for every call.'
+  - p: 'Every API request must send the token in the Authorization header as Bearer <token>. A missing, malformed or expired token returns HTTP 401 Unauthorized with the WWW-Authenticate header set. A valid token that lacks the required scope returns HTTP 403 Forbidden.'
+  - table:
+      - ['Scope', 'Allows']
+      - ['orders:read', 'Fetching and listing orders and their shipments']
+      - ['orders:write', 'Creating and updating orders']
+      - ['orders:cancel', 'Cancelling orders before dispatch']
+      - ['webhooks:manage', 'Creating, updating and deleting webhook subscriptions']
+  - p: 'Each partner can have at most two active client secrets at the same time, which allows a new secret to be deployed before the old one is revoked. Secrets are shown only once when they are created in the partner portal. A leaked secret must be revoked immediately in the portal and reported to partner support.'
   - h1: '3 Rate limits'
   - p: 'Each client may send up to 600 requests per minute. Requests above the limit receive HTTP 429 Too Many Requests with a Retry-After header that states, in seconds, when the client may try again. Bulk operations count as one request per item.'
+  - p: 'Every response includes the headers X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset, so that clients can slow down before they reach the limit. The limit is applied per client ID over a sliding window, not per IP address. Partners that need a higher limit for seasonal peaks can request a temporary increase through partner support at least ten business days in advance.'
+  - p: 'Clients must handle HTTP 429 by waiting for the time given in Retry-After before retrying. Clients that keep sending requests while they are limited may have their access suspended for up to one hour.'
   - h1: '4 Endpoints'
   - table:
       - ['Method', 'Path', 'Purpose']
@@ -19,12 +33,114 @@ blocks:
       - ['GET', '/v2/orders', 'List orders, newest first']
       - ['PATCH', '/v2/orders/{id}', 'Update shipping details before dispatch']
       - ['POST', '/v2/orders/{id}/cancel', 'Cancel an order that has not been dispatched']
+  - h2: '4.1 Create an order'
+  - p: 'POST /v2/orders creates an order and returns HTTP 201 Created with the full order object and a Location header that points to the new order. The order starts in the status received. Stock is reserved when the order is created; if any line cannot be reserved, the request fails with HTTP 409 Conflict and no order is created.'
+  - table:
+      - ['Request field', 'Type', 'Required', 'Description']
+      - [
+          'external_reference',
+          'string, max 64 characters',
+          'yes',
+          "The partner's own order number; must be unique per partner",
+        ]
+      - ['customer', 'object', 'yes', 'Name, email and phone number of the end customer']
+      - [
+          'shipping_address',
+          'object',
+          'yes',
+          'Street, postal code, city and country code (ISO 3166-1 alpha-2)',
+        ]
+      - ['lines', 'array, 1–200 items', 'yes', 'Order lines with sku, quantity and unit_price']
+      - ['delivery_method', 'enum', 'yes', 'One of home_delivery, pickup_point or store_pickup']
+      - [
+          'pickup_point_id',
+          'string',
+          'only for pickup_point',
+          'Identifier of the chosen pickup point',
+        ]
+      - ['requested_delivery_date', 'date', 'no', 'Earliest acceptable delivery date']
+      - ['notes', 'string, max 500 characters', 'no', 'Free-text notes printed on the packing slip']
+  - p: 'The unit_price in each line must match the price list valid for the partner at the time of the request. If it does not, the API returns HTTP 422 with the error code price_mismatch and the current price in the error details. Partners that sell at their own prices must have this check disabled by Fictional Retail in their partner agreement.'
+  - h2: '4.2 Fetch one order'
+  - p: "GET /v2/orders/{id} returns the order with the given identifier. Order identifiers are opaque strings that start with ord_. Partners can only fetch orders they created; requesting another partner's order returns HTTP 404 Not Found rather than 403, so that the existence of the order is not revealed."
+  - p: 'The optional expand parameter adds related objects to the response. expand=shipments includes the shipments with tracking numbers, and expand=events includes the status history of the order. Expanded responses are slower, so partners should request them only when needed.'
+  - h2: '4.3 List orders'
+  - p: "GET /v2/orders returns the partner's orders, newest first. Filters can be combined: status filters by one or more statuses separated by commas, created_after and created_before filter by creation time, and external_reference finds a single order by the partner's own order number. Results are paginated as described in section 5."
+  - h2: '4.4 Update an order'
+  - p: 'PATCH /v2/orders/{id} updates the shipping address, the delivery method, the pickup point or the notes. Order lines cannot be changed after creation; to change products, the partner must cancel the order and create a new one. Updates are accepted only while the order status is received or picking. After the order is packed, the API returns HTTP 409 Conflict with the error code order_locked.'
+  - h2: '4.5 Cancel an order'
+  - p: 'POST /v2/orders/{id}/cancel cancels the order and releases the reserved stock. The request body may contain a reason code: customer_request, payment_failed, fraud_suspected or other. Cancelling an order that is already cancelled returns the order unchanged with HTTP 200, so the call is safe to retry. Cancelling a dispatched order returns HTTP 409 Conflict; dispatched orders must be handled as returns through the returns process.'
   - h1: '5 Pagination'
   - p: 'List endpoints use cursor-based pagination. The limit parameter defaults to 50 and accepts at most 200 items per page. The response contains a next_cursor value; when next_cursor is null, the client has reached the last page.'
+  - p: 'A cursor encodes the position in the result set and the filters of the original request. Clients must pass the cursor unchanged in the cursor parameter and must not combine it with different filters. Cursors expire after 24 hours; an expired cursor returns HTTP 400 with the error code cursor_expired, and the client must start again from the first page.'
   - h1: '6 Idempotency'
   - p: 'POST requests should include an Idempotency-Key header with a unique value such as a UUID. If the same key is reused within 24 hours, the API returns the original response instead of creating a duplicate order. Keys older than 24 hours are forgotten.'
+  - p: 'If a request with the same key but a different body arrives while the original key is still remembered, the API returns HTTP 422 with the error code idempotency_key_reused. If the original request is still being processed, the second request receives HTTP 409 Conflict and should be retried after a short delay.'
   - h1: '7 Webhooks'
   - p: "Partners can subscribe to the events order.created, order.dispatched and order.cancelled. Each webhook request is signed with an HMAC-SHA256 signature in the X-Signature header, computed with the partner's webhook secret."
   - p: "If the partner's endpoint does not respond with a 2xx status within 10 seconds, delivery is retried up to 5 times with exponential backoff, starting at 1 minute and ending at 24 hours. After the final failed attempt the event is moved to a dead-letter queue, where it is kept for 7 days."
+  - p: "Every webhook payload contains event_id, event_type, created_at and the full order object as it was when the event occurred. Events may arrive more than once and out of order, so partners must deduplicate by event_id and compare the order's updated_at timestamp before overwriting newer data with an older event."
+  - p: 'The signature is computed over the raw request body concatenated with the timestamp in the X-Signature-Timestamp header. Partners must reject requests whose timestamp is more than five minutes old, which protects against replayed requests. Events in the dead-letter queue can be redelivered from the partner portal.'
   - h1: '8 Errors'
   - p: 'Errors use the problem+json format with the fields type, title, status and detail. Validation errors return HTTP 422 with a list of invalid fields in the errors array.'
+  - table:
+      - ['HTTP status', 'Meaning', 'What the client should do']
+      - [
+          '400',
+          'The request is malformed, for example invalid JSON or an expired cursor',
+          'Fix the request; do not retry unchanged',
+        ]
+      - ['401', 'Missing or expired access token', 'Request a new token and retry once']
+      - ['403', 'The token lacks the required scope', 'Request the scope from partner support']
+      - ['404', 'The resource does not exist or belongs to another partner', 'Do not retry']
+      - [
+          '409',
+          'Conflict with the current state, for example an order that is already packed',
+          'Fetch the order and decide again',
+        ]
+      - ['422', 'Validation failed', 'Correct the invalid fields listed in errors']
+      - [
+          '500, 502, 503',
+          'Temporary server error',
+          'Retry with exponential backoff, using the same Idempotency-Key',
+        ]
+  - h1: '9 Order object'
+  - p: 'The order object is returned by all order endpoints and included in webhook payloads. The table lists the fields that are always present.'
+  - table:
+      - ['Field', 'Type', 'Description']
+      - ['id', 'string', 'Order identifier, starting with ord_']
+      - ['external_reference', 'string', "The partner's own order number"]
+      - ['status', 'enum', 'Current status; see section 10']
+      - ['created_at', 'timestamp', 'When the order was created']
+      - ['updated_at', 'timestamp', 'When the order last changed']
+      - ['currency', 'string', 'ISO 4217 code, currently always EUR']
+      - ['total_amount', 'integer', 'Sum of all lines including VAT, in cents']
+      - ['vat_amount', 'integer', 'VAT included in total_amount, in cents']
+      - ['lines', 'array', 'Order lines with sku, quantity, unit_price and line_total']
+      - ['delivery_method', 'enum', 'home_delivery, pickup_point or store_pickup']
+      - [
+          'estimated_delivery_date',
+          'date',
+          'Estimated delivery date, available after picking starts',
+        ]
+  - h1: '10 Order status lifecycle'
+  - p: 'An order moves through the statuses received, picking, packed, dispatched and delivered. An order can be cancelled while it is received or picking; after that, the status cancelled is no longer possible and the order must be returned instead. The status delivered is set when the carrier confirms delivery, which can take up to 48 hours after the actual delivery.'
+  - p: 'Orders that cannot be completed because of missing stock move to the status backordered. A backordered order returns to picking automatically when the stock arrives, or is cancelled automatically after 14 days with the reason code out_of_stock, in which case an order.cancelled event is sent.'
+  - h1: '11 Migrating from version 1'
+  - p: 'Version 1 used API keys sent in a query parameter; version 2 uses OAuth 2.0 access tokens in the Authorization header. Version 1 order numbers are numeric, while version 2 identifiers are opaque strings; the field legacy_id in version 2 responses contains the old numeric identifier for orders created before 1 March 2026.'
+  - p: 'Monetary amounts were decimal strings in version 1 and are integers in cents in version 2. The version 1 status shipped corresponds to dispatched in version 2. Webhooks are not migrated automatically: partners must create new subscriptions in the partner portal and verify the new signature scheme before switching off their version 1 endpoints.'
+  - h1: '12 Changelog'
+  - table:
+      - ['Version', 'Date', 'Changes']
+      - ['2.0', '15 September 2025', 'First release of version 2']
+      - ['2.1', '3 November 2025', 'Added the expand parameter and the events expansion']
+      - ['2.2', '12 January 2026', 'Added store_pickup as a delivery method']
+      - [
+          '2.3',
+          '9 March 2026',
+          'Added the backordered status and automatic cancellation after 14 days',
+        ]
+      - ['2.4', '4 May 2026', 'Added X-Signature-Timestamp and replay protection for webhooks']
+  - h1: '13 Certification'
+  - p: 'Before production access is granted, partners run the certification test suite in the sandbox. The suite creates, updates, lists and cancels orders, verifies that the partner handles HTTP 409 and 429 responses correctly, and checks that webhook signatures are validated. A certification run takes about 30 minutes, and the results are reviewed by the integration team within three business days.'
+  - p: 'Partners must keep a contact person for technical issues up to date in the partner portal. Planned maintenance of the production environment is announced at least seven days in advance on the status page, and emergency maintenance is announced as soon as it starts.'
