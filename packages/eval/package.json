@@ -10,10 +10,14 @@
     "typecheck": "tsc --noEmit -p .",
     "corpus": "tsx src/cli.ts corpus",
     "validate": "tsx src/cli.ts validate",
-    "review": "tsx src/cli.ts review"
+    "review": "tsx src/cli.ts review",
+    "embed": "tsx --env-file-if-exists=../../.env src/cli.ts embed",
+    "retrieval": "tsx --env-file-if-exists=../../.env src/cli.ts retrieval"
   },
   "dependencies": {
     "@finsmartdoc/core": "workspace:*",
+    "@finsmartdoc/db": "workspace:*",
+    "@testcontainers/postgresql": "^12.2.1",
     "docx": "^9.15.4",
     "pdf-lib": "^1.17.1",
     "yaml": "^2.9.1",

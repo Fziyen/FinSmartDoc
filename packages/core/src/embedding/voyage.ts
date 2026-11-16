@@ -49,6 +49,18 @@ export class VoyageEmbeddingProvider implements EmbeddingProvider {
     return this.#embed([text], 'query');
   }
 
+  /** Embeds many queries in batched requests (used to build eval caches). */
+  async embedQueries(texts: readonly string[]): Promise<EmbeddingResult> {
+    const vectors: number[][] = [];
+    let tokens = 0;
+    for (const batch of batches(texts, this.#batchSize)) {
+      const result = await this.#embed(batch, 'query');
+      vectors.push(...result.vectors);
+      tokens += result.usage.tokens;
+    }
+    return { vectors, usage: { tokens } };
+  }
+
   async #embed(input: string[], inputType: 'document' | 'query'): Promise<EmbeddingResult> {
     if (input.length === 0) return { vectors: [], usage: { tokens: 0 } };
     let response;
