@@ -20,7 +20,10 @@
     "db:migrate": "pnpm --filter @finsmartdoc/db migrate",
     "db:studio": "pnpm --filter @finsmartdoc/db studio",
     "fixtures": "tsx scripts/make-fixtures.ts",
-    "smoke": "tsx scripts/smoke.ts"
+    "smoke": "tsx scripts/smoke.ts",
+    "eval:corpus": "pnpm --filter @finsmartdoc/eval corpus",
+    "eval:validate": "pnpm --filter @finsmartdoc/eval validate",
+    "eval:review": "pnpm --filter @finsmartdoc/eval review"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
