@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import type { ChunkingOptions } from './chunking/chunker.js';
 import type { EmbeddingProviderConfig } from './embedding/factory.js';
+import type { LlmProviderConfig } from './generation/factory.js';
 
 export const booleanFromEnv = z
   .enum(['true', 'false', '1', '0'])
@@ -67,3 +68,33 @@ export function parseEnv<S extends z.ZodType>(
   }
   return parsed.data;
 }
+
+export const llmEnvSchema = z.object({
+  LLM_PROVIDER: z.enum(['anthropic', 'fake']).default('anthropic'),
+  LLM_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+  LLM_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
+  LLM_MAX_TOKENS: z.coerce.number().int().min(256).max(64_000).default(4096),
+  ANTHROPIC_API_KEY: z.string().optional(),
+});
+export type LlmEnv = z.infer<typeof llmEnvSchema>;
+
+export function toLlmConfig(env: LlmEnv): LlmProviderConfig {
+  if (env.LLM_PROVIDER === 'fake') return { provider: 'fake' };
+  if (!env.ANTHROPIC_API_KEY) {
+    throw new Error('ANTHROPIC_API_KEY is required when LLM_PROVIDER=anthropic');
+  }
+  return {
+    provider: 'anthropic',
+    apiKey: env.ANTHROPIC_API_KEY,
+    model: env.LLM_MODEL,
+    effort: env.LLM_EFFORT,
+    maxTokens: env.LLM_MAX_TOKENS,
+  };
+}
+
+export const retrievalEnvSchema = z.object({
+  RETRIEVAL_TOP_K: z.coerce.number().int().min(1).max(50).default(8),
+  RETRIEVAL_CANDIDATES: z.coerce.number().int().min(1).max(500).default(40),
+  RETRIEVAL_RRF_K: z.coerce.number().int().min(1).default(60),
+});
+export type RetrievalEnv = z.infer<typeof retrievalEnvSchema>;
