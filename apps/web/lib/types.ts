@@ -14,6 +14,17 @@ export interface DocumentSummary {
   pageCount: number | null;
   createdAt: string;
   processedAt: string | null;
+  chunkCount: number;
+  isOwner: boolean;
+}
+
+export interface DocumentUnit {
+  id: string;
+  kind: 'page' | 'section';
+  ordinal: number;
+  pageNumber: number | null;
+  headingPath: string[] | null;
+  text: string;
 }
 
 export interface Citation {

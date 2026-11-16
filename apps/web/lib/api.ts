@@ -1,4 +1,4 @@
-import type { ChunkSource, DocumentSummary, QueryResult } from './types';
+import type { ChunkSource, DocumentSummary, DocumentUnit, QueryResult } from './types';
 
 /** Browser calls go to /api/*, which Next rewrites to the Fastify API (no CORS). */
 const BASE = '/api';
@@ -33,6 +33,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       body?.error ?? {},
     );
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -59,4 +60,17 @@ export function askQuestion(question: string, documentIds?: string[]): Promise<Q
 
 export function getChunk(chunkId: string): Promise<ChunkSource> {
   return request(`/chunks/${chunkId}`);
+}
+
+export function deleteDocument(id: string): Promise<void> {
+  return request(`/documents/${id}`, { method: 'DELETE' });
+}
+
+export function listUnits(id: string): Promise<{ units: DocumentUnit[] }> {
+  return request(`/documents/${id}/units`);
+}
+
+/** Same-origin URL of the original file, served inline (PDFs open in the browser viewer). */
+export function documentFileUrl(id: string, page?: number | null): string {
+  return `${BASE}/documents/${id}/file${page ? `#page=${page}` : ''}`;
 }
