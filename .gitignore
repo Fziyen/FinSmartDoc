@@ -24,3 +24,6 @@ coverage/
 
 # logs
 *.log
+
+# eval run output
+packages/eval/runs/

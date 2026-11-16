@@ -11,74 +11,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
-  Document,
-  HeadingLevel,
-  Packer,
-  Paragraph,
-  Table,
-  TableCell,
-  TableRow,
-  WidthType,
-} from 'docx';
-import { PDFDocument, StandardFonts, type PDFFont } from 'pdf-lib';
+  makeDocx,
+  makePdf,
+  type DocxBlock,
+  type PdfPage,
+} from '../packages/eval/src/corpus/builders.js';
 
 const OUT_DIR = fileURLToPath(new URL('../packages/core/test/fixtures/', import.meta.url));
-const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
-
-// ---------------------------------------------------------------------------
-// PDF
-// ---------------------------------------------------------------------------
-
-type PdfPage = string[]; // paragraphs; empty array = blank page (simulates a scan)
-
-const PAGE = { width: 595, height: 842, margin: 64 };
-const FONT_SIZE = 11;
-const LINE_HEIGHT = 14;
-const PARAGRAPH_GAP = 10;
-
-function wrap(text: string, font: PDFFont, maxWidth: number): string[] {
-  const lines: string[] = [];
-  for (const forced of text.split('\n')) {
-    let line = '';
-    for (const word of forced.split(/\s+/).filter(Boolean)) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(candidate, FONT_SIZE) > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = candidate;
-      }
-    }
-    if (line) lines.push(line);
-  }
-  return lines;
-}
-
-async function makePdf(title: string, pages: PdfPage[]): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(title);
-  pdf.setProducer('finsmartdoc make-fixtures');
-  pdf.setCreator('finsmartdoc make-fixtures');
-  pdf.setCreationDate(FIXED_DATE);
-  pdf.setModificationDate(FIXED_DATE);
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const maxWidth = PAGE.width - 2 * PAGE.margin;
-
-  for (const paragraphs of pages) {
-    const page = pdf.addPage([PAGE.width, PAGE.height]);
-    let y = PAGE.height - PAGE.margin;
-    for (const paragraph of paragraphs) {
-      for (const line of wrap(paragraph, font, maxWidth)) {
-        if (y < PAGE.margin) throw new Error(`Fixture page overflow in "${title}"`);
-        page.drawText(line, { x: PAGE.margin, y, size: FONT_SIZE, font });
-        y -= LINE_HEIGHT;
-      }
-      y -= PARAGRAPH_GAP;
-    }
-  }
-  return pdf.save({ useObjectStreams: false });
-}
-
 const laskuFi: PdfPage[] = [
   [
     'LASKU',
@@ -133,37 +72,12 @@ const mixedEnFi: PdfPage[] = [
 // DOCX
 // ---------------------------------------------------------------------------
 
-function h(level: 1 | 2, text: string): Paragraph {
-  return new Paragraph({
-    text,
-    heading: level === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2,
-  });
-}
-const p = (text: string) => new Paragraph({ text });
-const bullet = (text: string) => new Paragraph({ text, bullet: { level: 0 } });
+const h = (level: 1 | 2, text: string): DocxBlock => (level === 1 ? { h1: text } : { h2: text });
+const p = (text: string): DocxBlock => ({ p: text });
+const bullet = (text: string): DocxBlock => ({ bullets: [text] });
+const table = (rows: string[][]): DocxBlock => ({ table: rows });
 
-function table(rows: string[][]): Table {
-  return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: rows.map(
-      (cells) =>
-        new TableRow({
-          children: cells.map((c) => new TableCell({ children: [p(c)] })),
-        }),
-    ),
-  });
-}
-
-async function makeDocx(title: string, children: (Paragraph | Table)[]): Promise<Uint8Array> {
-  const doc = new Document({
-    title,
-    creator: 'finsmartdoc make-fixtures',
-    sections: [{ children }],
-  });
-  return new Uint8Array(await Packer.toBuffer(doc));
-}
-
-const sopimusFi: (Paragraph | Table)[] = [
+const sopimusFi: DocxBlock[] = [
   p('PALVELUSOPIMUS – Esimerkki Ohjelmistot Oy ja Kuvitteellinen Kauppa Oy'),
   h(1, '1 Sopimuksen osapuolet'),
   p(
@@ -205,7 +119,7 @@ const longParagraph = (topic: string, n: number) =>
       `${topic} requirement ${i + 1}: the component shall log every request with a correlation identifier, expose health metrics, and degrade gracefully when a downstream dependency is unavailable.`,
   ).join(' ');
 
-const techSpecEn: (Paragraph | Table)[] = [
+const techSpecEn: DocxBlock[] = [
   p('Technical Specification: Document Ingestion Service'),
   h(1, '1 Overview'),
   p(

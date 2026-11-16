@@ -5,3 +5,4 @@ pnpm-lock.yaml
 coverage/
 docs/
 AGENTS.md
+packages/eval/golden/REVIEW.md
