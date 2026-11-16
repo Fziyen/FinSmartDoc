@@ -1,6 +1,12 @@
 # Phase 2: Evaluation harness
 
-Status: **Proposal. Waiting for approval.** Written 2026-11-16, after phase 1 (see [PLAN.md](PLAN.md)).
+Status: **Approved; milestone 1 done.** Written 2026-11-16, after phase 1 (see [PLAN.md](PLAN.md)).
+
+| Checkpoint | Result |
+|---|---|
+| Plan approval | Approved 2026-11-16 |
+| Sign-off 1 (golden set) | Approved 2026-11-16: 82 questions over 20 documents, as drafted. Owner-written hard questions were not added yet; they can be added at any time, and the baselines are re-recorded when the set changes |
+| Sign-off 2 (grading) | Pending (milestone 3) |
 
 ## 1. Goal
 
