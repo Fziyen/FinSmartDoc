@@ -17,6 +17,7 @@ section.
 | Runtime | Node 24 LTS | Meets the engine requirements of pg-boss 12 (≥22.12), pdfjs-dist 6 (≥22.13) and Vitest 5. |
 | Monorepo | pnpm workspaces | Required. No Turborepo yet: `pnpm -r` is enough at this size. |
 | LLM | Anthropic **Claude Haiku 5.5** (`claude-haiku-5-5`) via `@anthropic-ai/sdk` | Your choice: cheapest and fastest. The phase 2 eval will compare it with Sonnet 5.5 and Opus 5.5 on faithfulness and abstention. `LLM_MODEL` env var. |
+| Local LLM (optional) | **Ollama**, `qwen3:4b` by default (`LLM_PROVIDER=ollama`) | Free, offline demo option added in milestone 6. Same prompt and schema as Claude; Ollama constrains output to the JSON schema. Small models follow citation rules less reliably, and the server-side citation checks catch that. |
 | Embeddings | **Voyage `voyage-4`**, 1024 dimensions, `input_type` set to `document` or `query` | Multilingual, 32K context, output size selectable. `voyage-4-large` is a drop-in comparison (same embedding space). `EMBEDDING_MODEL` and `EMBEDDING_DIMENSIONS` env vars. |
 | Database | PostgreSQL 18 + pgvector 0.8.7 (`pgvector/pgvector:0.8.7-pg18-trixie`) | One database holds relational data, vectors, full-text search and the job queue. |
 | Queue | pg-boss 12 | Postgres-backed queue, so no Redis. |
