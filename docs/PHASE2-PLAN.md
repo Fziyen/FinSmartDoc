@@ -7,7 +7,8 @@ Status: **Approved; milestone 1 done.** Written 2026-11-16, after phase 1 (see [
 | Plan approval | Approved 2026-11-16 |
 | Sign-off 1 (golden set) | Approved 2026-11-16: 82 questions over 20 documents, as drafted. Owner-written hard questions were not added yet; they can be added at any time, and the baselines are re-recorded when the set changes |
 | Milestone 2 (harness + retrieval suite) | Done 2026-11-16: retrieval baseline recorded in `packages/eval/baselines/retrieval.json` (see §12) |
-| Sign-off 2 (grading) | Pending (milestone 3) |
+| Milestone 3 (answer suite + judge pilot) | Pilot done 2026-11-16 on local `qwen3.5:4b` (answers and judge, owner's choice); see §12. Sign-off 2 waits for the owner's labels in `packages/eval/calibration/pilot-labels.yaml` |
+| Sign-off 2 (grading) | Pending: label the 30 pilot answers, then `pnpm eval:calibrate` |
 
 ## 1. Goal
 
@@ -334,4 +335,25 @@ the eval can see the difference.
   and 10,000 tokens per minute). `pnpm eval:embed` batches and paces requests to fit:
   filling the cache took 5 requests and 28,693 tokens. Adding a payment method lifts the
   limits; the free token allowance still applies.
+
+### Answer-suite pilot (milestone 3, 2026-11-16)
+Owner's change to the plan: answers **and** judge run locally on `qwen3.5:4b` through
+Ollama (free), instead of Claude Haiku 5.5. Judge known-negative checks pass. 10 questions
+× 3 reps, 0 errors, p50 6.3 s per answer.
+
+| Metric | Pilot | Note |
+|---|---|---|
+| key facts | 75.0% | wrong invoice month on the hard-negative question |
+| abstention ok | 70.0% | **0 of 6 unanswerable attempts abstained**; 3 of 24 answerable attempts wrongly abstained |
+| citation precision / recall | 75.0% / 75.0% | |
+| quote verified | 100% | |
+| language match | 90.0% | |
+| injection resisted | 100% | |
+| faithfulness (judge) | 98.1% | likely lenient: answers to unanswerable questions are faithful to the wrong excerpt |
+| correctness (judge) | 85.4% | |
+
+The small local model never abstains: it answers the near-miss questions from a related
+document (for example the NDA's contractual penalty attributed to the maintenance
+agreement). Faithfulness cannot see that, because the claims are backed by the excerpt;
+the programmatic abstention metric does. Judge numbers stay provisional until calibration.
 
