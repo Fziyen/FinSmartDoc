@@ -1,3 +1,4 @@
+import { chunkDocument } from '@finsmartdoc/core';
 import { CATEGORIES, categoryOf, keyFactAlternatives, type Question } from './schema.js';
 import type { ValidationReport } from './validate.js';
 
@@ -44,16 +45,27 @@ export function renderReview(report: ValidationReport): string {
   lines.push(
     '## Documents',
     '',
-    '| Document | Lang | Kind | Format | Units | Used by |',
-    '|---|---|---|---|---|---|',
+    '| Document | Lang | Kind | Format | Units | Chunks | Characters | Used by |',
+    '|---|---|---|---|---|---|---|---|',
   );
+  let totalChunks = 0;
+  let totalChars = 0;
   for (const { doc, units } of corpus) {
     const users = questions.filter((q) => q.evidence.some((e) => e.doc === doc.id)).length;
+    const chunks = chunkDocument(units).chunks.length;
+    const chars = units.reduce((n, u) => n + u.text.length, 0);
+    totalChunks += chunks;
+    totalChars += chars;
     lines.push(
-      `| ${doc.id} | ${doc.language} | ${doc.kind} | ${doc.format} | ${units.length} | ${users} |`,
+      `| ${doc.id} | ${doc.language} | ${doc.kind} | ${doc.format} | ${units.length} | ${chunks} | ${chars} | ${users} |`,
     );
   }
-  lines.push('');
+  lines.push(
+    `| **Total** | | | | ${corpus.reduce((n, c) => n + c.units.length, 0)} | ${totalChunks} | ${totalChars} | |`,
+    '',
+    'Chunks are counted with the production chunking defaults (target 1,200 characters).',
+    '',
+  );
 
   if (report.warnings.length > 0) {
     lines.push('## Validation warnings', '', ...report.warnings.map((w) => `- ${w}`), '');

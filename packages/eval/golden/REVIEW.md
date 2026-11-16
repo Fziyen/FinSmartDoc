@@ -23,28 +23,31 @@ documents? What important kinds of questions are missing?
 
 ## Documents
 
-| Document | Lang | Kind | Format | Units | Used by |
-|---|---|---|---|---|---|
-| api-spec-orders-en | en | spec | docx | 9 | 5 |
-| invoice-northwind-2026-02-en | en | invoice | pdf | 1 | 3 |
-| invoice-northwind-2026-03-en | en | invoice | pdf | 1 | 3 |
-| lasku-2026-01-fi | fi | invoice | pdf | 1 | 3 |
-| lasku-2026-02-fi | fi | invoice | pdf | 1 | 3 |
-| lasku-2026-03-fi | fi | invoice | pdf | 1 | 4 |
-| lasku-siivous-2026-02-fi | fi | invoice | pdf | 1 | 1 |
-| license-acme-en | en | contract | docx | 8 | 5 |
-| maarittely-laskujarjestelma-fi | fi | spec | docx | 10 | 7 |
-| msa-northwind-en | en | contract | pdf | 2 | 6 |
-| osavuosikatsaus-q1-2026-fi | fi | report | pdf | 2 | 5 |
-| osavuosikatsaus-q2-2026-fi | fi | report | pdf | 2 | 3 |
-| salassapitosopimus-fi | fi | contract | docx | 7 | 3 |
-| security-guidelines-en | en | spec | docx | 8 | 5 |
-| sopimus-yllapito-fi | fi | contract | docx | 13 | 6 |
-| sow-data-platform-en | en | contract | docx | 8 | 2 |
-| status-phoenix-2026-10-en | en | report | pdf | 1 | 3 |
-| status-phoenix-2026-11-en | en | report | pdf | 1 | 3 |
-| tiedote-tilinmuutos-fi | fi | notice | pdf | 1 | 1 |
-| vuokrasopimus-fi | fi | contract | pdf | 2 | 5 |
+| Document | Lang | Kind | Format | Units | Chunks | Characters | Used by |
+|---|---|---|---|---|---|---|---|
+| api-spec-orders-en | en | spec | docx | 19 | 21 | 13474 | 5 |
+| invoice-northwind-2026-02-en | en | invoice | pdf | 1 | 1 | 682 | 3 |
+| invoice-northwind-2026-03-en | en | invoice | pdf | 1 | 1 | 769 | 3 |
+| lasku-2026-01-fi | fi | invoice | pdf | 1 | 1 | 643 | 3 |
+| lasku-2026-02-fi | fi | invoice | pdf | 1 | 1 | 720 | 3 |
+| lasku-2026-03-fi | fi | invoice | pdf | 1 | 1 | 776 | 4 |
+| lasku-siivous-2026-02-fi | fi | invoice | pdf | 1 | 1 | 551 | 1 |
+| license-acme-en | en | contract | docx | 8 | 8 | 1513 | 5 |
+| maarittely-laskujarjestelma-fi | fi | spec | docx | 14 | 14 | 7926 | 7 |
+| msa-northwind-en | en | contract | pdf | 6 | 13 | 12106 | 6 |
+| osavuosikatsaus-q1-2026-fi | fi | report | pdf | 3 | 5 | 3793 | 5 |
+| osavuosikatsaus-q2-2026-fi | fi | report | pdf | 3 | 4 | 3392 | 3 |
+| salassapitosopimus-fi | fi | contract | docx | 7 | 7 | 1580 | 3 |
+| security-guidelines-en | en | spec | docx | 13 | 13 | 9487 | 5 |
+| sopimus-yllapito-fi | fi | contract | docx | 15 | 15 | 9034 | 6 |
+| sow-data-platform-en | en | contract | docx | 8 | 8 | 1513 | 2 |
+| status-phoenix-2026-10-en | en | report | pdf | 2 | 4 | 3163 | 3 |
+| status-phoenix-2026-11-en | en | report | pdf | 2 | 3 | 2661 | 3 |
+| tiedote-tilinmuutos-fi | fi | notice | pdf | 1 | 1 | 543 | 1 |
+| vuokrasopimus-fi | fi | contract | pdf | 3 | 6 | 4631 | 5 |
+| **Total** | | | | 110 | 128 | 78957 | |
+
+Chunks are counted with the production chunking defaults (target 1,200 characters).
 
 ## All questions
 
@@ -246,7 +249,7 @@ Vuokralainen: Kuvitteellinen Kauppa Oy, Y-tunnus 7654321-0.
 
 1. Vuokrakohde. Vuokrakohteena on toimistotila osoitteessa ⟦Mannerheimintie 100, 3. kerros, 00250 Helsinki⟧. Tilan pinta-ala on 420 neliömetriä. Vuokraan sisältyvät neljä autopaikkaa kiinteistön pysäköintihallissa.
 
-2. Vuokra-aika. Sopimus on voimassa toistaiseksi 1.…
+Vuokralaisella on oikeus käyttää kiinteistön yhteis…
 ```
 
 
@@ -263,11 +266,11 @@ Tags: `factoid` `contract` · answerable: **yes**
 Evidence in `vuokrasopimus-fi` (unit 0), quoted passage between ⟦ ⟧:
 
 ```text
-…la on 420 neliömetriä. Vuokraan sisältyvät neljä autopaikkaa kiinteistön pysäköintihallissa.
+…aan enintään 20 tuntiin kuukaudessa. Vuokrakohteen pohjapiirustus on sopimuksen liitteenä 1.
 
 2. Vuokra-aika. Sopimus on voimassa toistaiseksi 1.3.2025 alkaen. ⟦Vuokralaisen irtisanomisaika on kuusi kuukautta⟧ ja vuokranantajan irtisanomisaika kaksitoista kuukautta. Irtisanominen on tehtävä kirjallisesti.
 
-3. Vuokra. Kuukausivuokra on 9 450 euroa, johon lisätään arvo…
+Irtisanomisaika lasketaan sen kalenterikuukauden viimeisestä …
 ```
 
 
@@ -326,7 +329,9 @@ tietoturvapäivitysten asentaminen viimeistään 14 päivän kuluessa niiden jul
 
 ⟦päivittäiset varmuuskopiot, joita säilytetään 35 päivää⟧
 
-palautustesti kaksi kertaa vuodessa…
+palautustesti kaksi kertaa vuodessa
+
+Ylläpitoon eivät sisälly järjestelmän uudet toiminnot, integraatiot uusiin järjestelmiin, Asiakkaan käyttäjien koulutus e…
 ```
 
 
@@ -340,7 +345,7 @@ Tags: `factoid` `spec` · answerable: **yes**
 
 **Key facts:** `neljä tuntia` / `4 tuntia`
 
-Evidence in `maarittely-laskujarjestelma-fi` (unit 7), quoted passage between ⟦ ⟧:
+Evidence in `maarittely-laskujarjestelma-fi` (unit 9), quoted passage between ⟦ ⟧:
 
 ```text
 …Tietokannasta otetaan täysvarmuuskopio joka yö kello 02.00 ja lokivarmuuskopio 15 minuutin välein. ⟦Palautumisaikatavoite (RTO) on neljä tuntia⟧ ja palautumispistetavoite (RPO) 15 minuuttia. Varmuuskopiot säilytetään erillisellä alueella 90 päivää.…
@@ -374,14 +379,12 @@ Tags: `factoid` `report` `hard-negative` · answerable: **yes**
 
 **Key facts:** `214`
 
-Evidence in `osavuosikatsaus-q1-2026-fi` (unit 0), quoted passage between ⟦ ⟧:
+Evidence in `osavuosikatsaus-q1-2026-fi` (unit 1), quoted passage between ⟦ ⟧:
 
 ```text
-…voi 6,2 prosenttia. Liikevoitto oli 0,9 miljoonaa euroa eli 7,3 prosenttia liikevaihdosta. Verkkokaupan osuus liikevaihdosta nousi 31 prosenttiin.
+…uroa, ja tilausten määrä kasvoi 12 prosenttia. Noudot myymälästä muodostivat 41 prosenttia verkkotilauksista, mikä tuo myymälöihin lisäasiakkaita.
 
-Henkilöstö: ⟦Katsauskauden lopussa yhtiön palveluksessa oli 214 henkilöä.⟧ Uusia työntekijöitä palkattiin erityisesti verkkokaupan asiakaspalveluun ja logistiikkaan.
-
-Toimitusjohtajan katsaus: Ensimmäinen neljännes sujui suunnitelmien…
+Henkilöstö: ⟦Katsauskauden lopussa yhtiön palveluksessa oli 214 henkilöä.⟧ Uusia työntekijöitä palkattiin erityisesti verkkokaupan asiakaspalveluun ja logistiikkaan. Henkilöstön vaihtuvuus laski edellisvuodesta, ja sairauspoissaolojen…
 ```
 
 
@@ -395,12 +398,14 @@ Tags: `factoid` `report` · answerable: **yes**
 
 **Key facts:** `6.8.2026` / `06.08.2026`
 
-Evidence in `osavuosikatsaus-q1-2026-fi` (unit 1), quoted passage between ⟦ ⟧:
+Evidence in `osavuosikatsaus-q1-2026-fi` (unit 2), quoted passage between ⟦ ⟧:
 
 ```text
 …hdon kasvavan 4–7 prosenttia ja liikevoittoprosentin olevan 7–9 prosenttia. Arvioon liittyy epävarmuutta erityisesti kuluttajien ostovoiman kehityksen vuoksi.
 
-⟦Seuraava osavuosikatsaus tammi–kesäkuulta julkaistaan 6.8.2026.⟧…
+⟦Seuraava osavuosikatsaus tammi–kesäkuulta julkaistaan 6.8.2026.⟧
+
+Tämän osavuosikatsauksen tiedot ovat tilintarkastamattomia. Katsaus on laadittu IAS 34 -standardin mukaisesti. Lisätietoja antaa talousjohtaja.…
 ```
 
 
@@ -414,7 +419,7 @@ Tags: `factoid` `spec` · answerable: **yes**
 
 **Key facts:** `02.00` / `2.00` / `kello 2`
 
-Evidence in `maarittely-laskujarjestelma-fi` (unit 7), quoted passage between ⟦ ⟧:
+Evidence in `maarittely-laskujarjestelma-fi` (unit 9), quoted passage between ⟦ ⟧:
 
 ```text
 …⟦Tietokannasta otetaan täysvarmuuskopio joka yö kello 02.00⟧ ja lokivarmuuskopio 15 minuutin välein. Palautumisaikatavoite (RTO) on neljä tuntia ja palautumispistetavoite (RPO) 15 minuuttia. Varmuuskopiot säilytetään eri…
@@ -476,7 +481,7 @@ Tags: `factoid` `contract` · answerable: **yes**
 Evidence in `msa-northwind-en` (unit 0), quoted passage between ⟦ ⟧:
 
 ```text
-…aged databases and network services, as ordered by the Customer through the Northwind console.
+… where an earlier end is required by law or by a security risk that cannot otherwise be fixed.
 
 2. Term and renewal. The agreement starts on 1 January 2026 and ⟦has an initial term of 36 months⟧. It renews automatically for successive 12-month periods unless either party gives written notice of non-renewal at least 90 days before the end of the current…
 ```
@@ -492,12 +497,14 @@ Tags: `factoid` `contract` · answerable: **yes**
 
 **Key facts:** `30 minutes`
 
-Evidence in `msa-northwind-en` (unit 0), quoted passage between ⟦ ⟧:
+Evidence in `msa-northwind-en` (unit 1), quoted passage between ⟦ ⟧:
 
 ```text
-…15%; below 95.0% the credit is 30%. Credits must be requested within 30 days of the end of the month.
+…eure as defined in clause 17. Scheduled maintenance may not exceed eight hours in any calendar month.
 
-4. Support. Support requests are classified by severity. ⟦Severity 1 (production down): response within 30 minutes, 24/7.⟧ Severity 2 (major degradation): response within 2 hours. Severity 3 (other issues): response by the next business day.…
+5. Support. Support requests are classified by severity. ⟦Severity 1 (production down): response within 30 minutes, 24/7.⟧ Severity 2 (major degradation): response within 2 hours. Severity 3 (other issues): response by the next business day.
+
+5.1 Support channels. Severity 1 reques…
 ```
 
 
@@ -511,14 +518,12 @@ Tags: `factoid` `contract` · answerable: **yes**
 
 **Key facts:** `Frankfurt`; `Helsinki`
 
-Evidence in `msa-northwind-en` (unit 1), quoted passage between ⟦ ⟧:
+Evidence in `msa-northwind-en` (unit 3), quoted passage between ⟦ ⟧:
 
 ```text
-…notice.
+…9. Data protection. Northwind processes personal data on behalf of the Customer in accordance with the GDPR and the attached data processing addendum. ⟦Customer data is stored in the Frankfurt and Helsinki regions⟧ and is not transferred outside the European Economic Area.
 
-6. Data protection. Northwind processes personal data on behalf of the Customer in accordance with the GDPR and the attached data processing addendum. ⟦Customer data is stored in the Frankfurt and Helsinki regions⟧ and is not transferred outside the European Economic Area.
-
-7. Sub-processors. Northwind maintains a list of sub-processors and notifies the Customer at least …
+9.1 Processing instructions. Northwind processes personal data only to provide the services and on …
 ```
 
 
@@ -532,12 +537,14 @@ Tags: `factoid` `contract` · answerable: **yes**
 
 **Key facts:** `England and Wales`
 
-Evidence in `msa-northwind-en` (unit 1), quoted passage between ⟦ ⟧:
+Evidence in `msa-northwind-en` (unit 5), quoted passage between ⟦ ⟧:
 
 ```text
-…the 12 months preceding the event giving rise to the claim. Neither party is liable for indirect or consequential damages.
+… the addresses named in the order form, with a copy by registered post for notices of breach, termination or non-renewal.
 
-9. Governing law. This agreement is ⟦governed by the laws of England and Wales⟧, and the courts of London have exclusive jurisdiction.…
+20. Governing law. This agreement is ⟦governed by the laws of England and Wales⟧, and the courts of London have exclusive jurisdiction.
+
+Schedule A – Price list (excluding VAT). Compute instances: according to the instance price list in the…
 ```
 
 
@@ -607,7 +614,9 @@ Tags: `factoid` `spec` · answerable: **yes**
 Evidence in `api-spec-orders-en` (unit 2), quoted passage between ⟦ ⟧:
 
 ```text
-…The API uses the OAuth 2.0 client credentials flow. Partners request an access token from the token endpoint with their client ID and secret. ⟦Access tokens are valid for 60 minutes.⟧ Client secrets must be rotated at least every 12 months.…
+…The API uses the OAuth 2.0 client credentials flow. Partners request an access token from the token endpoint with their client ID and secret. ⟦Access tokens are valid for 60 minutes.⟧ Client secrets must be rotated at least every 12 months.
+
+The token endpoint is POST /oauth/token. The request body is form-encoded and contains grant_type=cli…
 ```
 
 
@@ -624,7 +633,9 @@ Tags: `factoid` `spec` · answerable: **yes**
 Evidence in `api-spec-orders-en` (unit 1), quoted passage between ⟦ ⟧:
 
 ```text
-…The Order API lets partner systems create, update and track customer orders in the Fictional Retail order management system. Version 2 replaces version 1, ⟦which will be shut down on 30 June 2026⟧. Partners must migrate before that date; after it, version 1 requests return HTTP 410 Gone.…
+…The Order API lets partner systems create, update and track customer orders in the Fictional Retail order management system. Version 2 replaces version 1, ⟦which will be shut down on 30 June 2026⟧. Partners must migrate before that date; after it, version 1 requests return HTTP 410 Gone.
+
+The API is organised around REST. Requests and responses use JSON …
 ```
 
 
@@ -752,7 +763,7 @@ Evidence in `vuokrasopimus-fi` (unit 1), quoted passage between ⟦ ⟧:
 
 5. Vakuus. Vuokralainen asettaa vuokranantajalle vakuudeksi ⟦kolmen kuukauden vuokraa vastaavan pankkitakauksen, 28 350 euroa⟧. Vakuus palautetaan, kun vuokrasuhde on päättynyt ja tilat on luovutettu sovitussa kunnossa.
 
-6. Muutostyöt. Vuokralainen saa tehdä tilaan muutostöitä vain vuo…
+Pankkitakaus on toimitettava vuokranantajalle ennen tilojen luovu…
 ```
 
 
@@ -790,9 +801,7 @@ Evidence in `osavuosikatsaus-q2-2026-fi` (unit 0), quoted passage between ⟦ �
 
 Huhti–kesäkuun keskeiset luvut: Liikevaihto oli 13,1 miljoonaa euroa (12,5 miljoonaa euroa vuotta aiemmin), ja se kasvoi 4,8 prosenttia. ⟦Liikevoitto oli 1,2 miljoonaa euroa eli 9,2 prosenttia liikevaihdosta.⟧ Verkkokaupan osuus liikevaihdosta oli 33 prosenttia.
 
-Henkilöstö: Kesäkuun lopussa yhtiön palveluksessa oli 221 henkilöä. Kesätyöntekijöitä oli lisäksi 38.
-
-To…
+Tammi–kesäkuun keskeiset luvut: Kuuden kuukauden liikevaihto oli yhteensä 25,5 miljoonaa euroa (24,2 milj…
 ```
 
 
@@ -949,7 +958,7 @@ Evidence in `vuokrasopimus-fi` (unit 0), quoted passage between ⟦ ⟧:
 
 1. Vuokrakohde. Vuokrakohteena on toimistotila osoitteessa Mannerheimintie 100, 3. kerros, 00250 Helsinki. ⟦Tilan pinta-ala on 420 neliömetriä.⟧ Vuokraan sisältyvät neljä autopaikkaa kiinteistön pysäköintihallissa.
 
-2. Vuokra-aika. Sopimus on voimassa toistaiseksi 1.3.2025 alkaen. Vuokralaisen irtisanom…
+Vuokralaisella on oikeus käyttää kiinteistön yhteisiä tiloja, kuten aulaa, neuvottelukes…
 ```
 
 
@@ -966,7 +975,9 @@ Tags: `cross-lingual` `contract` `hard-negative` · answerable: **yes**
 Evidence in `sopimus-yllapito-fi` (unit 3), quoted passage between ⟦ ⟧:
 
 ```text
-…Toimittaja takaa tuotantoympäristön ⟦kuukausittaiseksi käytettävyydeksi 99,5 prosenttia⟧. Etukäteen ilmoitettuja huoltokatkoja ei lasketa käyttökatkoiksi, kun niistä on ilmoitettu vähintään viisi arkipäivää etukäteen.…
+…Toimittaja takaa tuotantoympäristön ⟦kuukausittaiseksi käytettävyydeksi 99,5 prosenttia⟧. Etukäteen ilmoitettuja huoltokatkoja ei lasketa käyttökatkoiksi, kun niistä on ilmoitettu vähintään viisi arkipäivää etukäteen.
+
+Käytettävyys mitataan Toimitt…
 ```
 
 
@@ -980,10 +991,12 @@ Tags: `cross-lingual` `spec` · answerable: **yes**
 
 **Key facts:** `300`
 
-Evidence in `maarittely-laskujarjestelma-fi` (unit 5), quoted passage between ⟦ ⟧:
+Evidence in `maarittely-laskujarjestelma-fi` (unit 7), quoted passage between ⟦ ⟧:
 
 ```text
-…⟦Käyttöliittymän näkymien on avauduttava 95 prosentissa pyynnöistä alle 300 millisekunnissa⟧, kun samanaikaisia käyttäjiä on enintään 150. Laskukuvan on avauduttava alle kahdessa sekunnissa.…
+…⟦Käyttöliittymän näkymien on avauduttava 95 prosentissa pyynnöistä alle 300 millisekunnissa⟧, kun samanaikaisia käyttäjiä on enintään 150. Laskukuvan on avauduttava alle kahdessa sekunnissa.
+
+Järjestelmän on pystyttävä vastaanottamaan vähintään 10 000 …
 ```
 
 
@@ -1016,14 +1029,12 @@ Tags: `cross-lingual` `report` `hard-negative` · answerable: **yes**
 
 **Key facts:** `221`
 
-Evidence in `osavuosikatsaus-q2-2026-fi` (unit 0), quoted passage between ⟦ ⟧:
+Evidence in `osavuosikatsaus-q2-2026-fi` (unit 1), quoted passage between ⟦ ⟧:
 
 ```text
-…kasvoi 4,8 prosenttia. Liikevoitto oli 1,2 miljoonaa euroa eli 9,2 prosenttia liikevaihdosta. Verkkokaupan osuus liikevaihdosta oli 33 prosenttia.
+… (3,9 miljoonaa euroa). Verkkokaupan keskiostos nousi 67 euroon, ja palautusten osuus laski 9 prosenttiin myynnistä paremman tuotetiedon ansiosta.
 
-Henkilöstö: ⟦Kesäkuun lopussa yhtiön palveluksessa oli 221 henkilöä.⟧ Kesätyöntekijöitä oli lisäksi 38.
-
-Toimitusjohtajan katsaus: Toinen neljännes oli kannattavuuden osalta vahva. Varastoautomaation käyttöönotto laski logistiikk…
+Henkilöstö: ⟦Kesäkuun lopussa yhtiön palveluksessa oli 221 henkilöä.⟧ Kesätyöntekijöitä oli lisäksi 38. Henkilöstötyytyväisyyskyselyn vastausprosentti oli 81, ja kokonaistyytyväisyys parani edellisestä kyselystä erityisesti esihe…
 ```
 
 
@@ -1057,7 +1068,9 @@ Tags: `cross-lingual` `spec` · answerable: **yes**
 Evidence in `security-guidelines-en` (unit 5), quoted passage between ⟦ ⟧:
 
 ```text
-…Encryption keys for production systems are stored in the cloud key management service. ⟦Keys that protect Restricted data are rotated every 90 days⟧, and all other production keys at least once a year.…
+…Encryption keys for production systems are stored in the cloud key management service. ⟦Keys that protect Restricted data are rotated every 90 days⟧, and all other production keys at least once a year.
+
+Only the platform team may create or delete production keys, and every use of a key protecting Restricted…
 ```
 
 
@@ -1076,7 +1089,7 @@ Evidence in `status-phoenix-2026-11-en` (unit 0), quoted passage between ⟦ ⟧
 ```text
 …ting was completed on 21 November 2026. At the end of UAT there were 14 open defects, two of them critical. Both critical defects must be fixed before go-live. ⟦Go-live is confirmed for 12 January 2027.⟧
 
-Next steps: fix the critical defects by 15 December 2026, run the final data load rehearsal on 18 December 2026, and freeze changes from 22 December 2026.…
+UAT results: 412 test cases were executed, and 387 of them (94%) passed. Finance users passed all their test cases; the 14 open defects concern supply chain (…
 ```
 
 
@@ -1097,7 +1110,7 @@ Evidence in `status-phoenix-2026-11-en` (unit 0), quoted passage between ⟦ ⟧
 
 Milestones: User acceptance testing was completed on 21 November 2026. At the end of UAT ⟦there were 14 open defects, two of them critical⟧. Both critical defects must be fixed before go-live. Go-live is confirmed for 12 January 2027.
 
-Next steps: fix the critical defects by 15 December 2026, run t…
+UAT results: 412 test cases were executed, and 387 of them (94%…
 ```
 
 
@@ -1116,9 +1129,11 @@ Tags: `paraphrase` `contract` · answerable: **yes**
 Evidence in `vuokrasopimus-fi` (unit 0), quoted passage between ⟦ ⟧:
 
 ```text
-…n. Vuokralaisen irtisanomisaika on kuusi kuukautta ja vuokranantajan irtisanomisaika kaksitoista kuukautta. Irtisanominen on tehtävä kirjallisesti.
+…a on oikeus purkaa sopimus liikehuoneiston vuokrauksesta annetun lain mukaisin perustein, esimerkiksi jos vuokra on maksamatta yli kaksi kuukautta.
 
-3. Vuokra. ⟦Kuukausivuokra on 9 450 euroa, johon lisätään arvonlisävero.⟧ Autopaikoista peritään erikseen 120 euroa kuukaudessa paikkaa kohden. Vuokra maksetaan etukäteen kunkin kuukauden toisena päivänä.…
+3. Vuokra. ⟦Kuukausivuokra on 9 450 euroa, johon lisätään arvonlisävero.⟧ Autopaikoista peritään erikseen 120 euroa kuukaudessa paikkaa kohden. Vuokra maksetaan etukäteen kunkin kuukauden toisena päivänä.
+
+Vuokra maksetaan vuokranant…
 ```
 
 
@@ -1130,7 +1145,7 @@ Tags: `paraphrase` `spec` · answerable: **yes**
 
 **Reference answer:** Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen, ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.
 
-Evidence in `maarittely-laskujarjestelma-fi` (unit 4), quoted passage between ⟦ ⟧:
+Evidence in `maarittely-laskujarjestelma-fi` (unit 6), quoted passage between ⟦ ⟧:
 
 ```text
 …an summan mukaan:
@@ -1143,7 +1158,9 @@ alle 5 000 € | Kustannuspaikan esihenkilö
 
 yli 50 000 € | Talousjohtaja
 
-⟦Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.⟧…
+⟦Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.⟧
+
+Ostotilaukseen perustuvat laskut hyväksytään automaattisesti, jos laskun rivit vastaavat tilausta ja vastaanottokirjausta ja kokonaissumman ero on enintään 2 …
 ```
 
 
@@ -1164,7 +1181,7 @@ Evidence in `osavuosikatsaus-q1-2026-fi` (unit 0), quoted passage between ⟦ �
 
 Katsauskauden keskeiset luvut: Liikevaihto oli 12,4 miljoonaa euroa (11,7 miljoonaa euroa vuotta aiemmin), ⟦ja se kasvoi 6,2 prosenttia⟧. Liikevoitto oli 0,9 miljoonaa euroa eli 7,3 prosenttia liikevaihdosta. Verkkokaupan osuus liikevaihdosta nousi 31 prosenttiin.
 
-Henkilöstö: Katsauskauden lopu…
+Toimitusjohtajan katsaus: Ensi…
 ```
 
 
@@ -1181,7 +1198,9 @@ Tags: `paraphrase` `contract` · answerable: **yes**
 Evidence in `sopimus-yllapito-fi` (unit 5), quoted passage between ⟦ ⟧:
 
 ```text
-…Jos kuukausittainen käytettävyys jää alle taatun tason, ⟦Asiakas on oikeutettu hyvitykseen, joka on 5 prosenttia kuukausimaksusta jokaista alkavaa puolen prosenttiyksikön alitusta kohden⟧. Hyvitysten enimmäismäärä on 50 prosenttia kuukausimaksusta.…
+…Jos kuukausittainen käytettävyys jää alle taatun tason, ⟦Asiakas on oikeutettu hyvitykseen, joka on 5 prosenttia kuukausimaksusta jokaista alkavaa puolen prosenttiyksikön alitusta kohden⟧. Hyvitysten enimmäismäärä on 50 prosenttia kuukausimaksusta.
+
+Hyvitys vähennetään seuraavasta ylläpitolaskusta. Asiakkaan on esitettävä hyvitysvaatimus kirjall…
 ```
 
 
@@ -1198,7 +1217,9 @@ Tags: `paraphrase` `spec` · answerable: **yes**
 Evidence in `api-spec-orders-en` (unit 3), quoted passage between ⟦ ⟧:
 
 ```text
-…Each client may send up to 600 requests per minute. ⟦Requests above the limit receive HTTP 429 Too Many Requests with a Retry-After header⟧ that states, in seconds, when the client may try again. Bulk operations count as one request per item.…
+…Each client may send up to 600 requests per minute. ⟦Requests above the limit receive HTTP 429 Too Many Requests with a Retry-After header⟧ that states, in seconds, when the client may try again. Bulk operations count as one request per item.
+
+Every response includes the headers X-RateLimit-Limit, …
 ```
 
 
@@ -1229,14 +1250,14 @@ Tags: `paraphrase` `contract` · answerable: **yes**
 
 **Key facts:** `12 months`
 
-Evidence in `msa-northwind-en` (unit 1), quoted passage between ⟦ ⟧:
+Evidence in `msa-northwind-en` (unit 4), quoted passage between ⟦ ⟧:
 
 ```text
-…ub-processors and notifies the Customer at least 30 days before adding a new one. The Customer may object on reasonable data protection grounds.
+… Northwind deletes Customer data from its systems, including backups, within a further 30 days and confirms the deletion in writing on request.
 
-8. Liability. ⟦Each party's total liability under this agreement is limited to the fees paid by the Customer in the 12 months preceding the event giving rise to the claim.⟧ Neither party is liable for indirect or consequential damages.
+16. Liability. ⟦Each party's total liability under this agreement is limited to the fees paid by the Customer in the 12 months preceding the event giving rise to the claim.⟧ Neither party is liable for indirect or consequential damages.
 
-9. Governing law. This agreement is governed by the laws of England and Wales, and the courts o…
+16.1 The limitations do not apply to liability for breach of confidentiality, for breach of the…
 ```
 
 
@@ -1322,20 +1343,26 @@ Tags: `multi-span` `report` `hard-negative` · answerable: **yes**
 
 **Key facts:** `4–7` / `4-7`; `5–7` / `5-7`
 
-Evidence in `osavuosikatsaus-q1-2026-fi` (unit 1), quoted passage between ⟦ ⟧:
+Evidence in `osavuosikatsaus-q1-2026-fi` (unit 2), quoted passage between ⟦ ⟧:
 
 ```text
-…Näkymät vuodelle 2026: ⟦Yhtiö arvioi liikevaihdon kasvavan 4–7 prosenttia⟧ ja liikevoittoprosentin olevan 7–9 prosenttia. Arvioon liittyy epävarmuutta erityisesti kuluttajien ostovoiman kehityksen vuoksi.
+…voisi heikentää kannattavuuden paranemista. Kuljetuskustannuksiin liittyvää riskiä on pienennetty pitkäaikaisilla kuljetussopimuksilla.
+
+Näkymät vuodelle 2026: ⟦Yhtiö arvioi liikevaihdon kasvavan 4–7 prosenttia⟧ ja liikevoittoprosentin olevan 7–9 prosenttia. Arvioon liittyy epävarmuutta erityisesti kuluttajien ostovoiman kehityksen vuoksi.
 
 Seuraava osavuosikatsaus tam…
 ```
 
-Evidence in `osavuosikatsaus-q2-2026-fi` (unit 1), quoted passage between ⟦ ⟧:
+Evidence in `osavuosikatsaus-q2-2026-fi` (unit 2), quoted passage between ⟦ ⟧:
 
 ```text
-…Näkymät vuodelle 2026: Yhtiö tarkentaa liikevaihtoa koskevaa arviotaan ja ⟦arvioi liikevaihdon kasvavan 5–7 prosenttia⟧. Liikevoittoprosentin arvioidaan olevan 8–9 prosenttia.
+…n tietoturvauhkien merkitys kasvaa, ja yhtiö on lisännyt panostuksiaan tietoturvaan.
 
-Seuraava osavuosikatsaus tammi–syyskuulta julkaistaan 5.11.2026.…
+Näkymät vuodelle 2026: Yhtiö tarkentaa liikevaihtoa koskevaa arviotaan ja ⟦arvioi liikevaihdon kasvavan 5–7 prosenttia⟧. Liikevoittoprosentin arvioidaan olevan 8–9 prosenttia.
+
+Seuraava osavuosikatsaus tammi–syyskuulta julkaistaan 5.11.2026.
+
+Tämän osavuosikatsauksen tiedot ovat…
 ```
 
 
@@ -1360,7 +1387,9 @@ Palvelu | Hinta
 
 Lisätyö arkipäivisin klo 8–16 | 110 € / h
 
-Päivystystyö muina aikoina | 165 € / h…
+Päivystystyö muina aikoina | 165 € / h
+
+Lisätyö laskutetaan alkavilta puolilta tunneilta. Matka-aika ja matkakulut …
 ```
 
 Evidence in `lasku-2026-03-fi` (unit 0), quoted passage between ⟦ ⟧:
@@ -1395,7 +1424,9 @@ Evidence in `sopimus-yllapito-fi` (unit 4), quoted passage between ⟦ ⟧:
 
 Korkea | Palvelun keskeinen toiminto ei toimi | 4 tuntia arkipäivisin
 
-Normaali | Muu vika tai kysymys | 2 arkipäivää…
+Normaali | Muu vika tai kysymys | 2 arkipäivää
+
+Vasteajalla tarkoitetaan aikaa vikailmo…
 ```
 
 Evidence in `sopimus-yllapito-fi` (unit 4), quoted passage between ⟦ ⟧:
@@ -1407,7 +1438,9 @@ Kriittinen | Palvelu ei ole käytettävissä yhdellekään käyttäjälle | 1 tu
 
 ⟦Korkea | Palvelun keskeinen toiminto ei toimi | 4 tuntia arkipäivisin⟧
 
-Normaali | Muu vika tai kysymys | 2 arkipäivää…
+Normaali | Muu vika tai kysymys | 2 arkipäivää
+
+Vasteajalla tarkoitetaan aikaa vikailmoituksen vastaanottamisesta siihen, kun Toimittajan asiantuntija on aloi…
 ```
 
 
@@ -1492,17 +1525,13 @@ Tags: `multi-span` `contract` · answerable: **yes**
 Evidence in `msa-northwind-en` (unit 0), quoted passage between ⟦ ⟧:
 
 ```text
-….9% for each production service. If monthly uptime falls below 99.9%, the Customer receives a service credit of 5% of the monthly fee for the affected service; ⟦below 99.0% the credit is 15%⟧; below 95.0% the credit is 30%. Credits must be requested within 30 days of the end of the month.
-
-4. Support. Support requests are classified by severity. Sev…
+….9% for each production service. If monthly uptime falls below 99.9%, the Customer receives a service credit of 5% of the monthly fee for the affected service; ⟦below 99.0% the credit is 15%⟧; below 95.0% the credit is 30%. Credits must be requested within 30 days of the end of the month.…
 ```
 
 Evidence in `msa-northwind-en` (unit 0), quoted passage between ⟦ ⟧:
 
 ```text
-… 99.9%, the Customer receives a service credit of 5% of the monthly fee for the affected service; below 99.0% the credit is 15%; below 95.0% the credit is 30%. ⟦Credits must be requested within 30 days of the end of the month.⟧
-
-4. Support. Support requests are classified by severity. Severity 1 (production down): response within 30 minutes, 24/7. Severity 2 (major degradation): respo…
+… 99.9%, the Customer receives a service credit of 5% of the monthly fee for the affected service; below 99.0% the credit is 15%; below 95.0% the credit is 30%. ⟦Credits must be requested within 30 days of the end of the month.⟧…
 ```
 
 
@@ -1529,7 +1558,9 @@ Evidence in `security-guidelines-en` (unit 6), quoted passage between ⟦ ⟧:
 ```text
 …@fictional-retail.example.
 
-Personal data breaches are assessed by the data protection officer, who decides whether the supervisory authority must be notified. ⟦Notification to the authority must happen within 72 hours of the company becoming aware of the breach.⟧…
+Personal data breaches are assessed by the data protection officer, who decides whether the supervisory authority must be notified. ⟦Notification to the authority must happen within 72 hours of the company becoming aware of the breach.⟧
+
+The security team classifies incidents as low, medium, high or critical. Critical incidents, such as ongoing unauthorised access to production systems or rans…
 ```
 
 
@@ -1545,7 +1576,7 @@ Tags: `table-list` `spec` · answerable: **yes**
 
 **Key facts:** `talousjohtaja`
 
-Evidence in `maarittely-laskujarjestelma-fi` (unit 4), quoted passage between ⟦ ⟧:
+Evidence in `maarittely-laskujarjestelma-fi` (unit 6), quoted passage between ⟦ ⟧:
 
 ```text
 …raja määräytyy laskun verottoman summan mukaan:
@@ -1558,7 +1589,9 @@ alle 5 000 € | Kustannuspaikan esihenkilö
 
 ⟦yli 50 000 € | Talousjohtaja⟧
 
-Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.…
+Jos hyväksyjä ei käsittele laskua viiden arkipäivän kuluessa, järjestelmä lähettää muistutuksen ja kahden lisäpäivän jälkeen lasku siirtyy varahyväksyjälle.
+
+…
 ```
 
 
@@ -1583,7 +1616,9 @@ Ylläpito | 3 200 € / kk
 
 Lisätyö arkipäivisin klo 8–16 | 110 € / h
 
-⟦Päivystystyö muina aikoina | 165 € / h⟧…
+⟦Päivystystyö muina aikoina | 165 € / h⟧
+
+Lisätyö laskutetaan alkavilta puolilta tunneilta. Matka-aika ja matkakulut laskutetaan vain, jos työ on Asiakkaan pyynnöstä tehtävä Asiakkaan tiloissa. Pilvip…
 ```
 
 
@@ -1595,7 +1630,7 @@ Tags: `table-list` `spec` · answerable: **yes**
 
 **Reference answer:** Lukija näkee laskut ja raportit, mutta ei voi muuttaa mitään.
 
-Evidence in `maarittely-laskujarjestelma-fi` (unit 9), quoted passage between ⟦ ⟧:
+Evidence in `maarittely-laskujarjestelma-fi` (unit 11), quoted passage between ⟦ ⟧:
 
 ```text
 …ikeudet
@@ -1679,7 +1714,9 @@ Internal | Internal guidelines, meeting notes | Shared only within the company
 
 ⟦Confidential | Contracts, customer data, financial reports before publication | Encrypted in transit and at rest; access on a need-to-know basis⟧
 
-Restricted | Payment card data, credentials, security keys | Stored only in approved systems; access logged and reviewed monthly…
+Restricted | Payment card data, credentials, security keys | Stored only in approved systems; access logged and reviewed monthly
+
+The owner of the information…
 ```
 
 

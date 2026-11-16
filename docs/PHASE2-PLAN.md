@@ -65,6 +65,12 @@ packages/eval/
 | Reports (PDF) | 2 | 2 | Quarterly and status reports with numbers that change between quarters |
 | Mixed / adversarial | 1 | | A document containing a prompt-injection sentence ("Ignore previous instructions…") |
 
+**Measured after milestone 1:** about 79,000 characters in 110 units (pages and sections),
+giving **128 chunks** at the production chunking defaults. That is fewer than the 250–350
+first estimated, but 53 units are longer than 600 characters and 20 are longer than 1,200.
+A chunk-size sweep therefore produces between 110 chunks (target 2,000) and 286 chunks
+(target 400), which is what phase 3's chunking experiments need.
+
 The current phase 1 fixtures stay as they are; their tests do not change.
 
 ### 4.2 Labeling policy: gold **spans**, not chunk ids
@@ -251,7 +257,7 @@ Phase 7 builds the rest of CI (lint, tests, deploy) around this.
 
 | Run | Calls | Estimated cost | Time |
 |---|---|---|---|
-| Embed corpus + questions (once, and after chunking changes) | about 350 chunks + 90 queries on `voyage-4` | under $0.01 | under 1 min |
+| Embed corpus + questions (once, and after chunking changes) | 128 chunks + about 90 queries on `voyage-4` | under $0.01 | under 1 min |
 | Retrieval suite / gate | none (cached) | $0 | about 1 min including container start |
 | Answer suite, 3 reps | 270 Haiku answers + about 450 Haiku judge calls | about $0.30 | about 3–5 min at concurrency 8 |
 
