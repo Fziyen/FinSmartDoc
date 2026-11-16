@@ -19,7 +19,8 @@
     "db:generate": "pnpm --filter @finsmartdoc/db generate",
     "db:migrate": "pnpm --filter @finsmartdoc/db migrate",
     "db:studio": "pnpm --filter @finsmartdoc/db studio",
-    "fixtures": "tsx scripts/make-fixtures.ts"
+    "fixtures": "tsx scripts/make-fixtures.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
