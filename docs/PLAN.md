@@ -336,6 +336,12 @@ ORDER BY score DESC LIMIT $top_k;
   question about a Finnish document) come from the vector branch, since voyage-4 is
   multilingual. The query is parsed with each config, so the language detector doesn't
   have to guess right on short questions.
+- Full-text search uses **OR semantics**. `websearch_to_tsquery` ANDs every word, which
+  almost never matches a natural-language question, so its `&` operators become `|`.
+  `ts_rank_cd` still ranks chunks that match more of the terms higher.
+- **Ties are broken deterministically.** Equal RRF scores are common (rank 1 + rank 2
+  = rank 2 + rank 1). Ties go to the best single-branch rank, then the smaller vector
+  distance, then position in the document.
 - The result includes `vectorRank`, `textRank` and `score` for each chunk. These are
   logged and later used by the eval.
 
