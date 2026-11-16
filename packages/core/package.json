@@ -10,8 +10,14 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@finsmartdoc/db": "workspace:*",
     "eld": "^2.1.1",
     "mammoth": "^1.13.0",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "voyageai": "^0.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.1"
   }
 }
