@@ -1,0 +1,61 @@
+/** Response shapes of the Fastify API (apps/api). Kept minimal: only what the UI reads. */
+
+export type DocumentStatus = 'queued' | 'processing' | 'ready' | 'failed';
+
+export interface DocumentSummary {
+  id: string;
+  title: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  status: DocumentStatus;
+  error: string | null;
+  language: string | null;
+  pageCount: number | null;
+  createdAt: string;
+  processedAt: string | null;
+}
+
+export interface Citation {
+  alias: string;
+  chunkId: string;
+  documentId: string;
+  documentTitle: string;
+  filename: string;
+  pageNumber: number | null;
+  headingPath: string[] | null;
+  sectionHeading: string | null;
+  location: string;
+  snippet: string;
+  quoteVerified: boolean;
+  highlight: { charStart: number; charEnd: number };
+}
+
+export interface QueryResult {
+  queryId: string;
+  answer: string;
+  found: boolean;
+  citations: Citation[];
+  timings: { embedMs: number; retrieveMs: number; generateMs: number; totalMs: number };
+}
+
+export interface ChunkSource {
+  chunk: {
+    id: string;
+    documentId: string;
+    documentTitle: string;
+    filename: string;
+    pageNumber: number | null;
+    sectionHeading: string | null;
+    charStart: number;
+    charEnd: number;
+    content: string;
+  };
+  unit: {
+    id: string;
+    kind: 'page' | 'section';
+    pageNumber: number | null;
+    headingPath: string[] | null;
+    text: string;
+  };
+}
