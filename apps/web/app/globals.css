@@ -1,1 +1,40 @@
 @import 'tailwindcss';
+
+/*
+ * Dark "control room" palette. Ink colours are layered surfaces from the page
+ * background up; the accent is a cyan-to-blue gradient used sparingly for focus,
+ * the active nav item and the assistant.
+ */
+@theme {
+  --color-ink-950: #060b16;
+  --color-ink-900: #0a1222;
+  --color-ink-850: #0d172b;
+  --color-ink-800: #111d35;
+  --color-ink-700: #1a2844;
+  --color-line: #1c2a47;
+  --color-line-strong: #2a3b5f;
+  --color-accent: #22d3ee;
+  --color-accent-2: #3b82f6;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-ink-950);
+}
+
+/* Thin, unobtrusive scrollbars on the dark surfaces. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Soft glow used on the active nav item and the assistant's answers. */
+.glow-accent {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent),
+    0 0 24px -6px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}

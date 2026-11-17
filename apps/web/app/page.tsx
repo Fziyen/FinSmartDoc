@@ -1,25 +1,35 @@
 'use client';
 
-import { FileSearch, PanelRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, deleteDocument, listDocuments, uploadDocument } from '../lib/api';
 import type { Citation, DocumentSummary } from '../lib/types';
-import { AskPanel } from './components/ask-panel';
+import { ChatPanel } from './components/chat-panel';
 import { ConfirmDialog } from './components/confirm-dialog';
+import { DocumentView } from './components/document-view';
 import { DocumentsTable } from './components/documents-table';
-import { PreviewPane } from './components/preview-pane';
+import { Sidebar, type View } from './components/sidebar';
 import { StatCards } from './components/stat-cards';
 import { Toasts, type Toast } from './components/toasts';
-import { Switch } from './components/ui';
+import { Topbar } from './components/topbar';
 
 const POLL_MS = 1500;
 const PREVIEW_KEY = 'finsmartdoc.preview';
+const CHAT_KEY = 'finsmartdoc.chat';
 
-function readPreviewPreference(): boolean {
+function readFlag(key: string, fallback: boolean): boolean {
   try {
-    return localStorage.getItem(PREVIEW_KEY) !== 'off';
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === 'on';
   } catch {
-    return true;
+    return fallback;
+  }
+}
+
+function writeFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, value ? 'on' : 'off');
+  } catch {
+    // Storage can be unavailable (private mode); the setting still applies to this visit.
   }
 }
 
@@ -27,9 +37,13 @@ export default function DashboardPage() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useState<View>('dashboard');
+  const [openId, setOpenId] = useState<string | null>(null);
   const [citation, setCitation] = useState<Citation | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(true);
+  const [previewOn, setPreviewOn] = useState(true);
+  const [chatOpen, setChatOpen] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [scope, setScope] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -56,7 +70,9 @@ export default function DashboardPage() {
   }, [notify]);
 
   useEffect(() => {
-    setPreviewOpen(readPreviewPreference());
+    setPreviewOn(readFlag(PREVIEW_KEY, true));
+    // The chat starts closed on small screens, where it covers the page.
+    setChatOpen(readFlag(CHAT_KEY, window.matchMedia('(min-width: 1280px)').matches));
     void refresh();
   }, [refresh]);
 
@@ -69,7 +85,6 @@ export default function DashboardPage() {
     };
   }, [pending, refresh]);
 
-  // Pick up changes made elsewhere (another tab, the API) when the user comes back.
   useEffect(() => {
     const onFocus = () => void refresh();
     window.addEventListener('focus', onFocus);
@@ -78,13 +93,19 @@ export default function DashboardPage() {
     };
   }, [refresh]);
 
-  function setPreview(open: boolean) {
-    setPreviewOpen(open);
-    try {
-      localStorage.setItem(PREVIEW_KEY, open ? 'on' : 'off');
-    } catch {
-      // Storage may be unavailable (private mode); the toggle still works for this visit.
-    }
+  function setPreview(on: boolean) {
+    setPreviewOn(on);
+    writeFlag(PREVIEW_KEY, on);
+  }
+
+  function setChat(open: boolean) {
+    setChatOpen(open);
+    writeFlag(CHAT_KEY, open);
+  }
+
+  function openDocument(doc: DocumentSummary, cite: Citation | null = null) {
+    setOpenId(doc.id);
+    setCitation(cite);
   }
 
   async function upload(files: File[]) {
@@ -121,8 +142,8 @@ export default function DashboardPage() {
         next.delete(target.id);
         return next;
       });
-      if (selectedId === target.id) {
-        setSelectedId(null);
+      if (openId === target.id) {
+        setOpenId(null);
         setCitation(null);
       }
       notify('success', `Deleted ${target.title}`);
@@ -137,112 +158,141 @@ export default function DashboardPage() {
     }
   }
 
-  const selected = documents.find((d) => d.id === selectedId) ?? null;
-  const showPane = previewOpen;
+  const openDoc = documents.find((d) => d.id === openId) ?? null;
+  const title = openDoc ? 'Document' : view === 'dashboard' ? 'Overview' : 'My Documents';
+  const tableProps = {
+    documents,
+    query,
+    loading,
+    uploading,
+    scope,
+    onUpload: (files: File[]) => void upload(files),
+    onOpen: (doc: DocumentSummary) => {
+      openDocument(doc);
+    },
+    onDelete: setDeleteTarget,
+    onToggleScope: (id: string) => {
+      setScope((s) => {
+        const next = new Set(s);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    },
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <FileSearch className="h-4 w-4" />
-            </span>
-            <div className="leading-tight">
-              <p className="text-sm font-semibold text-slate-900">FinSmartDoc</p>
-              <p className="hidden text-xs text-slate-500 sm:block">
-                Document intelligence · FI / EN
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Switch
-              checked={previewOpen}
-              onChange={setPreview}
-              label={previewOpen ? 'Preview on' : 'Preview off'}
-            />
-            <span className="hidden items-center gap-2 rounded-full border border-slate-200 py-1 pl-1 pr-3 text-xs text-slate-600 sm:flex">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 font-semibold text-slate-600">
-                D
-              </span>
-              Dev user
-            </span>
-          </div>
-        </div>
-      </header>
+    <div className="flex h-full overflow-hidden">
+      <Sidebar
+        view={view}
+        onNavigate={(v) => {
+          setView(v);
+          setOpenId(null);
+          setCitation(null);
+        }}
+        chatOpen={chatOpen}
+        onToggleChat={() => {
+          setChat(!chatOpen);
+        }}
+        documentCount={documents.length}
+        mobileOpen={menuOpen}
+        onCloseMobile={() => {
+          setMenuOpen(false);
+        }}
+      />
 
-      <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-6">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-900">Overview</h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            Upload business documents, ask questions in Finnish or English, and check every answer
-            against its source.
-          </p>
-        </div>
-
-        <StatCards documents={documents} />
-
-        <div
-          className={`grid gap-6 ${showPane ? 'lg:grid-cols-[minmax(0,1fr)_minmax(380px,44%)]' : 'grid-cols-1'}`}
-        >
-          <div className="min-w-0 space-y-6">
-            <DocumentsTable
-              documents={documents}
-              loading={loading}
-              uploading={uploading}
-              selectedId={showPane ? selectedId : null}
-              scope={scope}
-              onUpload={(files) => void upload(files)}
-              onPreview={(doc) => {
-                setSelectedId(doc.id);
-                setCitation(null);
-                setPreview(true);
-              }}
-              onDelete={setDeleteTarget}
-              onToggleScope={(id) => {
-                setScope((s) => {
-                  const next = new Set(s);
-                  if (next.has(id)) next.delete(id);
-                  else next.add(id);
-                  return next;
-                });
-              }}
-            />
-            <AskPanel
-              documentIds={[...scope]}
-              activeCitation={citation}
-              onCite={(c) => {
-                setSelectedId(c.documentId);
-                setCitation(c);
-                setPreview(true);
-              }}
-            />
-          </div>
-
-          {showPane && (
-            <aside
-              aria-labelledby="preview-heading"
-              className={`fixed inset-x-0 bottom-0 top-14 z-40 bg-white lg:sticky lg:top-20 lg:z-auto lg:h-[calc(100vh-6.5rem)] lg:rounded-xl lg:border lg:border-slate-200 lg:shadow-sm ${selected ? '' : 'hidden lg:block'}`}
-            >
-              <PreviewPane
-                document={selected}
-                citation={citation?.documentId === selectedId ? citation : null}
-                onClose={() => {
-                  setSelectedId(null);
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar
+          title={title}
+          onBack={
+            openDoc
+              ? () => {
+                  setOpenId(null);
                   setCitation(null);
+                }
+              : null
+          }
+          query={query}
+          onQuery={setQuery}
+          previewOn={previewOn}
+          onPreview={setPreview}
+          chatOpen={chatOpen}
+          onToggleChat={() => {
+            setChat(!chatOpen);
+          }}
+          onOpenMenu={() => {
+            setMenuOpen(true);
+          }}
+        />
+
+        <div className="flex min-h-0 flex-1">
+          <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+            <div className="mx-auto max-w-6xl space-y-5">
+              {openDoc ? (
+                <DocumentView
+                  document={openDoc}
+                  citation={citation?.documentId === openDoc.id ? citation : null}
+                  previewOn={previewOn}
+                  onPreview={setPreview}
+                  onDelete={setDeleteTarget}
+                />
+              ) : view === 'dashboard' ? (
+                <>
+                  <div>
+                    <h2 className="text-xl font-medium text-white">Welcome back</h2>
+                    <p className="mt-1 text-sm text-slate-400">
+                      Ask questions about your business documents in Finnish or English. Every
+                      answer links to its source page or section.
+                    </p>
+                  </div>
+                  <StatCards documents={documents} />
+                  <DocumentsTable
+                    {...tableProps}
+                    title="Recent documents"
+                    limit={6}
+                    onShowAll={() => {
+                      setView('documents');
+                    }}
+                  />
+                </>
+              ) : (
+                <DocumentsTable {...tableProps} title="My Documents" />
+              )}
+            </div>
+          </main>
+
+          {chatOpen && (
+            <>
+              <button
+                type="button"
+                aria-label="Close Document Intelligence"
+                onClick={() => {
+                  setChat(false);
                 }}
+                className="fixed inset-0 z-30 bg-black/50 xl:hidden"
               />
-            </aside>
+              <aside
+                aria-labelledby="chat-heading"
+                className="fixed inset-y-0 right-0 z-40 w-[min(26rem,100vw)] border-l border-line xl:static xl:z-auto xl:w-[24rem] 2xl:w-[26rem]"
+              >
+                <ChatPanel
+                  scopeCount={scope.size}
+                  documentIds={[...scope]}
+                  activeCitation={citation}
+                  onCite={(c) => {
+                    const doc = documents.find((d) => d.id === c.documentId);
+                    if (doc) openDocument(doc, c);
+                    if (!window.matchMedia('(min-width: 1280px)').matches) setChat(false);
+                  }}
+                  onClose={() => {
+                    setChat(false);
+                  }}
+                />
+              </aside>
+            </>
           )}
         </div>
-
-        {!showPane && (
-          <p className="flex items-center gap-1.5 text-xs text-slate-400">
-            <PanelRight className="h-3.5 w-3.5" /> Preview is off. Turn it on in the header to see
-            documents and citations side by side.
-          </p>
-        )}
-      </main>
+      </div>
 
       <ConfirmDialog
         open={deleteTarget !== null}

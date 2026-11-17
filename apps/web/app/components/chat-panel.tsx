@@ -1,0 +1,298 @@
+'use client';
+
+import { FileSearch, RotateCcw, SendHorizontal, X } from 'lucide-react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { ApiError, askQuestion } from '../../lib/api';
+import { parseAnswer } from '../../lib/highlight';
+import type { Citation, QueryResult } from '../../lib/types';
+import { IconButton } from './ui';
+
+type Turn =
+  | { id: number; role: 'user'; text: string; at: Date }
+  | { id: number; role: 'assistant'; result: QueryResult; at: Date }
+  | { id: number; role: 'error'; text: string; at: Date };
+
+interface Props {
+  scopeCount: number;
+  documentIds: string[];
+  activeCitation: Citation | null;
+  onCite: (citation: Citation) => void;
+  onClose: () => void;
+}
+
+const EXAMPLES = [
+  'Mikä on laskun 2026-0142 eräpäivä?',
+  'What does the service agreement say about uptime?',
+];
+
+const timeOf = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/**
+ * Chat-style Q&A. Each question is answered independently by POST /query
+ * (conversation memory is roadmap phase 5); the thread lives in this tab only.
+ */
+export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onClose }: Props) {
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [question, setQuestion] = useState('');
+  const [loading, setLoading] = useState(false);
+  const nextId = useRef(0);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [turns, loading]);
+
+  async function submit(e?: SyntheticEvent<HTMLFormElement>) {
+    e?.preventDefault();
+    const q = question.trim();
+    if (!q || loading) return;
+    setQuestion('');
+    setTurns((t) => [...t, { id: nextId.current++, role: 'user', text: q, at: new Date() }]);
+    setLoading(true);
+    try {
+      const result = await askQuestion(q, documentIds);
+      setTurns((t) => [...t, { id: nextId.current++, role: 'assistant', result, at: new Date() }]);
+    } catch (err) {
+      const text =
+        err instanceof ApiError && err.code === 'refused'
+          ? 'The model declined to answer this question.'
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      setTurns((t) => [...t, { id: nextId.current++, role: 'error', text, at: new Date() }]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-ink-900">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-5">
+        <div className="min-w-0">
+          <h2 id="chat-heading" className="text-[15px] font-semibold text-slate-100">
+            Document Intelligence
+          </h2>
+          <p className="truncate text-xs text-slate-500">
+            {scopeCount
+              ? `Searching ${scopeCount} selected document${scopeCount > 1 ? 's' : ''}`
+              : 'Searching all indexed documents'}
+          </p>
+        </div>
+        <div className="flex items-center gap-1">
+          <IconButton
+            aria-label="Clear conversation"
+            disabled={turns.length === 0 || loading}
+            onClick={() => {
+              setTurns([]);
+            }}
+          >
+            <RotateCcw className="h-4 w-4" />
+          </IconButton>
+          <IconButton aria-label="Close Document Intelligence" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </IconButton>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5" aria-live="polite">
+        {turns.length === 0 && !loading && (
+          <div className="flex flex-col items-center gap-3 px-4 pt-10 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-[0_0_24px_-4px_rgba(34,211,238,0.6)]">
+              <FileSearch className="h-5 w-5" />
+            </span>
+            <p className="text-sm font-medium text-slate-200">Ask anything about your documents</p>
+            <p className="text-xs leading-relaxed text-slate-500">
+              Finnish or English. Every answer cites the page or section it comes from, and says so
+              when the documents don&apos;t contain the answer.
+            </p>
+            <div className="mt-2 flex w-full flex-col gap-2">
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex}
+                  type="button"
+                  onClick={() => {
+                    setQuestion(ex);
+                  }}
+                  className="rounded-lg border border-line bg-ink-850 px-3 py-2 text-left text-xs text-slate-300 hover:border-accent/40 hover:text-white"
+                >
+                  {ex}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {turns.map((t) =>
+          t.role === 'user' ? (
+            <div key={t.id} className="flex flex-col items-end">
+              <div className="max-w-[88%] rounded-xl border border-accent/40 bg-gradient-to-br from-cyan-500/10 to-blue-600/10 px-4 py-3 text-sm leading-relaxed text-slate-100 shadow-[0_0_20px_-10px_rgba(34,211,238,0.8)]">
+                {t.text}
+              </div>
+              <span className="mt-1 text-[11px] text-slate-500">{timeOf(t.at)}</span>
+            </div>
+          ) : t.role === 'error' ? (
+            <div
+              key={t.id}
+              role="alert"
+              className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+            >
+              {t.text}
+            </div>
+          ) : (
+            <AssistantTurn
+              key={t.id}
+              result={t.result}
+              at={t.at}
+              activeCitation={activeCitation}
+              onCite={onCite}
+            />
+          ),
+        )}
+
+        {loading && (
+          <div className="flex items-center gap-2 text-sm text-slate-400">
+            <AssistantAvatar />
+            <span className="flex gap-1" aria-label="Thinking">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent"
+                  style={{ animationDelay: `${i * 150}ms` }}
+                />
+              ))}
+            </span>
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      <form onSubmit={(e) => void submit(e)} className="shrink-0 border-t border-line p-3">
+        <label htmlFor="chat-input" className="sr-only">
+          Question
+        </label>
+        <div className="flex items-end gap-2 rounded-xl border border-line bg-ink-850 p-2 focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-accent/15">
+          <textarea
+            id="chat-input"
+            rows={1}
+            value={question}
+            maxLength={2000}
+            onChange={(e) => {
+              setQuestion(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void submit();
+              }
+            }}
+            placeholder="Ask a question…"
+            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            aria-label="Send"
+            disabled={loading || !question.trim()}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 text-white transition hover:from-cyan-300 hover:to-blue-500 disabled:opacity-30"
+          >
+            <SendHorizontal className="h-4 w-4" />
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function AssistantAvatar() {
+  return (
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white">
+      <FileSearch className="h-3.5 w-3.5" />
+    </span>
+  );
+}
+
+function AssistantTurn({
+  result,
+  at,
+  activeCitation,
+  onCite,
+}: {
+  result: QueryResult;
+  at: Date;
+  activeCitation: Citation | null;
+  onCite: (c: Citation) => void;
+}) {
+  const byAlias = new Map(result.citations.map((c) => [c.alias, c]));
+  return (
+    <div>
+      <div className="mb-2 flex items-center gap-2">
+        <AssistantAvatar />
+        <span className="text-sm font-medium text-slate-200">FinSmartDoc Assistant</span>
+        <span className="text-[11px] text-slate-500">{timeOf(at)}</span>
+      </div>
+      <div
+        className={`rounded-xl border px-4 py-3 ${result.found ? 'glow-accent border-transparent bg-ink-850' : 'border-amber-400/30 bg-amber-500/5'}`}
+      >
+        {!result.found && (
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+            Not found in your documents
+          </p>
+        )}
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
+          {parseAnswer(result.answer).map((part, i) => {
+            if (part.type === 'text') return <span key={i}>{part.text}</span>;
+            const c = byAlias.get(part.alias);
+            if (!c) return null;
+            const n = result.citations.indexOf(c) + 1;
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  onCite(c);
+                }}
+                aria-label={`Show source ${n}: ${c.documentTitle}, ${c.location}`}
+                className="mx-0.5 align-baseline text-[13px] font-medium text-accent hover:underline"
+              >
+                [{n}]
+              </button>
+            );
+          })}
+        </p>
+
+        {result.citations.length > 0 && (
+          <div className="mt-3 border-t border-line pt-3">
+            <p className="mb-2 text-xs font-medium text-slate-400">Citations</p>
+            <ul className="flex flex-col gap-1.5">
+              {result.citations.map((c, i) => {
+                const active = activeCitation?.chunkId === c.chunkId;
+                return (
+                  <li key={c.alias}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCite(c);
+                      }}
+                      title={c.snippet}
+                      className={`w-full rounded-md border px-2.5 py-1.5 text-left text-xs transition ${active ? 'border-accent/60 bg-cyan-400/10' : 'border-line bg-ink-900 hover:border-accent/40'}`}
+                    >
+                      <span className="text-slate-400">
+                        [{i + 1}] {c.documentTitle} ·{' '}
+                      </span>
+                      <span className="text-accent">{c.location}</span>
+                      {!c.quoteVerified && (
+                        <span className="ml-1.5 text-amber-300">· unverified quote</span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </div>
+      <p className="mt-1.5 text-[11px] tabular-nums text-slate-500">
+        {(result.timings.totalMs / 1000).toFixed(1)} s · retrieval {result.timings.retrieveMs} ms
+      </p>
+    </div>
+  );
+}

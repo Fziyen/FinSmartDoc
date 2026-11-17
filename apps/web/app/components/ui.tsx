@@ -1,34 +1,35 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type { DocumentStatus } from '../../lib/types';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+/** A dark surface with a hairline border, the basic building block of the dashboard. */
+export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>
+    <section className={`rounded-xl border border-line bg-ink-900/80 ${className}`}>
       {children}
     </section>
   );
 }
 
-export function CardHeader({
+export function PanelHeader({
   title,
   subtitle,
   actions,
   id,
 }: {
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   actions?: ReactNode;
   id?: string;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
       <div className="min-w-0">
-        <h2 id={id} className="text-sm font-semibold text-slate-900">
+        <h2 id={id} className="truncate text-[15px] font-semibold text-slate-100">
           {title}
         </h2>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="mt-1 truncate text-xs text-slate-400">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-1.5">{actions}</div>}
     </header>
   );
 }
@@ -36,11 +37,12 @@ export function CardHeader({
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-300',
+  primary:
+    'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_20px_-6px_rgba(34,211,238,0.6)] hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40',
   secondary:
-    'border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:text-slate-400',
-  ghost: 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:text-slate-300',
-  danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700 disabled:bg-red-300',
+    'border border-line-strong bg-ink-800 text-slate-200 hover:border-slate-500 hover:bg-ink-700 disabled:opacity-40',
+  ghost: 'text-slate-400 hover:bg-ink-700 hover:text-slate-100 disabled:opacity-30',
+  danger: 'bg-red-600 text-white hover:bg-red-500 disabled:opacity-40',
 };
 
 export function Button({
@@ -52,20 +54,39 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
+    />
+  );
+}
+
+/** Square icon-only button; always pass an aria-label. */
+export function IconButton({
+  className = '',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { 'aria-label': string }) {
+  return (
+    <button
+      type="button"
+      title={props['aria-label']}
+      {...props}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-ink-700 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-30 ${className}`}
     />
   );
 }
 
 const STATUS: Record<DocumentStatus, { label: string; className: string; dot: string }> = {
-  queued: { label: 'Queued', className: 'bg-slate-100 text-slate-700', dot: 'bg-slate-400' },
+  queued: { label: 'Queued', className: 'text-slate-300 bg-slate-500/15', dot: 'bg-slate-400' },
   processing: {
     label: 'Processing',
-    className: 'bg-amber-50 text-amber-800',
-    dot: 'bg-amber-500 animate-pulse',
+    className: 'text-amber-300 bg-amber-400/10',
+    dot: 'bg-amber-400 animate-pulse',
   },
-  ready: { label: 'Ready', className: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
-  failed: { label: 'Failed', className: 'bg-red-50 text-red-700', dot: 'bg-red-500' },
+  ready: {
+    label: 'Indexed',
+    className: 'text-emerald-300 bg-emerald-400/10',
+    dot: 'bg-emerald-400',
+  },
+  failed: { label: 'Failed', className: 'text-red-300 bg-red-400/10', dot: 'bg-red-400' },
 };
 
 export function StatusBadge({ status }: { status: DocumentStatus }) {
@@ -97,10 +118,10 @@ export function Switch({
       onClick={() => {
         onChange(!checked);
       }}
-      className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-ink-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
     >
       <span
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${checked ? 'bg-indigo-600' : 'bg-slate-300'}`}
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${checked ? 'bg-gradient-to-r from-cyan-500 to-blue-600' : 'bg-ink-700'}`}
         aria-hidden="true"
       >
         <span
@@ -109,5 +130,16 @@ export function Switch({
       </span>
       {label}
     </button>
+  );
+}
+
+/** PDF / DOCX tile used in tables and headers. */
+export function FileTile({ kind }: { kind: 'PDF' | 'DOCX' }) {
+  return (
+    <span
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ring-1 ${kind === 'PDF' ? 'bg-red-500/10 text-red-300 ring-red-400/20' : 'bg-blue-500/10 text-blue-300 ring-blue-400/20'}`}
+    >
+      {kind}
+    </span>
   );
 }

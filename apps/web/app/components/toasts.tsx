@@ -24,20 +24,20 @@ export function Toasts({
         <div
           key={t.id}
           role={t.tone === 'error' ? 'alert' : 'status'}
-          className="pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-lg"
+          className="pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg border border-line-strong bg-ink-850 px-4 py-3 text-sm shadow-2xl"
         >
           {t.tone === 'success' ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
           ) : (
-            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
           )}
-          <p className="text-slate-700">{t.message}</p>
+          <p className="text-slate-200">{t.message}</p>
           <button
             type="button"
             onClick={() => {
               onDismiss(t.id);
             }}
-            className="ml-2 text-xs text-slate-400 hover:text-slate-700"
+            className="ml-2 text-xs text-slate-500 hover:text-slate-200"
             aria-label="Dismiss"
           >
             ✕

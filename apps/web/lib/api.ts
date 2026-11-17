@@ -1,4 +1,10 @@
-import type { ChunkSource, DocumentSummary, DocumentUnit, QueryResult } from './types';
+import type {
+  ChunkSource,
+  DocumentDetail,
+  DocumentSummary,
+  DocumentUnit,
+  QueryResult,
+} from './types';
 
 /** Browser calls go to /api/*, which Next rewrites to the Fastify API (no CORS). */
 const BASE = '/api';
@@ -39,6 +45,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function listDocuments(): Promise<{ documents: DocumentSummary[] }> {
   return request('/documents');
+}
+
+export function getDocument(id: string): Promise<DocumentDetail> {
+  return request(`/documents/${id}`);
 }
 
 export function uploadDocument(file: File): Promise<{ id: string; status: 'queued' }> {
