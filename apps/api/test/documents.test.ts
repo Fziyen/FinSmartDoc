@@ -190,6 +190,12 @@ describe('GET /documents and /documents/:id', () => {
       unitCount: 7,
       chunkCount: 7,
       error: null,
+      latestRun: {
+        status: 'succeeded',
+        parseMs: expect.any(Number) as number,
+        embedMs: expect.any(Number) as number,
+        embeddingModel: 'fake-hash-v1',
+      },
     });
   });
 
