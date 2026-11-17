@@ -41,20 +41,20 @@ export function ConfirmDialog({
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-slate-200 p-0 shadow-xl backdrop:bg-slate-900/40"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-line-strong bg-ink-900 p-0 text-slate-200 shadow-2xl backdrop:bg-black/60"
     >
       <div className="flex gap-4 p-5">
-        <span className="h-fit rounded-full bg-red-50 p-2 text-red-600">
+        <span className="h-fit rounded-full bg-red-500/10 p-2 text-red-300 ring-1 ring-red-400/20">
           <AlertTriangle className="h-5 w-5" />
         </span>
         <div>
-          <h2 id="confirm-title" className="text-base font-semibold text-slate-900">
+          <h2 id="confirm-title" className="text-base font-semibold text-slate-100">
             {title}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">{description}</p>
+          <p className="mt-1 text-sm text-slate-400">{description}</p>
         </div>
       </div>
-      <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3">
+      <div className="flex justify-end gap-2 border-t border-line bg-ink-850 px-5 py-3">
         <Button onClick={onCancel} disabled={busy} autoFocus>
           Cancel
         </Button>

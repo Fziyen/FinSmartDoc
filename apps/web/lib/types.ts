@@ -18,6 +18,23 @@ export interface DocumentSummary {
   isOwner: boolean;
 }
 
+export interface IngestionRun {
+  status: 'running' | 'succeeded' | 'failed';
+  parseMs: number | null;
+  chunkMs: number | null;
+  embedMs: number | null;
+  totalMs: number | null;
+  embeddingModel: string | null;
+  embeddingTokens: number | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface DocumentDetail extends DocumentSummary {
+  unitCount: number;
+  latestRun: IngestionRun | null;
+}
+
 export interface DocumentUnit {
   id: string;
   kind: 'page' | 'section';
