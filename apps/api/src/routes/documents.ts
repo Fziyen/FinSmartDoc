@@ -1,6 +1,17 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { canReadDocument, type UserContext } from '@finsmartdoc/core';
-import { and, asc, count, desc, documentUnits, documents, eq, sql, type Db } from '@finsmartdoc/db';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  documentUnits,
+  documents,
+  eq,
+  ingestionRuns,
+  sql,
+  type Db,
+} from '@finsmartdoc/db';
 import { documentObjectKey } from '@finsmartdoc/storage';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -32,8 +43,22 @@ const DocumentSummary = z.object({
   isOwner: z.boolean(),
 });
 
+const IngestionRunSchema = z.object({
+  status: z.enum(['running', 'succeeded', 'failed']),
+  parseMs: z.number().nullable(),
+  chunkMs: z.number().nullable(),
+  embedMs: z.number().nullable(),
+  totalMs: z.number().nullable(),
+  embeddingModel: z.string().nullable(),
+  embeddingTokens: z.number().nullable(),
+  startedAt: z.date(),
+  finishedAt: z.date().nullable(),
+});
+
 const DocumentDetail = DocumentSummary.extend({
   unitCount: z.number(),
+  /** Most recent ingestion attempt, with per-stage timings (design rule 6). */
+  latestRun: IngestionRunSchema.nullable(),
 });
 
 const UnitSchema = z.object({
@@ -171,11 +196,26 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
       if (!doc) throw notFound('Document');
 
-      const [units] = await db
-        .select({ n: count() })
-        .from(documentUnits)
-        .where(eq(documentUnits.documentId, doc.id));
-      return { ...doc, unitCount: units?.n ?? 0 };
+      const [[units], [latestRun]] = await Promise.all([
+        db.select({ n: count() }).from(documentUnits).where(eq(documentUnits.documentId, doc.id)),
+        db
+          .select({
+            status: ingestionRuns.status,
+            parseMs: ingestionRuns.parseMs,
+            chunkMs: ingestionRuns.chunkMs,
+            embedMs: ingestionRuns.embedMs,
+            totalMs: ingestionRuns.totalMs,
+            embeddingModel: ingestionRuns.embeddingModel,
+            embeddingTokens: ingestionRuns.embeddingTokens,
+            startedAt: ingestionRuns.startedAt,
+            finishedAt: ingestionRuns.finishedAt,
+          })
+          .from(ingestionRuns)
+          .where(eq(ingestionRuns.documentId, doc.id))
+          .orderBy(desc(ingestionRuns.startedAt))
+          .limit(1),
+      ]);
+      return { ...doc, unitCount: units?.n ?? 0, latestRun: latestRun ?? null };
     },
   );
 
