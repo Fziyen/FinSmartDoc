@@ -1,7 +1,16 @@
 'use client';
 
-import { FileSearch, FileText, LayoutDashboard, MessageSquareText, X } from 'lucide-react';
+import {
+  FileSearch,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  MessageSquareText,
+  MonitorX,
+  X,
+} from 'lucide-react';
 import type { ComponentType } from 'react';
+import type { AuthUser } from '../../lib/types';
 
 export type View = 'dashboard' | 'documents';
 
@@ -14,6 +23,9 @@ interface Props {
   /** Small screens: the sidebar is an overlay drawer. */
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  user: AuthUser | null;
+  onLogout: () => void;
+  onLogoutEverywhere: () => void;
 }
 
 const NAV: { id: View; label: string; icon: ComponentType<{ className?: string }> }[] = [
@@ -29,6 +41,9 @@ export function Sidebar({
   documentCount,
   mobileOpen,
   onCloseMobile,
+  user,
+  onLogout,
+  onLogoutEverywhere,
 }: Props) {
   return (
     <>
@@ -111,16 +126,55 @@ export function Sidebar({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 border-t border-line px-5 py-4">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-slate-600 to-slate-700 text-xs font-semibold text-white">
-            D
-          </span>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-medium text-slate-200">Dev user</p>
-            <p className="text-xs text-slate-500">Owner</p>
+        <div className="border-t border-line px-3 py-3">
+          <div className="flex items-center gap-3 px-2 py-1">
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 text-xs font-semibold text-white"
+              aria-hidden="true"
+            >
+              {initials(user?.displayName ?? '')}
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-sm font-medium text-slate-200">
+                {user?.displayName ?? '…'}
+              </p>
+              <p className="truncate text-xs text-slate-500" title={user?.email}>
+                {user?.email ?? ''}
+              </p>
+            </div>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:border-line-strong hover:bg-ink-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </button>
+            <button
+              type="button"
+              onClick={onLogoutEverywhere}
+              title="End your sessions on every device"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-xs font-medium text-slate-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            >
+              <MonitorX className="h-3.5 w-3.5" />
+              All devices
+            </button>
           </div>
         </div>
       </aside>
     </>
+  );
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : [parts[0]];
+  return (
+    letters
+      .map((p) => (p ? Array.from(p)[0] : ''))
+      .join('')
+      .toUpperCase() || '?'
   );
 }
