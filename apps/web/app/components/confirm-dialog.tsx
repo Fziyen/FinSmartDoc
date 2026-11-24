@@ -1,6 +1,5 @@
 'use client';
 
-import { AlertTriangle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Button } from './ui';
 
@@ -41,20 +40,15 @@ export function ConfirmDialog({
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border border-line-strong bg-ink-900 p-0 text-slate-200 shadow-2xl backdrop:bg-black/60"
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line-strong bg-surface p-0 text-fg shadow-lg backdrop:bg-black/40"
     >
-      <div className="flex gap-4 p-5">
-        <span className="h-fit rounded-full bg-red-500/10 p-2 text-red-300 ring-1 ring-red-400/20">
-          <AlertTriangle className="h-5 w-5" />
-        </span>
-        <div>
-          <h2 id="confirm-title" className="text-base font-semibold text-slate-100">
-            {title}
-          </h2>
-          <p className="mt-1 text-sm text-slate-400">{description}</p>
-        </div>
+      <div className="p-5">
+        <h2 id="confirm-title" className="text-base font-semibold text-fg">
+          {title}
+        </h2>
+        <p className="mt-1.5 text-sm text-fg-muted">{description}</p>
       </div>
-      <div className="flex justify-end gap-2 border-t border-line bg-ink-850 px-5 py-3">
+      <div className="flex justify-end gap-2 px-5 pb-5">
         <Button onClick={onCancel} disabled={busy} autoFocus>
           Cancel
         </Button>

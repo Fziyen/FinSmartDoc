@@ -1,18 +1,9 @@
 'use client';
 
-import {
-  FileSearch,
-  FileText,
-  LayoutDashboard,
-  LogOut,
-  MessageSquareText,
-  MonitorX,
-  ShieldCheck,
-  UserPlus,
-  X,
-} from 'lucide-react';
+import { FileText, Home, MessageSquare, Shield, X } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { AuthUser } from '../../lib/types';
+import { Wordmark } from './auth-shell';
 
 export type View = 'dashboard' | 'documents' | 'security';
 
@@ -31,10 +22,13 @@ interface Props {
 }
 
 const NAV: { id: View; label: string; icon: ComponentType<{ className?: string }> }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'documents', label: 'My Documents', icon: FileText },
-  { id: 'security', label: 'Security', icon: ShieldCheck },
+  { id: 'dashboard', label: 'Overview', icon: Home },
+  { id: 'documents', label: 'Documents', icon: FileText },
+  { id: 'security', label: 'Account security', icon: Shield },
 ];
+
+const itemClass =
+  'focus-ring flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-left';
 
 export function Sidebar({
   view,
@@ -55,32 +49,25 @@ export function Sidebar({
           type="button"
           aria-label="Close menu"
           onClick={onCloseMobile}
-          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          className="fixed inset-0 z-40 bg-black/40 md:hidden"
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-ink-900 transition-transform md:static md:z-auto md:w-60 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-line bg-canvas transition-transform md:static md:z-auto md:w-56 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
-        <div className="flex h-16 items-center justify-between gap-2 px-5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-[0_0_18px_-4px_rgba(34,211,238,0.7)]">
-              <FileSearch className="h-4 w-4" />
-            </span>
-            <span className="text-[17px] font-semibold tracking-tight text-white">
-              FinSmart<span className="text-accent">Doc</span>
-            </span>
-          </div>
+        <div className="flex h-12 items-center justify-between px-4">
+          <Wordmark className="text-[15px]" />
           <button
             type="button"
             aria-label="Close menu"
             onClick={onCloseMobile}
-            className="rounded-md p-1 text-slate-400 hover:text-white md:hidden"
+            className="focus-ring rounded p-1 text-fg-subtle hover:text-fg md:hidden"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <nav aria-label="Main" className="mt-2 flex flex-1 flex-col gap-1 px-3">
+        <nav aria-label="Main" className="mt-2 flex flex-1 flex-col gap-px px-2">
           {NAV.map((item) => {
             const active = view === item.id;
             return (
@@ -92,14 +79,12 @@ export function Sidebar({
                   onNavigate(item.id);
                   onCloseMobile();
                 }}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${active ? 'glow-accent bg-gradient-to-r from-cyan-500/15 to-blue-600/10 text-white' : 'text-slate-400 hover:bg-ink-800 hover:text-slate-100'}`}
+                className={`${itemClass} ${active ? 'bg-subtle font-medium text-fg' : 'text-fg-muted hover:bg-subtle/70 hover:text-fg'}`}
               >
-                <item.icon className={`h-[18px] w-[18px] ${active ? 'text-accent' : ''}`} />
-                <span className="flex-1 text-left">{item.label}</span>
+                <item.icon className="h-4 w-4 shrink-0 text-fg-subtle" />
+                <span className="flex-1">{item.label}</span>
                 {item.id === 'documents' && (
-                  <span className="rounded-md bg-ink-700 px-1.5 py-0.5 text-[11px] tabular-nums text-slate-300">
-                    {documentCount}
-                  </span>
+                  <span className="text-xs tabular-nums text-fg-subtle">{documentCount}</span>
                 )}
               </button>
             );
@@ -111,67 +96,41 @@ export function Sidebar({
               onToggleChat();
               onCloseMobile();
             }}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${chatOpen ? 'text-slate-100' : 'text-slate-400'} hover:bg-ink-800 hover:text-slate-100`}
+            className={`${itemClass} mt-3 text-fg-muted hover:bg-subtle/70 hover:text-fg`}
           >
-            <MessageSquareText className="h-[18px] w-[18px]" />
-            <span className="flex-1 text-left">Document Intelligence</span>
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${chatOpen ? 'bg-accent' : 'bg-slate-600'}`}
-              aria-hidden="true"
-            />
+            <MessageSquare className="h-4 w-4 shrink-0 text-fg-subtle" />
+            <span className="flex-1">{chatOpen ? 'Hide questions' : 'Ask a question'}</span>
           </button>
         </nav>
 
-        <div className="m-3 rounded-xl border border-line bg-ink-850 p-3 text-xs text-slate-400">
-          <p className="font-medium text-slate-300">Local workspace</p>
-          <p className="mt-1 leading-relaxed">
-            Documents stay on your machine: Postgres + pgvector and S3-compatible storage.
+        <div className="border-t border-line px-4 py-3 text-sm">
+          <p className="truncate font-medium text-fg">{user?.displayName ?? '…'}</p>
+          <p className="truncate text-xs text-fg-subtle" title={user?.email}>
+            {user?.kind === 'guest' ? guestExpiry(user.expiresAt) : (user?.email ?? '')}
           </p>
-        </div>
-
-        <div className="border-t border-line px-3 py-3">
-          <div className="flex items-center gap-3 px-2 py-1">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 text-xs font-semibold text-white"
-              aria-hidden="true"
-            >
-              {initials(user?.displayName ?? '')}
-            </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-sm font-medium text-slate-200">
-                {user?.displayName ?? '…'}
-              </p>
-              <p className="truncate text-xs text-slate-500" title={user?.email}>
-                {user?.kind === 'guest' ? guestExpiry(user.expiresAt) : (user?.email ?? '')}
-              </p>
-            </div>
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
             <button
               type="button"
               onClick={onLogout}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-xs font-medium text-slate-300 transition hover:border-line-strong hover:bg-ink-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="focus-ring rounded text-fg-muted hover:text-fg hover:underline"
             >
-              <LogOut className="h-3.5 w-3.5" />
               Sign out
             </button>
             {user?.kind === 'guest' ? (
               <a
                 href="/signup"
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-accent/40 px-2 py-1.5 text-xs font-medium text-accent transition hover:bg-cyan-400/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                className="focus-ring rounded font-medium text-accent hover:underline"
               >
-                <UserPlus className="h-3.5 w-3.5" />
-                Sign up
+                Create an account
               </a>
             ) : (
               <button
                 type="button"
                 onClick={onLogoutEverywhere}
                 title="End your sessions on every device"
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-xs font-medium text-slate-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                className="focus-ring rounded text-fg-muted hover:text-fg hover:underline"
               >
-                <MonitorX className="h-3.5 w-3.5" />
-                All devices
+                Sign out everywhere
               </button>
             )}
           </div>
@@ -181,19 +140,8 @@ export function Sidebar({
   );
 }
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts.at(-1)] : [parts[0]];
-  return (
-    letters
-      .map((p) => (p ? Array.from(p)[0] : ''))
-      .join('')
-      .toUpperCase() || '?'
-  );
-}
-
 function guestExpiry(expiresAt: string | null): string {
-  if (!expiresAt) return 'Guest session';
+  if (!expiresAt) return 'Guest account';
   const hours = Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 3_600_000));
-  return `Guest · deleted in ${hours <= 1 ? 'under an hour' : `${String(hours)} h`}`;
+  return `Guest, deleted in ${hours <= 1 ? 'under an hour' : `${String(hours)} hours`}`;
 }

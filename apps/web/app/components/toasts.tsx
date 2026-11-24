@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export interface Toast {
   id: number;
@@ -24,23 +24,18 @@ export function Toasts({
         <div
           key={t.id}
           role={t.tone === 'error' ? 'alert' : 'status'}
-          className="pointer-events-auto flex max-w-sm items-start gap-2 rounded-lg border border-line-strong bg-ink-850 px-4 py-3 text-sm shadow-2xl"
+          className={`pointer-events-auto flex max-w-sm items-start gap-3 rounded-md border border-line-strong border-l-[3px] bg-surface py-2.5 pl-3 pr-2 text-sm text-fg shadow-md ${t.tone === 'error' ? 'border-l-danger' : 'border-l-ok'}`}
         >
-          {t.tone === 'success' ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-          ) : (
-            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-          )}
-          <p className="text-slate-200">{t.message}</p>
+          <p className="flex-1">{t.message}</p>
           <button
             type="button"
             onClick={() => {
               onDismiss(t.id);
             }}
-            className="ml-2 text-xs text-slate-500 hover:text-slate-200"
+            className="focus-ring rounded p-0.5 text-fg-subtle hover:text-fg"
             aria-label="Dismiss"
           >
-            ✕
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       ))}

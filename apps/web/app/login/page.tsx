@@ -1,6 +1,5 @@
 'use client';
 
-import { KeyRound, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { ApiError, completeLogin, getMe, logIn, startGuestSession } from '../../lib/api';
@@ -108,7 +107,7 @@ export default function LoginPage() {
         footer={
           <button
             type="button"
-            className="font-medium text-accent hover:text-cyan-300"
+            className="font-medium text-accent hover:underline"
             onClick={() => {
               setStep('password');
               setError(null);
@@ -156,9 +155,8 @@ export default function LoginPage() {
               setUseRecovery(!useRecovery);
               setError(null);
             }}
-            className="flex w-full items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-slate-200"
+            className="focus-ring w-full rounded text-center text-sm text-accent hover:underline"
           >
-            <KeyRound className="h-3.5 w-3.5" />
             {useRecovery
               ? 'Use the authenticator app instead'
               : 'Lost your phone? Use a recovery code'}
@@ -171,11 +169,11 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Sign in"
-      subtitle="Welcome back. Sign in to your document workspace."
+      subtitle="Use the email and password for your account."
       footer={
         <>
           New here?{' '}
-          <Link href="/signup" className="font-medium text-accent hover:text-cyan-300">
+          <Link href="/signup" className="font-medium text-accent hover:underline">
             Create an account
           </Link>
         </>
@@ -204,23 +202,21 @@ export default function LoginPage() {
         <SubmitButton busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</SubmitButton>
       </form>
 
-      <div className="my-5 flex items-center gap-3 text-xs text-slate-500">
-        <span className="h-px flex-1 bg-line" />
-        or
-        <span className="h-px flex-1 bg-line" />
+      <div className="mt-8 rounded-md border border-line bg-surface p-4">
+        <p className="text-sm font-medium text-fg">Try it without an account</p>
+        <p className="mt-1 text-sm text-fg-subtle">
+          A guest account comes with the sample documents. It is deleted, with anything you upload,
+          after 24 hours.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void onGuest()}
+          className="focus-ring mt-3 inline-flex h-8 items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-fg hover:bg-subtle disabled:opacity-50"
+        >
+          Continue as guest
+        </button>
       </div>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void onGuest()}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-line-strong bg-ink-800 px-3 py-2.5 text-sm font-medium text-slate-200 transition hover:border-accent/50 hover:bg-ink-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-50"
-      >
-        <Sparkles className="h-4 w-4 text-accent" />
-        Try the demo without an account
-      </button>
-      <p className="mt-2 text-center text-xs text-slate-500">
-        Sample documents included. Guest data is deleted after 24 hours.
-      </p>
     </AuthShell>
   );
 }

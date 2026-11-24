@@ -8,7 +8,7 @@ import {
   type LocalAiSettings,
   type LocalProviderId,
 } from '@finsmartdoc/local-ai';
-import { CheckCircle2, CircleAlert, Loader2, RefreshCw } from 'lucide-react';
+import { CircleAlert, Loader2, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 type Status =
@@ -23,7 +23,7 @@ interface Props {
 }
 
 const inputClass =
-  'w-full rounded-md border border-line-strong bg-ink-950/70 px-2.5 py-1.5 text-xs text-slate-100 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/25';
+  'focus-ring w-full rounded-md border border-line-strong bg-surface px-2 py-1 text-xs text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none';
 
 /**
  * Where local answers are generated: a server on the user's own computer. The browser
@@ -80,9 +80,9 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
   const models = status.kind === 'ok' ? status.models : [];
 
   return (
-    <div className="space-y-2.5 rounded-lg border border-line bg-ink-950/50 p-3">
+    <div className="space-y-2.5 rounded-md border border-line bg-subtle/50 p-3">
       <div className="grid grid-cols-[5.5rem,1fr] items-center gap-x-2 gap-y-2">
-        <label htmlFor="local-provider" className="text-[11px] font-medium text-slate-400">
+        <label htmlFor="local-provider" className="text-xs text-fg-subtle">
           Provider
         </label>
         <select
@@ -100,7 +100,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
           ))}
         </select>
 
-        <label htmlFor="local-url" className="text-[11px] font-medium text-slate-400">
+        <label htmlFor="local-url" className="text-xs text-fg-subtle">
           Server URL
         </label>
         <div className="flex gap-1.5">
@@ -119,14 +119,14 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
               onClick={() => {
                 update({ baseUrl: provider.defaultBaseUrl });
               }}
-              className="shrink-0 rounded-md px-2 text-[11px] text-slate-400 hover:bg-ink-700 hover:text-white"
+              className="focus-ring shrink-0 rounded-md px-2 text-xs text-fg-subtle hover:text-fg hover:underline"
             >
               Reset
             </button>
           )}
         </div>
 
-        <label htmlFor="local-model" className="text-[11px] font-medium text-slate-400">
+        <label htmlFor="local-model" className="text-xs text-fg-subtle">
           Model
         </label>
         <div className="flex gap-1.5">
@@ -162,7 +162,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
             aria-label="Refresh model list"
             title="Refresh model list"
             onClick={() => void refresh()}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-ink-700 hover:text-white"
+            className="focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${status.kind === 'checking' ? 'animate-spin' : ''}`}
@@ -171,38 +171,36 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
         </div>
       </div>
 
-      <div className="text-[11px] leading-relaxed" role="status">
+      <div className="text-xs leading-relaxed" role="status">
         {urlProblem ? (
-          <p className="flex items-start gap-1.5 text-amber-300">
+          <p className="flex items-start gap-1.5 text-warn">
             <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {urlProblem}
           </p>
         ) : status.kind === 'checking' ? (
-          <p className="flex items-center gap-1.5 text-slate-400">
+          <p className="flex items-center gap-1.5 text-fg-subtle">
             <Loader2 className="h-3.5 w-3.5 animate-spin" /> Connecting to {provider.label}…
           </p>
         ) : status.kind === 'ok' ? (
-          <p className="flex items-center gap-1.5 text-emerald-300">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            Connected · {status.models.length} model{status.models.length === 1 ? '' : 's'}{' '}
-            available
+          <p className="text-ok">
+            Connected, {status.models.length} model{status.models.length === 1 ? '' : 's'} available
             {status.models.length === 0 && ' (load or pull one first)'}
           </p>
         ) : status.kind === 'error' ? (
           <div className="space-y-1">
-            <p className="flex items-start gap-1.5 text-red-300">
+            <p className="flex items-start gap-1.5 text-danger">
               <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {status.message}
             </p>
-            <p className="text-slate-500">{status.hint ?? provider.hint}</p>
+            <p className="text-fg-subtle">{status.hint ?? provider.hint}</p>
           </div>
         ) : (
-          <p className="text-slate-500">{provider.hint}</p>
+          <p className="text-fg-subtle">{provider.hint}</p>
         )}
       </div>
-      <p className="text-[11px] text-slate-500">
-        Runs on your computer: your browser sends the question and the matching excerpts straight to
-        this server. No daily limit.
+      <p className="text-xs text-fg-subtle">
+        The model runs on your computer. Your browser sends the question and the matching excerpts
+        straight to this server, so there is no daily limit.
       </p>
     </div>
   );

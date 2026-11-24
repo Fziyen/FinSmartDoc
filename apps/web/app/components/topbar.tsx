@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, Menu, MessageSquareText, Search } from 'lucide-react';
+import { ArrowLeft, Menu, MessageSquare, Search } from 'lucide-react';
 import { IconButton, Switch } from './ui';
 
 interface Props {
@@ -27,43 +27,39 @@ export function Topbar({
   onOpenMenu,
 }: Props) {
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-ink-950/80 px-4 backdrop-blur sm:px-6">
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:px-5">
       <IconButton aria-label="Open menu" className="md:hidden" onClick={onOpenMenu}>
-        <Menu className="h-5 w-5" />
+        <Menu className="h-4 w-4" />
       </IconButton>
       {onBack && (
-        <button
-          type="button"
-          aria-label="Back to overview"
-          onClick={onBack}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-slate-300 hover:border-line-strong hover:bg-ink-800"
-        >
+        <IconButton aria-label="Back" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />
-        </button>
+        </IconButton>
       )}
-      <h1 className="min-w-0 truncate text-lg font-medium text-slate-100">{title}</h1>
+      <h1 className="min-w-0 truncate text-sm font-medium text-fg">{title}</h1>
 
-      <div className="ml-auto flex items-center gap-2">
-        <label className="relative hidden lg:block">
-          <span className="sr-only">Search documents</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+      <div className="ml-auto flex items-center gap-1">
+        <label className="relative mr-1 hidden lg:block">
+          <span className="sr-only">Filter documents by name</span>
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-faint" />
           <input
+            type="search"
             value={query}
             onChange={(e) => {
               onQuery(e.target.value);
             }}
-            placeholder="Search documents"
-            className="w-64 rounded-lg border border-line bg-ink-900 py-2 pl-9 pr-3 text-sm text-slate-200 placeholder:text-slate-500 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20"
+            placeholder="Filter by name"
+            className="focus-ring h-8 w-56 rounded-md border border-line-strong bg-surface pl-8 pr-2.5 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none"
           />
         </label>
         <Switch checked={previewOn} onChange={onPreview} label="Preview" />
         <IconButton
-          aria-label={chatOpen ? 'Hide Document Intelligence' : 'Show Document Intelligence'}
+          aria-label={chatOpen ? 'Hide questions panel' : 'Show questions panel'}
           aria-pressed={chatOpen}
           onClick={onToggleChat}
-          className={chatOpen ? 'text-accent' : ''}
+          className={chatOpen ? 'bg-subtle text-fg' : ''}
         >
-          <MessageSquareText className="h-[18px] w-[18px]" />
+          <MessageSquare className="h-4 w-4" />
         </IconButton>
       </div>
     </header>

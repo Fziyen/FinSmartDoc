@@ -192,8 +192,8 @@ export default function DashboardPage() {
     : view === 'dashboard'
       ? 'Overview'
       : view === 'security'
-        ? 'Security'
-        : 'My Documents';
+        ? 'Account security'
+        : 'Documents';
   const isGuest = user?.kind === 'guest';
   const tableProps = {
     documents,
@@ -264,18 +264,17 @@ export default function DashboardPage() {
         />
 
         <div className="flex min-h-0 flex-1">
-          <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-            <div className="mx-auto max-w-6xl space-y-5">
+          <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+            <div className="mx-auto max-w-5xl space-y-4">
               {isGuest && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/30 bg-violet-500/10 px-4 py-3 text-sm text-violet-100">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm text-fg-muted">
                   <p>
-                    <span className="font-medium">Demo guest session.</span> Try the sample
-                    documents or upload up to a few of your own. Everything is deleted when the
-                    session ends.
+                    You are using a guest account. The sample documents are included, and you can
+                    upload a few of your own. All of it is deleted when the guest account expires.
                   </p>
                   <a
                     href="/signup"
-                    className="shrink-0 rounded-lg border border-violet-300/40 px-3 py-1.5 text-xs font-medium hover:bg-violet-400/10"
+                    className="focus-ring shrink-0 rounded font-medium text-accent hover:underline"
                   >
                     Create an account
                   </a>
@@ -298,15 +297,10 @@ export default function DashboardPage() {
                 />
               ) : view === 'dashboard' ? (
                 <>
-                  <div>
-                    <h2 className="text-xl font-medium text-white">
-                      Welcome back{user ? `, ${user.displayName.split(/\s+/)[0] ?? ''}` : ''}
-                    </h2>
-                    <p className="mt-1 text-sm text-slate-400">
-                      Ask questions about your business documents in Finnish or English. Every
-                      answer links to its source page or section.
-                    </p>
-                  </div>
+                  <p className="text-sm text-fg-muted">
+                    Ask questions about your documents in Finnish or English. Each answer links to
+                    the page or section it came from.
+                  </p>
                   <StatCards documents={documents} />
                   <DocumentsTable
                     {...tableProps}
@@ -318,7 +312,7 @@ export default function DashboardPage() {
                   />
                 </>
               ) : (
-                <DocumentsTable {...tableProps} title="My Documents" />
+                <DocumentsTable {...tableProps} title="All documents" />
               )}
             </div>
           </main>
@@ -327,11 +321,11 @@ export default function DashboardPage() {
             <>
               <button
                 type="button"
-                aria-label="Close Document Intelligence"
+                aria-label="Close questions panel"
                 onClick={() => {
                   setChat(false);
                 }}
-                className="fixed inset-0 z-30 bg-black/50 xl:hidden"
+                className="fixed inset-0 z-30 bg-black/40 xl:hidden"
               />
               <aside
                 aria-labelledby="chat-heading"

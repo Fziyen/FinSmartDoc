@@ -1,6 +1,5 @@
 'use client';
 
-import { Check, Circle } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type SyntheticEvent } from 'react';
 import { ApiError, signUp } from '../../lib/api';
@@ -54,11 +53,11 @@ export default function SignUpPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Your documents are private to you unless you share them."
+      subtitle="Your documents stay private to your account."
       footer={
         <>
           Already have an account?{' '}
-          <Link href="/login" className="font-medium text-accent hover:text-cyan-300">
+          <Link href="/login" className="font-medium text-accent hover:underline">
             Sign in
           </Link>
         </>
@@ -97,11 +96,8 @@ export default function SignUpPage() {
             setPassword(e.target.value);
           }}
           hint={
-            <span
-              className={`flex items-center gap-1.5 ${length >= MIN ? 'text-emerald-400' : ''}`}
-            >
-              {length >= MIN ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3 w-3" />}
-              At least {MIN} characters ({length}/{MIN}). A passphrase of a few words works well.
+            <span className={length >= MIN ? 'text-ok' : undefined}>
+              At least {MIN} characters ({length}/{MIN}). A few unrelated words work well.
             </span>
           }
         />
