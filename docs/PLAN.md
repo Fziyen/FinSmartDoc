@@ -391,9 +391,9 @@ ORDER BY score DESC LIMIT $top_k;
 | GET | `/chunks/:id` | chunk + its unit text + offsets (for the citation viewer) |
 | POST | `/query` | `{ question, topK?, documentIds? }` → `{ answer, found, citations[], queryId, timings }` |
 
-**Auth stub**: `resolveUserContext(request)` reads an `x-user-id` header and falls back
-to `DEV_USER_ID`. In phase 4 this one function is replaced, and nothing downstream
-changes.
+**Auth stub** (phase 1–3): `resolveUserContext(request)` read an `x-user-id` header and
+fell back to `DEV_USER_ID`. Phase 4 replaced it with session cookies and
+`requireUser(request)`; see ADR 0008.
 
 ## 9. Web (phase 1)
 One page with three areas: an upload area plus a document list that polls status until
