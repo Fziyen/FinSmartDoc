@@ -9,10 +9,22 @@ import { startTestDatabase, type TestDatabase } from '@finsmartdoc/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
-import { MemoryQueue, MemoryStorage, coreFixture, multipartFile } from './helpers.js';
+import {
+  MemoryQueue,
+  MemoryStorage,
+  coreFixture,
+  multipartFile,
+  createTestUser,
+  testAuthConfig,
+  testRateLimits,
+  type TestUser,
+} from './helpers.js';
 
 let tdb: TestDatabase;
 let app: FastifyInstance;
+let alice: TestUser;
+let bob: TestUser;
+let mallory: TestUser;
 let storage: MemoryStorage;
 const embedder = new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS });
 
@@ -31,18 +43,23 @@ beforeEach(async () => {
     queue: new MemoryQueue(),
     embedder,
     llm: new FakeLlmProvider(),
+    now: () => new Date(),
     config: {
       maxUploadBytes: 10 * 1024 * 1024,
-      devUserId: 'alice',
+      auth: testAuthConfig,
+      rateLimits: testRateLimits,
       retrieval: { topK: 8, candidates: 40, rrfK: 60 },
     },
   });
+  alice = await createTestUser(app, tdb.db, 'alice');
+  bob = await createTestUser(app, tdb.db, 'bob');
+  mallory = await createTestUser(app, tdb.db, 'mallory');
 });
 
 async function uploadAndIngest(name: string, mime: string): Promise<{ id: string; bytes: Buffer }> {
   const bytes = await coreFixture(name);
   const { payload, headers } = multipartFile(name, mime, bytes);
-  const res = await app.inject({ method: 'POST', url: '/documents', payload, headers });
+  const res = await alice.inject({ method: 'POST', url: '/documents', payload, headers });
   const { id } = res.json<{ id: string }>();
   await ingestDocument({ db: tdb.db, storage, embedder }, id, {
     chunking: DEFAULT_CHUNKING_OPTIONS,
@@ -56,16 +73,15 @@ describe('GET /documents list fields', () => {
     const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
     await tdb.db
       .update(documents)
-      .set({ aclPrincipals: ['bob'] })
+      .set({ aclPrincipals: [bob.id] })
       .where(eq(documents.id, id));
 
-    const mine = await app.inject({ method: 'GET', url: '/documents' });
+    const mine = await alice.inject({ method: 'GET', url: '/documents' });
     expect(mine.json()).toMatchObject({ documents: [{ id, chunkCount: 2, isOwner: true }] });
 
-    const shared = await app.inject({
+    const shared = await bob.inject({
       method: 'GET',
       url: '/documents',
-      headers: { 'x-user-id': 'bob' },
     });
     expect(shared.json()).toMatchObject({ documents: [{ id, isOwner: false }] });
   });
@@ -77,13 +93,13 @@ describe('DELETE /documents/:id', () => {
     const [doc] = await tdb.db.select().from(documents).where(eq(documents.id, id));
     expect(storage.objects.has(doc?.storageKey ?? '')).toBe(true);
 
-    const res = await app.inject({ method: 'DELETE', url: `/documents/${id}` });
+    const res = await alice.inject({ method: 'DELETE', url: `/documents/${id}` });
     expect(res.statusCode).toBe(204);
     expect(await tdb.db.select().from(documents)).toEqual([]);
     expect(await tdb.db.select().from(chunks)).toEqual([]);
     expect(storage.objects.size).toBe(0);
 
-    const again = await app.inject({ method: 'GET', url: `/documents/${id}` });
+    const again = await alice.inject({ method: 'GET', url: `/documents/${id}` });
     expect(again.statusCode).toBe(404);
   });
 
@@ -91,12 +107,11 @@ describe('DELETE /documents/:id', () => {
     const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
     await tdb.db
       .update(documents)
-      .set({ aclPrincipals: ['bob'] })
+      .set({ aclPrincipals: [bob.id] })
       .where(eq(documents.id, id));
-    const res = await app.inject({
+    const res = await bob.inject({
       method: 'DELETE',
       url: `/documents/${id}`,
-      headers: { 'x-user-id': 'bob' },
     });
     expect(res.statusCode).toBe(403);
     expect(await tdb.db.select().from(documents)).toHaveLength(1);
@@ -104,10 +119,9 @@ describe('DELETE /documents/:id', () => {
 
   it('returns 404 for documents the user cannot see', async () => {
     const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
-    const res = await app.inject({
+    const res = await mallory.inject({
       method: 'DELETE',
       url: `/documents/${id}`,
-      headers: { 'x-user-id': 'mallory' },
     });
     expect(res.statusCode).toBe(404);
   });
@@ -115,7 +129,7 @@ describe('DELETE /documents/:id', () => {
   it('still deletes the document when the stored file cannot be removed', async () => {
     const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
     storage.delete = () => Promise.reject(new Error('s3 down'));
-    const res = await app.inject({ method: 'DELETE', url: `/documents/${id}` });
+    const res = await alice.inject({ method: 'DELETE', url: `/documents/${id}` });
     expect(res.statusCode).toBe(204);
     expect(await tdb.db.select().from(documents)).toEqual([]);
   });
@@ -124,7 +138,7 @@ describe('DELETE /documents/:id', () => {
 describe('GET /documents/:id/file and /units', () => {
   it('serves the original file inline with its content type', async () => {
     const { id, bytes } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
-    const res = await app.inject({ method: 'GET', url: `/documents/${id}/file` });
+    const res = await alice.inject({ method: 'GET', url: `/documents/${id}/file` });
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe('application/pdf');
     expect(res.headers['content-disposition']).toBe("inline; filename*=UTF-8''lasku_fi.pdf");
@@ -137,7 +151,7 @@ describe('GET /documents/:id/file and /units', () => {
       'sopimus_fi.docx',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     );
-    const res = await app.inject({ method: 'GET', url: `/documents/${id}/units` });
+    const res = await alice.inject({ method: 'GET', url: `/documents/${id}/units` });
     const { units } = res.json<{
       units: { ordinal: number; kind: string; headingPath: string[] | null }[];
     }>();
@@ -151,7 +165,7 @@ describe('GET /documents/:id/file and /units', () => {
   it('hides files and units from users who cannot read the document', async () => {
     const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
     for (const url of [`/documents/${id}/file`, `/documents/${id}/units`]) {
-      const res = await app.inject({ method: 'GET', url, headers: { 'x-user-id': 'mallory' } });
+      const res = await mallory.inject({ method: 'GET', url });
       expect(res.statusCode).toBe(404);
     }
   });

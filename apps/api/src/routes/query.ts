@@ -8,7 +8,7 @@ import {
 import { and, chunks, documentUnits, documents, eq } from '@finsmartdoc/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { resolveUserContext } from '../auth/dev-user.js';
+import { requireUser } from '../auth/guard.js';
 import { AppError, notFound } from '../errors.js';
 import type { ServerDeps } from '../server.js';
 
@@ -80,7 +80,7 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
     '/query',
     { schema: { body: QueryBody, response: { 200: QueryResponse } } },
     async (request) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const { question, topK, documentIds } = request.body;
       try {
         const result = await answerQuestion({ db, embedder, llm }, question, user, {
@@ -116,7 +116,7 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
     '/chunks/:id',
     { schema: { params: z.object({ id: z.uuid() }), response: { 200: ChunkResponse } } },
     async (request) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const [row] = await db
         .select({
           chunk: {

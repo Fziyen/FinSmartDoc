@@ -11,10 +11,22 @@ import { startTestDatabase, type TestDatabase } from '@finsmartdoc/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
-import { MemoryQueue, MemoryStorage, coreFixture, multipartFile } from './helpers.js';
+import {
+  MemoryQueue,
+  MemoryStorage,
+  coreFixture,
+  multipartFile,
+  createTestUser,
+  testAuthConfig,
+  testRateLimits,
+  type TestUser,
+} from './helpers.js';
 
 let tdb: TestDatabase;
 let app: FastifyInstance;
+let alice: TestUser;
+let bob: TestUser;
+let mallory: TestUser;
 let storage: MemoryStorage;
 let queue: MemoryQueue;
 
@@ -36,22 +48,22 @@ beforeEach(async () => {
     queue,
     embedder: new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS }),
     llm: new FakeLlmProvider(),
+    now: () => new Date(),
     config: {
       maxUploadBytes: MAX_UPLOAD,
-      devUserId: 'alice',
+      auth: testAuthConfig,
+      rateLimits: testRateLimits,
       retrieval: { topK: 8, candidates: 40, rrfK: 60 },
     },
   });
+  alice = await createTestUser(app, tdb.db, 'alice');
+  bob = await createTestUser(app, tdb.db, 'bob');
+  mallory = await createTestUser(app, tdb.db, 'mallory');
 });
 
-async function upload(filename: string, contentType: string, body: Uint8Array, userId?: string) {
+async function upload(filename: string, contentType: string, body: Uint8Array, user?: TestUser) {
   const { payload, headers } = multipartFile(filename, contentType, body);
-  return app.inject({
-    method: 'POST',
-    url: '/documents',
-    payload,
-    headers: { ...headers, ...(userId ? { 'x-user-id': userId } : {}) },
-  });
+  return (user ?? alice).inject({ method: 'POST', url: '/documents', payload, headers });
 }
 
 describe('GET /health', () => {
@@ -80,7 +92,7 @@ describe('POST /documents', () => {
 
     const [row] = await tdb.db.select().from(documents).where(eq(documents.id, id));
     expect(row).toMatchObject({
-      ownerId: 'alice',
+      ownerId: alice.id,
       title: 'Lasku 2026-0142',
       filename: 'Lasku 2026-0142.pdf',
       mimeType: PDF_MIME,
@@ -131,8 +143,8 @@ describe('POST /documents', () => {
 
   it('allows a different user to upload the same file', async () => {
     const pdf = await coreFixture('contract_en.pdf');
-    await upload('contract.pdf', 'application/pdf', pdf, 'alice');
-    const res = await upload('contract.pdf', 'application/pdf', pdf, 'bob');
+    await upload('contract.pdf', 'application/pdf', pdf, alice);
+    const res = await upload('contract.pdf', 'application/pdf', pdf, bob);
     expect(res.statusCode).toBe(201);
   });
 
@@ -150,13 +162,12 @@ describe('POST /documents', () => {
 
 describe('GET /documents and /documents/:id', () => {
   it('lists only documents the user can read', async () => {
-    await upload('a.pdf', 'application/pdf', await coreFixture('lasku_fi.pdf'), 'alice');
-    await upload('b.pdf', 'application/pdf', await coreFixture('contract_en.pdf'), 'bob');
+    await upload('a.pdf', 'application/pdf', await coreFixture('lasku_fi.pdf'), alice);
+    await upload('b.pdf', 'application/pdf', await coreFixture('contract_en.pdf'), bob);
 
-    const res = await app.inject({
+    const res = await bob.inject({
       method: 'GET',
       url: '/documents',
-      headers: { 'x-user-id': 'bob' },
     });
     expect(res.statusCode).toBe(200);
     const body = res.json<{ documents: { filename: string }[] }>();
@@ -167,7 +178,7 @@ describe('GET /documents and /documents/:id', () => {
     const created = await upload('sopimus.docx', DOCX_MIME, await coreFixture('sopimus_fi.docx'));
     const { id } = created.json<{ id: string }>();
 
-    const before = await app.inject({ method: 'GET', url: `/documents/${id}` });
+    const before = await alice.inject({ method: 'GET', url: `/documents/${id}` });
     expect(before.json()).toMatchObject({ status: 'queued', unitCount: 0, chunkCount: 0 });
 
     // What the worker does for the queued job.
@@ -181,7 +192,7 @@ describe('GET /documents and /documents/:id', () => {
       { chunking: DEFAULT_CHUNKING_OPTIONS, contextHeader: true },
     );
 
-    const after = await app.inject({ method: 'GET', url: `/documents/${id}` });
+    const after = await alice.inject({ method: 'GET', url: `/documents/${id}` });
     expect(after.statusCode).toBe(200);
     expect(after.json()).toMatchObject({
       id,
@@ -203,14 +214,13 @@ describe('GET /documents and /documents/:id', () => {
     const created = await upload('a.pdf', 'application/pdf', await coreFixture('lasku_fi.pdf'));
     const { id } = created.json<{ id: string }>();
 
-    const other = await app.inject({
+    const other = await mallory.inject({
       method: 'GET',
       url: `/documents/${id}`,
-      headers: { 'x-user-id': 'mallory' },
     });
     expect(other.statusCode).toBe(404);
 
-    const malformed = await app.inject({ method: 'GET', url: '/documents/not-a-uuid' });
+    const malformed = await alice.inject({ method: 'GET', url: '/documents/not-a-uuid' });
     expect(malformed.statusCode).toBe(400);
     expect(malformed.json()).toMatchObject({ error: { code: 'validation_error' } });
   });

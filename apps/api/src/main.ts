@@ -6,7 +6,8 @@ import {
 } from '@finsmartdoc/core';
 import { EMBEDDING_DIMENSIONS, createDb } from '@finsmartdoc/db';
 import { createStorage, toStorageConfig } from '@finsmartdoc/storage';
-import { loadEnv } from './env.js';
+import { pruneExpiredSessions } from './auth/sessions.js';
+import { loadEnv, toAuthConfig, toRateLimits } from './env.js';
 import { createPgBossIngestQueue } from './queue.js';
 import { buildServer } from './server.js';
 
@@ -22,6 +23,7 @@ const storage = createStorage(toStorageConfig(env));
 const embedder = createEmbeddingProvider(toEmbeddingConfig(env));
 const llm = createLlmProvider(toLlmConfig(env));
 
+const authConfig = toAuthConfig(env);
 const app = await buildServer(
   {
     db: dbHandle.db,
@@ -30,9 +32,11 @@ const app = await buildServer(
     queue: { enqueueIngest: (job) => queue.enqueueIngest(job) },
     embedder,
     llm,
+    now: () => new Date(),
     config: {
       maxUploadBytes: env.MAX_UPLOAD_BYTES,
-      devUserId: env.DEV_USER_ID,
+      auth: authConfig,
+      rateLimits: toRateLimits(env),
       retrieval: {
         topK: env.RETRIEVAL_TOP_K,
         candidates: env.RETRIEVAL_CANDIDATES,
@@ -45,6 +49,7 @@ const app = await buildServer(
       env.NODE_ENV === 'development'
         ? { level: env.LOG_LEVEL, transport: { target: 'pino-pretty' } }
         : { level: env.LOG_LEVEL },
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
   },
 );
 
@@ -57,6 +62,25 @@ try {
 } catch (err) {
   app.log.error(err);
   process.exit(1);
+}
+
+// Expired sessions are already rejected on use; this only keeps the table small.
+const pruneTimer = setInterval(() => {
+  pruneExpiredSessions(dbHandle.db, new Date(), authConfig.sessionIdleMs).then(
+    (n) => {
+      if (n) app.log.info({ removed: n }, 'pruned expired sessions');
+    },
+    (err: unknown) => {
+      app.log.error({ err }, 'session pruning failed');
+    },
+  );
+}, 3_600_000);
+pruneTimer.unref();
+
+function parseTrustProxy(value: string): boolean | string {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return value;
 }
 
 let stopping = false;
