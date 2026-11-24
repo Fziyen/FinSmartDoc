@@ -250,7 +250,13 @@ export const queryLogs = pgTable(
     citations: jsonb('citations').$type<CitationLog[]>().notNull().default([]),
     abstained: boolean('abstained').notNull().default(false),
     error: text('error'),
+    /** 'cloud' (server calls the provider) or 'local' (the user's browser does). */
+    llmTier: text('llm_tier'),
+    /** Local tier: which kind of server, e.g. 'lmstudio', 'ollama'. */
+    llmProvider: text('llm_provider'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Null while a local answer is pending: retrieval done, browser generating. */
+    completedAt: timestamp('completed_at', { withTimezone: true }),
   },
   (t) => [
     index('query_logs_created_at_idx').on(t.createdAt),
