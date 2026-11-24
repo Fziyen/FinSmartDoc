@@ -16,6 +16,7 @@ import {
   multipartFile,
   createTestUser,
   testAuthConfig,
+  testDemoLimits,
   testRateLimits,
   type TestUser,
 } from './helpers.js';
@@ -44,10 +45,12 @@ beforeEach(async () => {
     embedder,
     llm: new FakeLlmProvider(),
     now: () => new Date(),
+    cloudLlm: null,
     config: {
       maxUploadBytes: 10 * 1024 * 1024,
       auth: testAuthConfig,
       rateLimits: testRateLimits,
+      demo: testDemoLimits,
       retrieval: { topK: 8, candidates: 40, rrfK: 60 },
     },
   });

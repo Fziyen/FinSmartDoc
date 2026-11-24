@@ -8,6 +8,7 @@ import {
   verifyAgainstDummy,
   verifyPassword,
 } from './password.js';
+import { createLoginChallenge } from './mfa.js';
 import { createSession, type AuthUser, type ClientInfo } from './sessions.js';
 
 export interface AuthDeps {
@@ -71,7 +72,13 @@ export async function signUp(
       passwordHash,
     })
     .onConflictDoNothing({ target: users.emailNormalized })
-    .returning({ id: users.id, email: users.email, displayName: users.displayName });
+    .returning({
+      id: users.id,
+      email: users.email,
+      displayName: users.displayName,
+      kind: users.kind,
+      expiresAt: users.expiresAt,
+    });
   if (!user) {
     // Without an email channel there is no enumeration-proof way to say this; the
     // sign-up rate limit bounds how fast addresses can be probed (ADR 0008).
@@ -83,11 +90,14 @@ export async function signUp(
   return { user, ...session };
 }
 
+export type LoginResult =
+  ({ kind: 'session' } & SignedIn) | { kind: 'mfa'; token: string; expiresAt: Date };
+
 export async function logIn(
   deps: AuthDeps,
   input: { email: string; password: string },
   client: ClientInfo,
-): Promise<SignedIn> {
+): Promise<LoginResult> {
   const emailNormalized = normalizeEmail(input.email);
   const [account] = await deps.db
     .select()
@@ -115,27 +125,23 @@ export async function logIn(
   }
 
   if (!ok) {
-    // Atomic increment, so parallel guesses cannot slip past the threshold.
-    const [updated] = await deps.db
-      .update(users)
-      .set({ failedLoginCount: sql`${users.failedLoginCount} + 1` })
-      .where(eq(users.id, account.id))
-      .returning({ failedLoginCount: users.failedLoginCount });
-    const failures = updated?.failedLoginCount ?? account.failedLoginCount + 1;
-    if (failures >= deps.config.lockoutThreshold) {
-      await deps.db
-        .update(users)
-        .set({
-          failedLoginCount: 0,
-          lockedUntil: new Date(now.getTime() + deps.config.lockoutMs),
-        })
-        .where(eq(users.id, account.id));
-    }
-    await recordAuthEvent(deps.db, 'login_failure', client, {
-      userId: account.id,
-      email: emailNormalized,
-    });
+    await registerFailure(deps, account.id, emailNormalized, client);
     throw invalidCredentials();
+  }
+
+  // Transparently upgrade hashes made with older, weaker parameters.
+  if (needsRehash(account.passwordHash)) {
+    await deps.db
+      .update(users)
+      .set({ passwordHash: await hashPassword(input.password) })
+      .where(eq(users.id, account.id));
+  }
+
+  // Password is right but 2FA is on: no session yet, only a short-lived challenge.
+  // Failures so far are not reset until the second factor also succeeds.
+  if (account.totpSecretEnc) {
+    const challenge = await createLoginChallenge(deps, account.id);
+    return { kind: 'mfa', ...challenge };
   }
 
   await deps.db
@@ -144,10 +150,6 @@ export async function logIn(
       failedLoginCount: 0,
       lockedUntil: null,
       lastLoginAt: now,
-      // Transparently upgrade hashes made with older, weaker parameters.
-      ...(needsRehash(account.passwordHash)
-        ? { passwordHash: await hashPassword(input.password) }
-        : {}),
     })
     .where(eq(users.id, account.id));
   await recordAuthEvent(deps.db, 'login_success', client, {
@@ -157,7 +159,43 @@ export async function logIn(
 
   const session = await createSession(deps, account.id, client);
   return {
-    user: { id: account.id, email: account.email, displayName: account.displayName },
+    kind: 'session',
+    user: {
+      id: account.id,
+      email: account.email,
+      displayName: account.displayName,
+      kind: account.kind,
+      expiresAt: account.expiresAt,
+    },
     ...session,
   };
+}
+
+/**
+ * Counts a failed password or 2FA code: atomic increment, so parallel guesses cannot
+ * slip past the threshold, and a temporary lock once it is reached.
+ */
+export async function registerFailure(
+  deps: AuthDeps,
+  userId: string,
+  emailNormalized: string,
+  client: ClientInfo,
+  recordEvent = true,
+): Promise<void> {
+  const [updated] = await deps.db
+    .update(users)
+    .set({ failedLoginCount: sql`${users.failedLoginCount} + 1` })
+    .where(eq(users.id, userId))
+    .returning({ failedLoginCount: users.failedLoginCount });
+  if ((updated?.failedLoginCount ?? 0) >= deps.config.lockoutThreshold) {
+    await deps.db
+      .update(users)
+      .set({
+        failedLoginCount: 0,
+        lockedUntil: new Date(deps.now().getTime() + deps.config.lockoutMs),
+      })
+      .where(eq(users.id, userId));
+  }
+  if (recordEvent)
+    await recordAuthEvent(deps.db, 'login_failure', client, { userId, email: emailNormalized });
 }

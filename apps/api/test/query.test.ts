@@ -20,6 +20,7 @@ import {
   createTestUser,
   multipartFile,
   testAuthConfig,
+  testDemoLimits,
   testRateLimits,
   type TestUser,
 } from './helpers.js';
@@ -40,10 +41,12 @@ async function appWith(llm: LlmProvider): Promise<FastifyInstance> {
     embedder,
     llm,
     now: () => new Date(),
+    cloudLlm: null,
     config: {
       maxUploadBytes: 10 * 1024 * 1024,
       auth: testAuthConfig,
       rateLimits: testRateLimits,
+      demo: testDemoLimits,
       retrieval: { topK: 8, candidates: 40, rrfK: 60 },
     },
   });

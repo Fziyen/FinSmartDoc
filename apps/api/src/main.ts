@@ -7,7 +7,8 @@ import {
 import { EMBEDDING_DIMENSIONS, createDb } from '@finsmartdoc/db';
 import { createStorage, toStorageConfig } from '@finsmartdoc/storage';
 import { pruneExpiredSessions } from './auth/sessions.js';
-import { loadEnv, toAuthConfig, toRateLimits } from './env.js';
+import { pruneExpiredGuests } from './demo/guests.js';
+import { loadEnv, toAuthConfig, toDemoLimits, toRateLimits } from './env.js';
 import { createPgBossIngestQueue } from './queue.js';
 import { buildServer } from './server.js';
 
@@ -21,7 +22,16 @@ if (env.EMBEDDING_DIMENSIONS !== EMBEDDING_DIMENSIONS) {
 const dbHandle = createDb({ connectionString: env.DATABASE_URL });
 const storage = createStorage(toStorageConfig(env));
 const embedder = createEmbeddingProvider(toEmbeddingConfig(env));
-const llm = createLlmProvider(toLlmConfig(env));
+// Two tiers the user picks per question. Local: Ollama, no daily quota. Cloud: Anthropic,
+// metered by the demo limits, and only when an API key is set. LLM_PROVIDER=fake swaps
+// both for offline fakes (tests, demos without Ollama).
+const offline = env.LLM_PROVIDER === 'fake';
+const llm = createLlmProvider(toLlmConfig({ ...env, LLM_PROVIDER: offline ? 'fake' : 'ollama' }));
+const cloudLlm = offline
+  ? createLlmProvider({ provider: 'fake' })
+  : env.ANTHROPIC_API_KEY
+    ? createLlmProvider(toLlmConfig({ ...env, LLM_PROVIDER: 'anthropic' }))
+    : null;
 
 const authConfig = toAuthConfig(env);
 const app = await buildServer(
@@ -32,11 +42,13 @@ const app = await buildServer(
     queue: { enqueueIngest: (job) => queue.enqueueIngest(job) },
     embedder,
     llm,
+    cloudLlm,
     now: () => new Date(),
     config: {
       maxUploadBytes: env.MAX_UPLOAD_BYTES,
       auth: authConfig,
       rateLimits: toRateLimits(env),
+      demo: toDemoLimits(env),
       retrieval: {
         topK: env.RETRIEVAL_TOP_K,
         candidates: env.RETRIEVAL_CANDIDATES,
@@ -74,7 +86,15 @@ const pruneTimer = setInterval(() => {
       app.log.error({ err }, 'session pruning failed');
     },
   );
-}, 3_600_000);
+  pruneExpiredGuests({ db: dbHandle.db, storage, now: () => new Date() }).then(
+    (r) => {
+      if (r.guests || r.storageErrors) app.log.info(r, 'pruned expired guests');
+    },
+    (err: unknown) => {
+      app.log.error({ err }, 'guest pruning failed');
+    },
+  );
+}, 15 * 60_000);
 pruneTimer.unref();
 
 function parseTrustProxy(value: string): boolean | string {

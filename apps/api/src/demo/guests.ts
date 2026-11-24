@@ -1,0 +1,94 @@
+import { randomBytes } from 'node:crypto';
+import { and, count, documents, eq, inArray, lt, sql, users, type Db } from '@finsmartdoc/db';
+import type { ObjectStorage } from '@finsmartdoc/storage';
+import { recordAuthEvent } from '../auth/service.js';
+import { createSession, type ClientInfo } from '../auth/sessions.js';
+import type { AuthConfig } from '../auth/config.js';
+import { AppError } from '../errors.js';
+import type { DemoLimits } from './config.js';
+
+export interface GuestDeps {
+  db: Db;
+  config: AuthConfig;
+  limits: DemoLimits;
+  now: () => Date;
+}
+
+/**
+ * A temporary account without credentials: it exists only as long as its session, and
+ * its documents are deleted with it. Created per click on "Try the demo".
+ */
+export async function createGuest(deps: GuestDeps, client: ClientInfo) {
+  if (!deps.limits.guest.enabled)
+    throw new AppError(403, 'guests_disabled', 'The guest demo is turned off on this server.');
+  const now = deps.now();
+  const [active] = await deps.db
+    .select({ n: count() })
+    .from(users)
+    .where(and(eq(users.kind, 'guest'), sql`${users.expiresAt} > ${now}`));
+  if ((active?.n ?? 0) >= deps.limits.guest.maxActive) {
+    throw new AppError(
+      503,
+      'demo_full',
+      'The demo is at capacity right now. Try again later, or create an account.',
+    );
+  }
+
+  const expiresAt = new Date(now.getTime() + deps.limits.guest.ttlMs);
+  const handle = randomBytes(9).toString('base64url');
+  // .invalid is reserved (RFC 2606): this address can never receive mail or be signed up.
+  const email = `guest-${handle}@guest.invalid`;
+  const [user] = await deps.db
+    .insert(users)
+    .values({
+      email,
+      emailNormalized: email.toLowerCase(),
+      displayName: 'Guest',
+      kind: 'guest',
+      expiresAt,
+    })
+    .returning({ id: users.id });
+  if (!user) throw new Error('guest insert failed');
+  await recordAuthEvent(deps.db, 'guest_created', client, { userId: user.id });
+  const session = await createSession(deps, user.id, client, expiresAt);
+  return { userId: user.id, ...session };
+}
+
+/**
+ * Deletes expired guests with their documents and stored files. Files go first; a file
+ * that cannot be deleted is logged by the caller and retried on the next run, because
+ * the guest row (and its documents) stay until their files are gone.
+ */
+export async function pruneExpiredGuests(
+  deps: { db: Db; storage: ObjectStorage; now: () => Date },
+  batch = 100,
+): Promise<{ guests: number; documents: number; storageErrors: number }> {
+  const expired = await deps.db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.kind, 'guest'), lt(users.expiresAt, deps.now())))
+    .limit(batch);
+  let docCount = 0;
+  let storageErrors = 0;
+  const removable: string[] = [];
+  for (const guest of expired) {
+    const docs = await deps.db
+      .select({ id: documents.id, storageKey: documents.storageKey })
+      .from(documents)
+      .where(eq(documents.ownerId, guest.id));
+    let ok = true;
+    for (const doc of docs) {
+      try {
+        await deps.storage.delete(doc.storageKey);
+        await deps.db.delete(documents).where(eq(documents.id, doc.id));
+        docCount++;
+      } catch {
+        ok = false;
+        storageErrors++;
+      }
+    }
+    if (ok) removable.push(guest.id);
+  }
+  if (removable.length) await deps.db.delete(users).where(inArray(users.id, removable));
+  return { guests: removable.length, documents: docCount, storageErrors };
+}

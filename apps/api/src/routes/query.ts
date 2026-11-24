@@ -8,7 +8,8 @@ import {
 import { and, chunks, documentUnits, documents, eq } from '@finsmartdoc/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { requireUser } from '../auth/guard.js';
+import { actorOf, requireUser } from '../auth/guard.js';
+import { cloudQuota, reserveCloudAnswer, settleUsage } from '../demo/quota.js';
 import { AppError, notFound } from '../errors.js';
 import type { ServerDeps } from '../server.js';
 
@@ -16,6 +17,8 @@ const QueryBody = z.object({
   question: z.string().trim().min(1).max(2000),
   topK: z.number().int().min(1).max(20).optional(),
   documentIds: z.array(z.uuid()).max(50).optional(),
+  /** 'local' (Ollama, no daily quota) or 'cloud' (metered, see the demo limits). */
+  model: z.enum(['local', 'cloud']).default('local'),
 });
 
 const CitationSchema = z.object({
@@ -36,7 +39,18 @@ const CitationSchema = z.object({
   highlight: z.object({ charStart: z.number(), charEnd: z.number() }),
 });
 
+const QuotaSchema = z.object({
+  limit: z.number(),
+  used: z.number(),
+  remaining: z.number(),
+  resetsAt: z.string(),
+  blockedBy: z.string().nullable(),
+});
+
 const QueryResponse = z.object({
+  model: z.object({ tier: z.enum(['local', 'cloud']), name: z.string() }),
+  /** Cloud answers only: the account's remaining quota after this answer. */
+  quota: QuotaSchema.nullable(),
   queryId: z.uuid(),
   answer: z.string(),
   found: z.boolean(),
@@ -75,23 +89,49 @@ const ChunkResponse = z.object({
 
 export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { deps }) => {
   const { db, embedder, llm, config } = deps;
+  const quotaDeps = { db, limits: config.demo, now: deps.now };
 
   app.post(
     '/query',
-    { schema: { body: QueryBody, response: { 200: QueryResponse } } },
+    {
+      config: { rateLimit: config.rateLimits.query },
+      schema: { body: QueryBody, response: { 200: QueryResponse } },
+    },
     async (request) => {
       const user = requireUser(request);
-      const { question, topK, documentIds } = request.body;
+      const { question, topK, documentIds, model } = request.body;
+      const provider = model === 'cloud' ? deps.cloudLlm : llm;
+      if (!provider) {
+        throw new AppError(
+          503,
+          'model_unavailable',
+          'The cloud model is not configured on this server. Use the local model.',
+        );
+      }
+      const actor = actorOf(request);
+      // Cloud answers cost money: take a quota slot first (429 when none is left), and
+      // cap the retrieved context so one answer's input tokens stay bounded.
+      const reservation =
+        model === 'cloud' ? await reserveCloudAnswer(quotaDeps, actor, provider.model) : null;
+      const k = topK ?? config.retrieval.topK;
       try {
-        const result = await answerQuestion({ db, embedder, llm }, question, user, {
-          topK: topK ?? config.retrieval.topK,
+        const result = await answerQuestion({ db, embedder, llm: provider }, question, user, {
+          topK: model === 'cloud' ? Math.min(k, config.demo.cloud.maxTopK) : k,
           candidates: config.retrieval.candidates,
           rrfK: config.retrieval.rrfK,
           ...(documentIds ? { documentIds } : {}),
         });
+        if (reservation) {
+          await settleUsage(db, reservation, {
+            ok: true,
+            inputTokens: result.usage.inputTokens,
+            outputTokens: result.usage.outputTokens,
+          });
+        }
         request.log.info(
           {
             queryId: result.queryId,
+            model,
             found: result.found,
             citations: result.citations.length,
             timings: result.timings,
@@ -99,6 +139,8 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
           'query answered',
         );
         return {
+          model: { tier: model, name: provider.model },
+          quota: reservation ? await cloudQuota(quotaDeps, actor) : null,
           queryId: result.queryId,
           answer: result.answer,
           found: result.found,
@@ -106,6 +148,8 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
           timings: result.timings,
         };
       } catch (err) {
+        // A failed call is not charged to the account's quota.
+        if (reservation) await settleUsage(db, reservation, { ok: false });
         throw toHttpError(err);
       }
     },

@@ -262,6 +262,9 @@ export const queryLogs = pgTable(
 // users, sessions, auth_events (phase 4: authentication). See docs/adr/0008.
 // ---------------------------------------------------------------------------
 
+/** Guests are temporary demo accounts with stricter limits, deleted when they expire. */
+export const userKind = pgEnum('user_kind', ['member', 'guest']);
+
 export const users = pgTable(
   'users',
   {
@@ -271,15 +274,28 @@ export const users = pgTable(
     /** Lower-cased and trimmed; the unique login key. */
     emailNormalized: text('email_normalized').notNull(),
     displayName: text('display_name').notNull(),
+    kind: userKind('kind').notNull().default('member'),
+    /** Guests only: when the account and its documents are deleted. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
     /** Argon2id PHC string. Null for accounts that only sign in through SSO (later). */
     passwordHash: text('password_hash'),
     /** Consecutive failed password attempts; reset on success. */
     failedLoginCount: integer('failed_login_count').notNull().default(0),
     lockedUntil: timestamp('locked_until', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    /** AES-256-GCM ciphertext of the TOTP secret, set once 2FA is enabled. */
+    totpSecretEnc: text('totp_secret_enc'),
+    /** Secret shown during enrollment, before the first code confirms it. */
+    totpPendingSecretEnc: text('totp_pending_secret_enc'),
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+    /** Last accepted 30-second step, so a code cannot be replayed. */
+    totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     ...timestamps,
   },
-  (t) => [uniqueIndex('users_email_normalized_uq').on(t.emailNormalized)],
+  (t) => [
+    uniqueIndex('users_email_normalized_uq').on(t.emailNormalized),
+    index('users_expires_at_idx').on(t.expiresAt),
+  ],
 );
 
 export const sessions = pgTable(
@@ -306,6 +322,40 @@ export const sessions = pgTable(
   ],
 );
 
+/** One-time 2FA recovery codes. Only a keyed HMAC of each code is stored. */
+export const recoveryCodes = pgTable(
+  'recovery_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('recovery_codes_code_hash_uq').on(t.codeHash)],
+);
+
+/**
+ * The step between a correct password and a correct 2FA code. Short-lived, with a
+ * capped number of attempts; a new challenge needs the password again.
+ */
+export const loginChallenges = pgTable(
+  'login_challenges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tokenHash: text('token_hash').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('login_challenges_token_hash_uq').on(t.tokenHash)],
+);
+
 export const authEventType = pgEnum('auth_event_type', [
   'signup',
   'login_success',
@@ -313,6 +363,12 @@ export const authEventType = pgEnum('auth_event_type', [
   'login_locked',
   'logout',
   'logout_all',
+  'mfa_enabled',
+  'mfa_disabled',
+  'mfa_failure',
+  'recovery_code_used',
+  'recovery_codes_regenerated',
+  'guest_created',
 ]);
 
 /** Append-only audit trail of authentication events. Never stores passwords or tokens. */
@@ -331,5 +387,37 @@ export const authEvents = pgTable(
   (t) => [
     index('auth_events_user_id_idx').on(t.userId),
     index('auth_events_created_at_idx').on(t.createdAt),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// usage_events: metered actions for demo quotas (cloud answers, uploads)
+// ---------------------------------------------------------------------------
+
+export const usageKind = pgEnum('usage_kind', ['cloud_answer', 'upload']);
+export const usageStatus = pgEnum('usage_status', ['reserved', 'succeeded', 'failed']);
+
+/**
+ * One row per metered action. A cloud answer is reserved before the provider is
+ * called (so concurrent requests cannot overshoot a quota) and settled afterwards with
+ * its token usage. Rows outlive the user, so global daily budgets still count them.
+ */
+export const usageEvents = pgTable(
+  'usage_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: usageKind('kind').notNull(),
+    status: usageStatus('status').notNull().default('reserved'),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    ip: text('ip'),
+    model: text('model'),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('usage_events_kind_created_at_idx').on(t.kind, t.createdAt),
+    index('usage_events_user_id_created_at_idx').on(t.userId, t.createdAt),
+    index('usage_events_ip_created_at_idx').on(t.ip, t.createdAt),
   ],
 );

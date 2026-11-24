@@ -21,6 +21,7 @@
     "db:studio": "pnpm --filter @finsmartdoc/db studio",
     "fixtures": "tsx scripts/make-fixtures.ts",
     "smoke": "tsx scripts/smoke.ts",
+    "demo:seed": "pnpm --filter @finsmartdoc/api demo:seed",
     "eval:corpus": "pnpm --filter @finsmartdoc/eval corpus",
     "eval:validate": "pnpm --filter @finsmartdoc/eval validate",
     "eval:review": "pnpm --filter @finsmartdoc/eval review",
