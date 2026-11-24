@@ -87,3 +87,9 @@ export interface ChunkSource {
     text: string;
   };
 }
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  displayName: string;
+}

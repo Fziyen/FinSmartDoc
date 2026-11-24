@@ -1,8 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, deleteDocument, listDocuments, uploadDocument } from '../lib/api';
-import type { Citation, DocumentSummary } from '../lib/types';
+import {
+  ApiError,
+  deleteDocument,
+  getMe,
+  listDocuments,
+  logOut,
+  logOutEverywhere,
+  uploadDocument,
+} from '../lib/api';
+import type { AuthUser, Citation, DocumentSummary } from '../lib/types';
 import { ChatPanel } from './components/chat-panel';
 import { ConfirmDialog } from './components/confirm-dialog';
 import { DocumentView } from './components/document-view';
@@ -48,6 +56,7 @@ export default function DashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const toastId = useRef(0);
 
   const notify = useCallback((tone: Toast['tone'], message: string) => {
@@ -74,7 +83,25 @@ export default function DashboardPage() {
     // The chat starts closed on small screens, where it covers the page.
     setChatOpen(readFlag(CHAT_KEY, window.matchMedia('(min-width: 1280px)').matches));
     void refresh();
-  }, [refresh]);
+    void getMe().then(
+      (me) => {
+        if (me) setUser(me);
+        else window.location.replace('/login');
+      },
+      (err: unknown) => {
+        notify('error', err instanceof Error ? err.message : String(err));
+      },
+    );
+  }, [refresh, notify]);
+
+  async function signOut(everywhere: boolean) {
+    try {
+      await (everywhere ? logOutEverywhere() : logOut());
+    } finally {
+      // Full navigation drops every document and answer held in memory.
+      window.location.replace('/login');
+    }
+  }
 
   const pending = documents.some((d) => d.status === 'queued' || d.status === 'processing');
   useEffect(() => {
@@ -199,6 +226,9 @@ export default function DashboardPage() {
         onCloseMobile={() => {
           setMenuOpen(false);
         }}
+        user={user}
+        onLogout={() => void signOut(false)}
+        onLogoutEverywhere={() => void signOut(true)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -239,7 +269,9 @@ export default function DashboardPage() {
               ) : view === 'dashboard' ? (
                 <>
                   <div>
-                    <h2 className="text-xl font-medium text-white">Welcome back</h2>
+                    <h2 className="text-xl font-medium text-white">
+                      Welcome back{user ? `, ${user.displayName.split(/\s+/)[0] ?? ''}` : ''}
+                    </h2>
                     <p className="mt-1 text-sm text-slate-400">
                       Ask questions about your business documents in Finnish or English. Every
                       answer links to its source page or section.
