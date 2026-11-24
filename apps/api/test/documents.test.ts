@@ -2,7 +2,6 @@ import {
   DEFAULT_CHUNKING_OPTIONS,
   DOCX_MIME,
   FakeEmbeddingProvider,
-  FakeLlmProvider,
   PDF_MIME,
   ingestDocument,
 } from '@finsmartdoc/core';
@@ -48,7 +47,6 @@ beforeEach(async () => {
     storage,
     queue,
     embedder: new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS }),
-    llm: new FakeLlmProvider(),
     now: () => new Date(),
     cloudLlm: null,
     config: {

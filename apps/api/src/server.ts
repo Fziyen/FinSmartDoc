@@ -31,8 +31,6 @@ export interface ServerDeps {
   storage: ObjectStorage;
   queue: IngestQueue;
   embedder: EmbeddingProvider;
-  /** The local model (Ollama), no daily quota. */
-  llm: LlmProvider;
   /** The metered cloud model; null when no API key is configured. */
   cloudLlm: LlmProvider | null;
   /** Injected clock, so session expiry and lockout are testable. */

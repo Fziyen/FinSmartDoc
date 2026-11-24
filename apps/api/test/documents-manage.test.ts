@@ -1,9 +1,4 @@
-import {
-  DEFAULT_CHUNKING_OPTIONS,
-  FakeEmbeddingProvider,
-  FakeLlmProvider,
-  ingestDocument,
-} from '@finsmartdoc/core';
+import { DEFAULT_CHUNKING_OPTIONS, FakeEmbeddingProvider, ingestDocument } from '@finsmartdoc/core';
 import { EMBEDDING_DIMENSIONS, chunks, documents, eq } from '@finsmartdoc/db';
 import { startTestDatabase, type TestDatabase } from '@finsmartdoc/db/testing';
 import type { FastifyInstance } from 'fastify';
@@ -43,7 +38,6 @@ beforeEach(async () => {
     storage,
     queue: new MemoryQueue(),
     embedder,
-    llm: new FakeLlmProvider(),
     now: () => new Date(),
     cloudLlm: null,
     config: {

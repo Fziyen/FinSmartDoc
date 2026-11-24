@@ -33,7 +33,8 @@ export const modelRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
       );
       return {
         models: [
-          { tier: 'local' as const, name: deps.llm.model, available: true, quota: null },
+          // Runs on the user's computer (LM Studio, Ollama…), chosen in the browser.
+          { tier: 'local' as const, name: 'your computer', available: true, quota: null },
           {
             tier: 'cloud' as const,
             name: deps.cloudLlm?.model ?? 'not configured',

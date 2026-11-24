@@ -22,11 +22,10 @@ if (env.EMBEDDING_DIMENSIONS !== EMBEDDING_DIMENSIONS) {
 const dbHandle = createDb({ connectionString: env.DATABASE_URL });
 const storage = createStorage(toStorageConfig(env));
 const embedder = createEmbeddingProvider(toEmbeddingConfig(env));
-// Two tiers the user picks per question. Local: Ollama, no daily quota. Cloud: Anthropic,
-// metered by the demo limits, and only when an API key is set. LLM_PROVIDER=fake swaps
-// both for offline fakes (tests, demos without Ollama).
+// The server calls only the metered cloud model (Anthropic, when an API key is set).
+// Local models run on each user's own computer and are called from their browser.
+// LLM_PROVIDER=fake gives an offline fake cloud model (tests, demos without a key).
 const offline = env.LLM_PROVIDER === 'fake';
-const llm = createLlmProvider(toLlmConfig({ ...env, LLM_PROVIDER: offline ? 'fake' : 'ollama' }));
 const cloudLlm = offline
   ? createLlmProvider({ provider: 'fake' })
   : env.ANTHROPIC_API_KEY
@@ -41,7 +40,6 @@ const app = await buildServer(
     // Assigned below once pg-boss has started; the server is not listening yet.
     queue: { enqueueIngest: (job) => queue.enqueueIngest(job) },
     embedder,
-    llm,
     cloudLlm,
     now: () => new Date(),
     config: {
