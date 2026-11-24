@@ -5,15 +5,21 @@
  *   pnpm smoke                          # API at http://127.0.0.1:4000
  *   SMOKE_API_URL=http://host:port pnpm smoke
  *
- * Steps: health → upload a Finnish PDF and an English DOCX → wait until ready →
- * ask one question per language → open the first citation's source.
+ * Steps: health → protected routes refuse anonymous calls → sign up a throwaway
+ * account → upload a Finnish PDF and an English DOCX → wait until ready → ask one
+ * question per language → open the first citation's source → sign out and check
+ * the old session cookie no longer works.
  * Exits non-zero on the first failure.
  */
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const API = process.env.SMOKE_API_URL ?? 'http://127.0.0.1:4000';
-const USER = process.env.SMOKE_USER_ID ?? 'smoke-test';
+// Must be one of the API's APP_ORIGINS: state-changing requests are checked for it.
+const ORIGIN = process.env.SMOKE_ORIGIN ?? 'http://localhost:3000';
+const EMAIL = `smoke-${randomBytes(4).toString('hex')}@example.test`;
+let sessionCookie: string | null = null;
 const FIXTURES = new URL('../packages/core/test/fixtures/', import.meta.url);
 const TIMEOUT_MS = 120_000;
 
@@ -44,14 +50,18 @@ function fail(message: string): never {
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 async function call<T>(path: string, init: RequestInit = {}): Promise<{ status: number; body: T }> {
   const headers = new Headers(init.headers);
-  headers.set('x-user-id', USER);
+  headers.set('origin', ORIGIN);
+  if (sessionCookie) headers.set('cookie', sessionCookie);
   let res: Response;
   try {
     res = await fetch(`${API}${path}`, { ...init, headers });
   } catch {
     fail(`cannot reach the API at ${API}. Is it running (pnpm dev)?`);
   }
-  return { status: res.status, body: (await res.json()) as T };
+  const setCookie = res.headers.getSetCookie().find((c) => c.includes('fsd_session='));
+  if (setCookie) sessionCookie = setCookie.split(';')[0] ?? null;
+  const text = await res.text();
+  return { status: res.status, body: (text ? JSON.parse(text) : null) as T };
 }
 
 async function upload(filename: string, mime: string): Promise<string> {
@@ -109,11 +119,28 @@ async function ask(question: string, documentIds: string[]): Promise<Citation> {
 }
 
 async function main(): Promise<void> {
-  console.log(`Smoke test against ${API} as user "${USER}"\n`);
+  console.log(`Smoke test against ${API} as ${EMAIL}\n`);
 
   const health = await call<{ status: string; checks: Record<string, boolean> }>('/health');
   if (health.status !== 200) fail(`health check failed: ${JSON.stringify(health.body)}`);
   step('health ok (database, storage)');
+
+  const anonymous = await call('/documents');
+  if (anonymous.status !== 401) fail(`anonymous GET /documents returned ${anonymous.status}`);
+  step('anonymous requests are refused (401)');
+
+  const signup = await call<{ user?: { id: string } }>('/auth/signup', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      email: EMAIL,
+      displayName: 'Smoke Test',
+      password: randomBytes(18).toString('base64url'),
+    }),
+  });
+  if (signup.status !== 201 || !sessionCookie)
+    fail(`sign-up failed: HTTP ${signup.status} ${JSON.stringify(signup.body)}`);
+  step('signed up and received a session cookie');
 
   const docs = [
     { file: 'lasku_fi.pdf', mime: MIME.pdf },
@@ -145,6 +172,14 @@ async function main(): Promise<void> {
     fail('citation highlight does not point at the snippet');
   }
   step('citation source opens and offsets match');
+
+  const oldCookie = sessionCookie;
+  const logout = await call('/auth/logout', { method: 'POST' });
+  if (logout.status !== 204) fail(`logout failed: HTTP ${logout.status}`);
+  sessionCookie = oldCookie; // replay the old cookie on purpose
+  const replay = await call('/auth/me');
+  if (replay.status !== 401) fail(`old session still works after logout (HTTP ${replay.status})`);
+  step('signed out; the old session cookie is rejected');
 
   console.log('\n✓ smoke test passed');
 }

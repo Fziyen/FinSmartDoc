@@ -125,7 +125,8 @@ pnpm eval:calibrate           # agreement between your labels and the judge
 2. Evaluation harness ← **next**: golden dataset, recall@k, MRR, nDCG, faithfulness judge,
    citation accuracy, abstention, latency, CI regression gate
 3. Retrieval quality experiments (reranking, chunking)
-4. Auth and document-level permissions
+4. Auth and document-level permissions (milestone A done: password accounts and
+   sessions, ADR 0008; next: optional TOTP, then OIDC)
 5. Conversation history
 6. Admin dashboard and usage analytics
 7. CI/CD and cloud deployment

@@ -108,12 +108,28 @@ Local services: Postgres `localhost:5432`, S3 API `localhost:9000`, RustFS conso
 | `GET`  | `/chunks/:id`    | A cited chunk with the full text of its page or section                          |
 | `GET`  | `/health`        | Postgres and S3 reachability                                                     |
 
-Until authentication lands (roadmap phase 4), the user is taken from the `x-user-id`
-header, falling back to `DEV_USER_ID`.
+Every route except `/health` and `/auth/*` needs a signed-in session (an `HttpOnly`
+`__Host-fsd_session` cookie), and state-changing requests must send an `Origin` listed
+in `APP_ORIGINS`. Open the web app and create an account, or from a shell:
 
 ```bash
-curl -s -X POST localhost:4000/query -H 'content-type: application/json' -d '{"question":"Mikä on laskun eräpäivä?"}'
+curl -s -c jar -H 'origin: http://localhost:3000' -H 'content-type: application/json' \
+  -d '{"email":"you@example.test","displayName":"You","password":"a long passphrase here"}' \
+  localhost:4000/auth/signup
+curl -s -b jar -H 'origin: http://localhost:3000' -H 'content-type: application/json' \
+  -d '{"question":"Mikä on laskun eräpäivä?"}' localhost:4000/query
 ```
+
+| Method | Path               |                                                                 |
+| ------ | ------------------ | --------------------------------------------------------------- |
+| `POST` | `/auth/signup`     | `{ email, displayName, password }` → session cookie, `{ user }` |
+| `POST` | `/auth/login`      | `{ email, password }` → new session cookie, `{ user }`          |
+| `POST` | `/auth/logout`     | Ends this session and clears the cookie                         |
+| `POST` | `/auth/logout-all` | Ends every session of the user                                  |
+| `GET`  | `/auth/me`         | The signed-in user and session expiry                           |
+
+How it is secured (Argon2id, hashed session tokens, CSRF, lockout, rate limits, headers)
+and the accepted risks: [ADR 0008](docs/adr/0008-password-auth-and-server-side-sessions.md).
 
 ## Repository layout
 

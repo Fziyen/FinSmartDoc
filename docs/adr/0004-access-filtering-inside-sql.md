@@ -13,8 +13,9 @@ timing, and can return fewer results than requested.
   `owner_id = user OR acl_principals && user.principals`. Every query that reads
   documents or chunks uses it inside SQL: retrieval, document list and detail, and the
   citation source endpoint.
-- Until phase 4, `resolveUserContext()` reads an `x-user-id` header (falling back to
-  `DEV_USER_ID`). Replacing that one function is the whole auth migration.
+- Until phase 4, `resolveUserContext()` read an `x-user-id` header (falling back to
+  `DEV_USER_ID`). Phase 4 replaced it with `requireUser()`, which takes the user from
+  the session cookie (ADR 0008); nothing downstream changed.
 
 ## Consequences
 - Forbidden documents never become candidates, so top-k is always computed over
