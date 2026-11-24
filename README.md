@@ -25,7 +25,7 @@ flowchart LR
   A -. retrieve + generate .-> C{{packages/core}}
   K -. ingest pipeline .-> C
   C -. embeddings .-> V[Voyage]
-  C -. answers .-> L[Claude Haiku 5.5<br/>or local Ollama]
+  C -. answers .-> L[Claude Haiku 5.5<br/>or the user's local model]
 ```
 
 **Ingestion (worker):** the PDF is extracted page by page with pdf.js; the DOCX is split
@@ -74,11 +74,11 @@ Sample documents in both languages are in
 
 Set these in `.env`:
 
-| Mode               | Settings                                           | Cost                                                                  |
-| ------------------ | -------------------------------------------------- | --------------------------------------------------------------------- |
-| **Default**        | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`              | Claude Haiku 5.5: about $0.0005 per question                          |
-| **Local LLM**      | `LLM_PROVIDER=ollama`, then `ollama pull qwen3:4b` | Free; runs on your machine (install Ollama natively on macOS for GPU) |
-| **No keys at all** | `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake`     | Free; deterministic stand-ins, good for UI demos and tests            |
+| Mode               | Settings                                                                    | Cost                                                       |
+| ------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **Default**        | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`                                       | Claude Haiku 5.5: about $0.0005 per question               |
+| **Local LLM**      | Start LM Studio (or Ollama), then pick it in the chat's _Local AI settings_ | Free; runs on the visitor's own machine, any model         |
+| **No keys at all** | `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake`                              | Free; deterministic stand-ins, good for UI demos and tests |
 
 Changing the embedding provider or model means re-uploading documents: retrieval uses
 only vectors produced by the current model.
@@ -128,7 +128,11 @@ curl -s -b jar -H 'origin: http://localhost:3000' -H 'content-type: application/
 | `POST` | `/auth/logout-all` | Ends every session of the user                                  |
 | `GET`  | `/auth/me`         | The signed-in user and session expiry                           |
 
-`POST /query` takes `model: "local" | "cloud"`. The cloud model is metered (per account,
+`POST /query` answers with the metered cloud model. Local answers take three steps so the
+user's own model can generate them: `POST /query/local/prepare` (retrieval + prompt),
+the browser calls LM Studio / Ollama / any OpenAI-compatible server, then
+`POST /query/local/:id/complete` validates the output and its citations
+([ADR 0010](docs/adr/0010-local-models-run-in-the-browser.md)). The cloud model is metered (per account,
 per IP and per server per day); see [ADR 0009](docs/adr/0009-demo-mode-guests-and-cloud-quotas.md).
 Load the shared sample documents with `pnpm demo:seed`.
 

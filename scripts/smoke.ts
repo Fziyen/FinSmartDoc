@@ -7,12 +7,18 @@
  *
  * Steps: health → protected routes refuse anonymous calls → sign up a throwaway
  * account → upload a Finnish PDF and an English DOCX → wait until ready → ask one
- * question per language → open the first citation's source → sign out and check
- * the old session cookie no longer works.
+ * question per language with a local model (the browser's flow: prepare on the
+ * server, generate on this machine, complete on the server) → open the first
+ * citation's source → sign out and check the old session cookie no longer works.
+ *
+ *   SMOKE_LOCAL_PROVIDER=lmstudio|ollama|openai-compatible   (default lmstudio)
+ *   SMOKE_LOCAL_URL=...      (default: the provider's usual localhost URL)
+ *   SMOKE_LOCAL_MODEL=...    (default: the first model the server lists)
  * Exits non-zero on the first failure.
  */
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { getLocalProvider, LocalAiError, type LocalSettings } from '@finsmartdoc/local-ai';
 import { fileURLToPath } from 'node:url';
 
 const API = process.env.SMOKE_API_URL ?? 'http://127.0.0.1:4000';
@@ -94,17 +100,69 @@ async function waitUntilReady(id: string, filename: string): Promise<void> {
   }
 }
 
+const provider = getLocalProvider(process.env.SMOKE_LOCAL_PROVIDER ?? 'lmstudio');
+const local: LocalSettings = {
+  baseUrl: process.env.SMOKE_LOCAL_URL ?? provider.defaultBaseUrl,
+  model: process.env.SMOKE_LOCAL_MODEL ?? '',
+};
+
+async function pickLocalModel(): Promise<void> {
+  try {
+    const models = await provider.listModels(local);
+    if (!local.model) local.model = models[0] ?? '';
+    if (!local.model) fail(`${provider.label} at ${local.baseUrl} has no models loaded`);
+    if (!models.includes(local.model)) fail(`${provider.label} has no model "${local.model}"`);
+  } catch (err) {
+    const hint = err instanceof LocalAiError && err.hint ? ` ${err.hint}` : '';
+    fail(`cannot use ${provider.label} at ${local.baseUrl}: ${String(err)}.${hint}`);
+  }
+  step(`local model: ${provider.label} · ${local.model}`);
+}
+
 async function ask(question: string, documentIds: string[]): Promise<Citation> {
-  const { status, body } = await call<{
+  type Answer = {
     answer: string;
     found: boolean;
     citations: Citation[];
     timings: { totalMs: number };
-  }>('/query', {
+  };
+  const prep = await call<
+    | { status: 'answered'; result: Answer }
+    | {
+        status: 'prompt';
+        queryId: string;
+        messages: { role: 'system' | 'user'; content: string }[];
+        jsonSchema: Record<string, unknown>;
+      }
+  >('/query/local/prepare', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ question, documentIds }),
+    body: JSON.stringify({ question, documentIds, provider: provider.id, model: local.model }),
   });
+  if (prep.status !== 200) fail(`prepare failed: HTTP ${prep.status} ${JSON.stringify(prep.body)}`);
+  let status = 200;
+  let body: Answer;
+  if (prep.body.status === 'answered') {
+    body = prep.body.result;
+  } else {
+    const started = performance.now();
+    const out = await provider.complete(local, {
+      messages: prep.body.messages,
+      jsonSchema: prep.body.jsonSchema,
+    });
+    const done = await call<Answer>(`/query/local/${prep.body.queryId}/complete`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        output: out.content,
+        model: local.model,
+        generateMs: Math.round(performance.now() - started),
+        usage: out.usage,
+      }),
+    });
+    status = done.status;
+    body = done.body;
+  }
   if (status !== 200) fail(`query failed: HTTP ${status} ${JSON.stringify(body)}`);
   if (!body.found) fail(`no answer found for "${question}": ${body.answer}`);
   const [first] = body.citations;
@@ -141,6 +199,8 @@ async function main(): Promise<void> {
   if (signup.status !== 201 || !sessionCookie)
     fail(`sign-up failed: HTTP ${signup.status} ${JSON.stringify(signup.body)}`);
   step('signed up and received a session cookie');
+
+  await pickLocalModel();
 
   const docs = [
     { file: 'lasku_fi.pdf', mime: MIME.pdf },

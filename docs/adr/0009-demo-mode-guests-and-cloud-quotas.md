@@ -21,9 +21,11 @@ English, PDF and DOCX) owned by `system:demo` with `acl_principals = {group:demo
 Every session gets that principal, so the samples go through the same SQL access rule
 as any shared document (ADR 0004). No account owns them, so no one can delete them.
 
-**Two model tiers, chosen per question.** `local` is Ollama, with no daily quota (only
-the per-IP request rate limit, which protects the server and the query embeddings).
-`cloud` is Anthropic, available only when `ANTHROPIC_API_KEY` is set.
+**Two model tiers, chosen per question.** `local` runs on the user's own computer
+(LM Studio, Ollama or any OpenAI-compatible server, called from their browser; see
+ADR 0010), so it costs this server nothing and has no daily quota, only the per-IP
+request rate limit that protects retrieval and query embeddings. `cloud` is Anthropic,
+available only when `ANTHROPIC_API_KEY` is set.
 
 **Cloud limits, all enforced server-side:**
 | Limit | Default | Stops |
