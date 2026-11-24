@@ -11,3 +11,10 @@ allowBuilds:
   cpu-features: false
   ssh2: false
   protobufjs: false
+
+# drizzle-kit imports drizzle-orm at runtime without declaring it. pnpm 12 no longer
+# hoists it into reach, so declare it as a peer to get the workspace's single copy.
+packageExtensions:
+  drizzle-kit:
+    peerDependencies:
+      drizzle-orm: '*'
