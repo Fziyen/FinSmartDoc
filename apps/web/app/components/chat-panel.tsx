@@ -5,16 +5,7 @@ import {
   parseLocalAiSettings,
   type LocalAiSettings,
 } from '@finsmartdoc/local-ai';
-import {
-  Cloud,
-  Cpu,
-  FileSearch,
-  RotateCcw,
-  SendHorizontal,
-  Settings2,
-  Square,
-  X,
-} from 'lucide-react';
+import { RotateCcw, Settings2, Square, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import {
   ApiError,
@@ -117,7 +108,7 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
     const settings = localSettings.byProvider[localProvider.id];
     if (!settings.model) {
       setShowSettings(true);
-      throw new LocalRunError('Choose a local model first (Local AI settings below).');
+      throw new LocalRunError('Choose a local model first, in Local model settings below.');
     }
     setProgress('Searching your documents…');
     const prepared = await prepareLocal({
@@ -242,19 +233,14 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-ink-900">
-      <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-5">
+    <div className="flex h-full min-h-0 flex-col bg-surface">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-line pl-4 pr-2">
         <div className="min-w-0">
-          <h2 id="chat-heading" className="text-[15px] font-semibold text-slate-100">
-            Document Intelligence
+          <h2 id="chat-heading" className="text-sm font-medium text-fg">
+            Questions
           </h2>
-          <p className="truncate text-xs text-slate-500">
-            {scopeCount
-              ? `Searching ${scopeCount} selected document${scopeCount > 1 ? 's' : ''}`
-              : 'Searching all indexed documents'}
-          </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center">
           <IconButton
             aria-label="Clear conversation"
             disabled={turns.length === 0 || loading}
@@ -264,53 +250,58 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
           >
             <RotateCcw className="h-4 w-4" />
           </IconButton>
-          <IconButton aria-label="Close Document Intelligence" onClick={onClose}>
+          <IconButton aria-label="Close questions panel" onClick={onClose}>
             <X className="h-4 w-4" />
           </IconButton>
         </div>
       </header>
+      <p className="shrink-0 border-b border-line bg-subtle/50 px-4 py-1.5 text-xs text-fg-subtle">
+        {scopeCount
+          ? `Searching the ${String(scopeCount)} ticked document${scopeCount > 1 ? 's' : ''}`
+          : 'Searching all indexed documents'}
+      </p>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5" aria-live="polite">
         {turns.length === 0 && !loading && (
-          <div className="flex flex-col items-center gap-3 px-4 pt-10 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-white shadow-[0_0_24px_-4px_rgba(34,211,238,0.6)]">
-              <FileSearch className="h-5 w-5" />
-            </span>
-            <p className="text-sm font-medium text-slate-200">Ask anything about your documents</p>
-            <p className="text-xs leading-relaxed text-slate-500">
-              Finnish or English. Every answer cites the page or section it comes from, and says so
-              when the documents don&apos;t contain the answer.
+          <div className="text-sm">
+            <p className="text-fg-muted">
+              Ask in Finnish or English. Answers cite the page or section they come from, and say so
+              plainly when the documents don&apos;t cover the question.
             </p>
-            <div className="mt-2 flex w-full flex-col gap-2">
+            <p className="mt-4 text-xs text-fg-subtle">For example:</p>
+            <ul className="mt-1.5 space-y-1">
               {EXAMPLES.map((ex) => (
-                <button
-                  key={ex}
-                  type="button"
-                  onClick={() => {
-                    setQuestion(ex);
-                  }}
-                  className="rounded-lg border border-line bg-ink-850 px-3 py-2 text-left text-xs text-slate-300 hover:border-accent/40 hover:text-white"
-                >
-                  {ex}
-                </button>
+                <li key={ex}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuestion(ex);
+                    }}
+                    className="focus-ring rounded text-left text-accent hover:underline"
+                  >
+                    {ex}
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         )}
 
         {turns.map((t) =>
           t.role === 'user' ? (
-            <div key={t.id} className="flex flex-col items-end">
-              <div className="max-w-[88%] rounded-xl border border-accent/40 bg-gradient-to-br from-cyan-500/10 to-blue-600/10 px-4 py-3 text-sm leading-relaxed text-slate-100 shadow-[0_0_20px_-10px_rgba(34,211,238,0.8)]">
+            <div key={t.id}>
+              <p className="mb-1 text-xs text-fg-subtle">
+                You <span className="text-fg-faint">{timeOf(t.at)}</span>
+              </p>
+              <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-fg">
                 {t.text}
-              </div>
-              <span className="mt-1 text-[11px] text-slate-500">{timeOf(t.at)}</span>
+              </p>
             </div>
           ) : t.role === 'error' ? (
             <div
               key={t.id}
               role="alert"
-              className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+              className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
             >
               {t.text}
             </div>
@@ -326,71 +317,69 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
         )}
 
         {loading && (
-          <div className="flex items-center gap-2 text-sm text-slate-400">
-            <AssistantAvatar />
-            {progress && <span className="text-xs text-slate-400">{progress}</span>}
+          <div className="flex items-center gap-3 text-xs text-fg-subtle">
+            <span className="h-3 w-3 animate-spin rounded-full border-[1.5px] border-line-strong border-t-fg-subtle" />
+            <span>{progress ?? 'Working…'}</span>
             {abortRef.current && (
               <button
                 type="button"
                 onClick={() => abortRef.current?.abort()}
-                className="ml-auto flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-[11px] text-slate-300 hover:border-red-400/50 hover:text-red-200"
+                className="focus-ring ml-auto flex items-center gap-1 rounded border border-line-strong px-2 py-0.5 text-fg-muted hover:text-fg"
               >
-                <Square className="h-3 w-3" /> Stop
+                <Square className="h-2.5 w-2.5" /> Stop
               </button>
             )}
-            <span className="flex gap-1" aria-label="Thinking">
-              {[0, 1, 2].map((i) => (
-                <span
-                  key={i}
-                  className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent"
-                  style={{ animationDelay: `${i * 150}ms` }}
-                />
-              ))}
-            </span>
           </div>
         )}
         <div ref={endRef} />
       </div>
 
       <form onSubmit={(e) => void submit(e)} className="shrink-0 border-t border-line p-3">
-        <fieldset className="mb-2">
+        <fieldset className="mb-2.5">
           <legend className="sr-only">Model</legend>
-          <div className="grid grid-cols-2 gap-1.5">
-            <ModelChoice
-              icon={Cpu}
-              label="Local"
-              name={localProvider.label}
-              note={localModel ? `${localModel} · no daily limit` : 'Choose a model'}
-              selected={effectiveTier === 'local'}
-              disabled={false}
-              onSelect={() => {
-                chooseTier('local');
-              }}
-            />
-            <ModelChoice
-              icon={Cloud}
-              label="Cloud"
-              name={cloud?.available ? cloud.name : 'cloud model'}
-              note={cloudInfo.note}
-              selected={effectiveTier === 'cloud'}
-              disabled={!cloudInfo.usable}
-              onSelect={() => {
-                chooseTier('cloud');
-              }}
-            />
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-fg-subtle">Answer with</span>
+            <div className="inline-flex rounded-md border border-line-strong p-0.5">
+              <TierOption
+                label="Local model"
+                selected={effectiveTier === 'local'}
+                disabled={false}
+                onSelect={() => {
+                  chooseTier('local');
+                }}
+              />
+              <TierOption
+                label="Cloud"
+                title={cloudInfo.usable ? cloudInfo.note : `Cloud: ${cloudInfo.note}`}
+                selected={effectiveTier === 'cloud'}
+                disabled={!cloudInfo.usable}
+                onSelect={() => {
+                  chooseTier('cloud');
+                }}
+              />
+            </div>
           </div>
-          <button
-            type="button"
-            aria-expanded={showSettings}
-            aria-controls="local-ai-settings"
-            onClick={() => {
-              setShowSettings(!showSettings);
-            }}
-            className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-slate-200"
-          >
-            <Settings2 className="h-3.5 w-3.5" />
-            {showSettings ? 'Hide local AI settings' : 'Local AI settings'}
-          </button>
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-fg-subtle">
+            <span className="min-w-0 truncate">
+              {effectiveTier === 'cloud'
+                ? `${cloud?.available ? cloud.name : 'Cloud model'}${cloudInfo.note ? `, ${cloudInfo.note.toLowerCase()}` : ''}`
+                : localModel
+                  ? `${localProvider.label}, ${localModel}. No daily limit.`
+                  : `${localProvider.label}: choose a model`}
+            </span>
+            <button
+              type="button"
+              aria-expanded={showSettings}
+              aria-controls="local-ai-settings"
+              onClick={() => {
+                setShowSettings(!showSettings);
+              }}
+              className="focus-ring flex shrink-0 items-center gap-1 rounded text-fg-muted hover:text-fg"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              {showSettings ? 'Close settings' : 'Local model settings'}
+            </button>
+          </div>
           {showSettings && (
             <div id="local-ai-settings" className="mt-2">
               <LocalAiSettingsPanel settings={localSettings} onChange={saveLocalSettings} />
@@ -400,10 +389,10 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
         <label htmlFor="chat-input" className="sr-only">
           Question
         </label>
-        <div className="flex items-end gap-2 rounded-xl border border-line bg-ink-850 p-2 focus-within:border-accent/50 focus-within:ring-2 focus-within:ring-accent/15">
+        <div className="flex items-end gap-2 rounded-md border border-line-strong bg-surface p-1.5 focus-within:border-accent">
           <textarea
             id="chat-input"
-            rows={1}
+            rows={2}
             value={question}
             maxLength={2000}
             onChange={(e) => {
@@ -415,43 +404,42 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
                 void submit();
               }
             }}
-            placeholder="Ask a question…"
-            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            placeholder="Type a question"
+            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-1.5 py-1 text-sm text-fg placeholder:text-fg-faint focus:outline-none"
           />
           <button
             type="submit"
-            aria-label="Send"
             disabled={loading || !question.trim()}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 text-white transition hover:from-cyan-300 hover:to-blue-500 disabled:opacity-30"
+            className="focus-ring h-8 shrink-0 rounded-md bg-accent px-3 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40"
           >
-            <SendHorizontal className="h-4 w-4" />
+            Ask
           </button>
         </div>
+        <p className="mt-1.5 text-[11px] text-fg-faint">
+          Enter to send, Shift+Enter for a new line
+        </p>
       </form>
     </div>
   );
 }
 
-function ModelChoice({
-  icon: Icon,
+function TierOption({
   label,
-  name,
-  note,
+  title,
   selected,
   disabled,
   onSelect,
 }: {
-  icon: typeof Cpu;
   label: string;
-  name: string;
-  note: string;
+  title?: string;
   selected: boolean;
   disabled: boolean;
   onSelect: () => void;
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/60 ${selected ? 'border-accent/60 bg-cyan-400/10' : 'border-line bg-ink-850 hover:border-line-strong'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+      title={title}
+      className={`cursor-pointer rounded-[3px] px-2 py-0.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${selected ? 'bg-subtle font-medium text-fg' : 'text-fg-subtle hover:text-fg'} ${disabled ? 'cursor-not-allowed opacity-45 hover:text-fg-subtle' : ''}`}
     >
       <input
         type="radio"
@@ -461,24 +449,8 @@ function ModelChoice({
         disabled={disabled}
         onChange={onSelect}
       />
-      <Icon
-        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${selected ? 'text-accent' : 'text-slate-500'}`}
-      />
-      <span className="min-w-0">
-        <span className="block text-xs font-medium text-slate-200">
-          {label} <span className="font-normal text-slate-500">· {name}</span>
-        </span>
-        <span className="block truncate text-[11px] text-slate-500">{note}</span>
-      </span>
+      {label}
     </label>
-  );
-}
-
-function AssistantAvatar() {
-  return (
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white">
-      <FileSearch className="h-3.5 w-3.5" />
-    </span>
   );
 }
 
@@ -496,78 +468,63 @@ function AssistantTurn({
   const byAlias = new Map(result.citations.map((c) => [c.alias, c]));
   return (
     <div>
-      <div className="mb-2 flex items-center gap-2">
-        <AssistantAvatar />
-        <span className="text-sm font-medium text-slate-200">FinSmartDoc Assistant</span>
-        <span className="text-[11px] text-slate-500">{timeOf(at)}</span>
-      </div>
-      <div
-        className={`rounded-xl border px-4 py-3 ${result.found ? 'glow-accent border-transparent bg-ink-850' : 'border-amber-400/30 bg-amber-500/5'}`}
-      >
-        {!result.found && (
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-            Not found in your documents
-          </p>
-        )}
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
-          {parseAnswer(result.answer).map((part, i) => {
-            if (part.type === 'text') return <span key={i}>{part.text}</span>;
-            const c = byAlias.get(part.alias);
-            if (!c) return null;
-            const n = result.citations.indexOf(c) + 1;
+      <p className="mb-1 text-xs text-fg-subtle">
+        Answer <span className="text-fg-faint">{timeOf(at)}</span>
+      </p>
+      {!result.found && (
+        <p className="mb-1.5 text-xs font-medium text-warn">Not found in your documents</p>
+      )}
+      <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">
+        {parseAnswer(result.answer).map((part, i) => {
+          if (part.type === 'text') return <span key={i}>{part.text}</span>;
+          const c = byAlias.get(part.alias);
+          if (!c) return null;
+          const n = result.citations.indexOf(c) + 1;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => {
+                onCite(c);
+              }}
+              aria-label={`Show source ${String(n)}: ${c.documentTitle}, ${c.location}`}
+              className="focus-ring mx-px rounded-sm align-super text-[10px] font-semibold text-accent hover:underline"
+            >
+              {n}
+            </button>
+          );
+        })}
+      </p>
+
+      {result.citations.length > 0 && (
+        <ol className="mt-3 space-y-0.5 border-l-2 border-line pl-3">
+          {result.citations.map((c, i) => {
+            const active = activeCitation?.chunkId === c.chunkId;
             return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  onCite(c);
-                }}
-                aria-label={`Show source ${n}: ${c.documentTitle}, ${c.location}`}
-                className="mx-0.5 align-baseline text-[13px] font-medium text-accent hover:underline"
-              >
-                [{n}]
-              </button>
+              <li key={c.alias}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCite(c);
+                  }}
+                  title={c.snippet}
+                  className={`focus-ring w-full rounded-sm py-0.5 text-left text-xs hover:text-fg ${active ? 'text-fg' : 'text-fg-muted'}`}
+                >
+                  <span className="tabular-nums text-fg-subtle">{i + 1}.</span>{' '}
+                  <span className={active ? 'font-medium' : ''}>{c.documentTitle}</span>,{' '}
+                  <span className="text-accent">{c.location}</span>
+                  {!c.quoteVerified && <span className="text-warn"> (quote not verified)</span>}
+                </button>
+              </li>
             );
           })}
-        </p>
-
-        {result.citations.length > 0 && (
-          <div className="mt-3 border-t border-line pt-3">
-            <p className="mb-2 text-xs font-medium text-slate-400">Citations</p>
-            <ul className="flex flex-col gap-1.5">
-              {result.citations.map((c, i) => {
-                const active = activeCitation?.chunkId === c.chunkId;
-                return (
-                  <li key={c.alias}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onCite(c);
-                      }}
-                      title={c.snippet}
-                      className={`w-full rounded-md border px-2.5 py-1.5 text-left text-xs transition ${active ? 'border-accent/60 bg-cyan-400/10' : 'border-line bg-ink-900 hover:border-accent/40'}`}
-                    >
-                      <span className="text-slate-400">
-                        [{i + 1}] {c.documentTitle} ·{' '}
-                      </span>
-                      <span className="text-accent">{c.location}</span>
-                      {!c.quoteVerified && (
-                        <span className="ml-1.5 text-amber-300">· unverified quote</span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-      </div>
-      <p className="mt-1.5 text-[11px] tabular-nums text-slate-500">
+        </ol>
+      )}
+      <p className="mt-2 text-[11px] tabular-nums text-fg-faint">
         {result.model.tier === 'cloud'
           ? 'Cloud'
-          : `Local${result.model.provider ? ` (${getLocalProvider(result.model.provider).label})` : ''}`}{' '}
-        · {result.model.name} · {(result.timings.totalMs / 1000).toFixed(1)} s · retrieval{' '}
-        {result.timings.retrieveMs} ms
+          : `Local${result.model.provider ? `, ${getLocalProvider(result.model.provider).label}` : ''}`}
+        , {result.model.name}, {(result.timings.totalMs / 1000).toFixed(1)} s
       </p>
     </div>
   );

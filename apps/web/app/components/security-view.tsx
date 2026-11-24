@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Copy, Download, KeyRound, MonitorX, ShieldCheck, ShieldOff } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 import {
   disableMfa,
@@ -105,12 +105,11 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-medium text-white">Security</h2>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="text-sm text-fg-muted">
           {isGuest
-            ? 'You are using a temporary guest session.'
+            ? 'You are using a temporary guest account.'
             : `Signed in as ${user?.email ?? '…'}.`}
         </p>
       </div>
@@ -121,25 +120,22 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
           subtitle="A code from an authenticator app, in addition to your password."
           actions={
             status?.enabled ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5" /> On
-              </span>
+              <span className="text-xs font-medium text-ok">On</span>
             ) : status ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-500/15 px-2.5 py-1 text-xs font-medium text-slate-300">
-                <ShieldOff className="h-3.5 w-3.5" /> Off
-              </span>
+              <span className="text-xs font-medium text-fg-subtle">Off</span>
             ) : null
           }
         />
-        <div className="space-y-4 border-t border-line px-5 py-5">
+        <div className="space-y-4 border-t border-line px-4 py-4">
           <FormError message={error} />
 
           {isGuest ? (
-            <p className="text-sm text-slate-400">
-              Create an account to turn on two-factor sign-in. Guest sessions end after 24 hours.
+            <p className="text-sm text-fg-subtle">
+              Create an account to turn on two-factor sign-in. Guest accounts are deleted after 24
+              hours.
             </p>
           ) : status && !status.available ? (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-fg-subtle">
               2FA is not configured on this server. An administrator needs to set
               AUTH_ENCRYPTION_KEY.
             </p>
@@ -165,16 +161,16 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
               <img
                 src={mode.qrDataUrl}
                 alt="QR code for your authenticator app"
-                className="h-44 w-44 rounded-lg bg-white p-2"
+                className="h-44 w-44 rounded-md border border-line bg-white p-2"
               />
               <form onSubmit={onEnable} className="max-w-sm space-y-3">
-                <ol className="list-decimal space-y-1 pl-4 text-sm text-slate-300">
+                <ol className="list-decimal space-y-1 pl-4 text-sm text-fg-muted">
                   <li>Scan the QR code with an authenticator app.</li>
                   <li>Enter the 6-digit code it shows.</li>
                 </ol>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   Can&apos;t scan? Enter this key manually:
-                  <code className="mt-1 block break-all rounded bg-ink-950 px-2 py-1 font-mono text-[11px] text-slate-300">
+                  <code className="mt-1 block break-all rounded border border-line bg-subtle px-2 py-1 font-mono text-xs text-fg">
                     {mode.secret.replace(/(.{4})/g, '$1 ').trim()}
                   </code>
                 </p>
@@ -202,7 +198,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
             <RecoveryCodes codes={mode.codes} email={user?.email ?? ''} onDone={cancel} />
           ) : mode.kind === 'disable' || mode.kind === 'regenerate' ? (
             <form onSubmit={onDisableOrRegenerate} className="max-w-sm space-y-3">
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-fg-muted">
                 {mode.kind === 'disable'
                   ? 'Turning 2FA off makes your account protected by the password alone.'
                   : 'New codes replace all existing ones.'}
@@ -236,8 +232,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
             </form>
           ) : status?.enabled ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-300">
-                <KeyRound className="mr-1.5 inline h-4 w-4 text-slate-500" />
+              <p className="text-sm text-fg-muted">
                 {status.recoveryCodesRemaining} of 10 recovery codes left.
               </p>
               <div className="flex gap-2">
@@ -250,7 +245,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                 </Button>
                 <Button
                   variant="ghost"
-                  className="hover:bg-red-500/10 hover:text-red-300"
+                  className="hover:text-danger"
                   onClick={() => {
                     setMode({ kind: 'disable' });
                   }}
@@ -261,7 +256,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
             </div>
           ) : status ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-fg-muted">
                 Protect your account even if your password leaks.
               </p>
               <Button
@@ -270,7 +265,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                   setMode({ kind: 'confirm-password' });
                 }}
               >
-                <ShieldCheck className="h-4 w-4" /> Turn on 2FA
+                Turn on 2FA
               </Button>
             </div>
           ) : null}
@@ -281,11 +276,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
         <PanelHeader
           title="Sessions"
           subtitle="Sessions end after 12 idle hours, and always 7 days after sign-in."
-          actions={
-            <Button onClick={onLogoutEverywhere}>
-              <MonitorX className="h-4 w-4" /> Sign out of all devices
-            </Button>
-          }
+          actions={<Button onClick={onLogoutEverywhere}>Sign out everywhere</Button>}
         />
       </Panel>
     </div>
@@ -315,11 +306,11 @@ function RecoveryCodes({
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-amber-200">
+      <p className="rounded-md border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
         Save these recovery codes somewhere safe. They are shown only once, and each one lets you
         sign in if you lose your phone.
       </p>
-      <ul className="grid max-w-md grid-cols-2 gap-2 rounded-lg border border-line bg-ink-950/70 p-4 font-mono text-sm text-slate-100">
+      <ul className="grid max-w-md grid-cols-2 gap-2 rounded-md border border-line bg-subtle p-4 font-mono text-sm text-fg">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}

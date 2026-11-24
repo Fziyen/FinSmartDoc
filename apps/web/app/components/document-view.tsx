@@ -1,12 +1,12 @@
 'use client';
 
-import { ChevronDown, Download, ExternalLink, EyeOff, FileText, Trash2 } from 'lucide-react';
+import { ChevronDown, Download, ExternalLink, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { documentFileUrl, getChunk, getDocument, listUnits } from '../../lib/api';
 import { fileKind, formatBytes } from '../../lib/format';
 import { segmentSource } from '../../lib/highlight';
 import type { Citation, DocumentDetail, DocumentSummary, DocumentUnit } from '../../lib/types';
-import { Button, IconButton, Panel, StatusBadge } from './ui';
+import { Button, IconButton, Panel, Segmented, StatusBadge } from './ui';
 
 type Mode = 'original' | 'text';
 
@@ -115,63 +115,48 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="truncate text-xl font-medium text-white" title={doc.filename}>
+        <h2 className="truncate text-lg font-semibold text-fg" title={doc.filename}>
           {doc.title}
         </h2>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
-          {citation?.pageNumber && pages ? (
-            <span>
-              Page {citation.pageNumber} of {pages}
-            </span>
-          ) : (
-            location && <span>{location}</span>
-          )}
-          <span className="text-slate-600">|</span>
-          <span>Doc ID: {doc.id.slice(0, 8).toUpperCase()}</span>
-          <span className="text-slate-600">|</span>
-          <span>Uploaded: {doc.createdAt.slice(0, 10)}</span>
+        <p className="mt-1 text-sm text-fg-subtle">
+          {[
+            citation?.pageNumber && pages
+              ? `Page ${String(citation.pageNumber)} of ${String(pages)}`
+              : location,
+            kind === 'PDF' ? 'PDF' : 'Word document',
+            `uploaded ${doc.createdAt.slice(0, 10)}`,
+          ]
+            .filter(Boolean)
+            .join(', ')}
         </p>
       </div>
 
       <Panel className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-ink-850/80 px-4 py-2.5">
-          <div className="flex items-center gap-3 text-sm text-slate-300">
-            {citation ? (
-              <span className="truncate">
-                Citation · <span className="text-accent">{citation.location}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <Segmented
+              label="Viewer mode"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { id: 'original', label: 'Original' },
+                { id: 'text', label: 'Extracted text' },
+              ]}
+            />
+            {citation && (
+              <span className="truncate text-xs text-fg-subtle">
+                Showing source: <span className="text-fg">{citation.location}</span>
               </span>
-            ) : (
-              <span>{kind === 'PDF' ? 'PDF document' : 'Word document'}</span>
             )}
           </div>
-          <div className="flex items-center gap-1">
-            <div
-              role="tablist"
-              aria-label="Viewer mode"
-              className="mr-1 inline-flex rounded-lg border border-line bg-ink-950/60 p-0.5"
-            >
-              {(['original', 'text'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => {
-                    setMode(m);
-                  }}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${mode === m ? 'bg-ink-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}
-                >
-                  {m === 'original' ? 'Original' : 'Extracted text'}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center">
             <a
               href={documentFileUrl(doc.id)}
               target="_blank"
               rel="noreferrer"
               aria-label="Open in a new tab"
               title="Open in a new tab"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-ink-700 hover:text-slate-100"
+              className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg"
             >
               <ExternalLink className="h-4 w-4" />
             </a>
@@ -180,13 +165,13 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
               download={doc.filename}
               aria-label="Download"
               title="Download"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-ink-700 hover:text-slate-100"
+              className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg"
             >
               <Download className="h-4 w-4" />
             </a>
             <IconButton
               aria-label={doc.isOwner ? 'Delete document' : 'Only the owner can delete'}
-              className="hover:bg-red-500/10 hover:text-red-300"
+              className="hover:text-danger"
               disabled={!doc.isOwner}
               onClick={() => {
                 onDelete(doc);
@@ -198,7 +183,7 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
         </div>
 
         {previewOn ? (
-          <div className="h-[58vh] min-h-[360px] overflow-y-auto bg-ink-950/50">
+          <div className="h-[58vh] min-h-[360px] overflow-y-auto bg-surface">
             {mode === 'original' ? (
               kind === 'PDF' ? (
                 <iframe
@@ -208,8 +193,7 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
                   className="h-full w-full"
                 />
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-sm text-slate-400">
-                  <FileText className="h-6 w-6 text-slate-600" />
+                <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-sm text-fg-subtle">
                   <p>Browsers cannot display Word documents directly.</p>
                   <Button
                     onClick={() => {
@@ -225,10 +209,8 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3 px-5 py-4 text-sm text-slate-400">
-            <span className="flex items-center gap-2">
-              <EyeOff className="h-4 w-4" /> Preview is off.
-            </span>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm text-fg-subtle">
+            <span>Preview is off.</span>
             <Button
               onClick={() => {
                 onPreview(true);
@@ -240,49 +222,64 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
         )}
       </Panel>
 
-      <Collapsible title="Document metadata">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-6">
-          <Meta label="Size" value={formatBytes(doc.sizeBytes)} />
-          <Meta label="Type" value={kind} />
-          <Meta label={kind === 'PDF' ? 'Pages' : 'Sections'} value={pages ?? '—'} />
-          <Meta label="Language" value={doc.language?.toUpperCase() ?? '—'} />
-          <Meta label="Chunks" value={doc.status === 'ready' ? doc.chunkCount : '—'} />
-          <div>
-            <dt className="text-xs text-slate-500">Status</dt>
-            <dd className="mt-1">
-              <StatusBadge status={doc.status} />
-            </dd>
-          </div>
-        </dl>
-        {doc.error && (
-          <p className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">
-            {doc.error}
-          </p>
-        )}
-      </Collapsible>
+      {doc.error && (
+        <p className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+          Processing failed: {doc.error}
+        </p>
+      )}
 
-      <Collapsible title="Document processing stats">
-        <ProcessingStats
-          doc={doc}
-          detail={detail}
-          unitLengths={units.status === 'ready' ? units.units.map((u) => u.text.length) : []}
-        />
-      </Collapsible>
+      <Details doc={doc} detail={detail} pages={pages} />
     </div>
   );
 }
 
-function Meta({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="mt-1 text-sm font-medium text-slate-100">{value}</dd>
-    </div>
-  );
-}
+/**
+ * File facts and the real pipeline numbers from the latest ingestion run
+ * (ingestion_runs, design rule 6), as a plain two-column list.
+ */
+function Details({
+  doc,
+  detail,
+  pages,
+}: {
+  doc: DocumentSummary;
+  detail: DocumentDetail | null;
+  pages: number | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const kind = fileKind(doc.mimeType);
+  const run = detail?.latestRun ?? null;
+  const ms = (v: number | null | undefined) =>
+    v === null || v === undefined ? '–' : `${v.toLocaleString('en-US')} ms`;
 
-function Collapsible({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(true);
+  const rows: [string, ReactNode][] = [
+    ['File name', doc.filename],
+    ['Size', formatBytes(doc.sizeBytes)],
+    [kind === 'PDF' ? 'Pages' : 'Sections', pages ?? '–'],
+    ['Language', doc.language?.toUpperCase() ?? '–'],
+    ['Status', <StatusBadge key="s" status={doc.status} />],
+    ['Indexed passages', doc.status === 'ready' ? doc.chunkCount : '–'],
+    ['Embedding model', run?.embeddingModel ?? '–'],
+    [
+      'Embedding tokens',
+      run?.embeddingTokens !== null && run?.embeddingTokens !== undefined
+        ? run.embeddingTokens.toLocaleString('en-US')
+        : '–',
+    ],
+    [
+      'Processing time',
+      run
+        ? `${ms(run.totalMs)} (parse ${ms(run.parseMs)}, chunk ${ms(run.chunkMs)}, embed ${ms(run.embedMs)})`
+        : '–',
+    ],
+    [
+      'Document ID',
+      <span key="id" className="font-mono text-xs">
+        {doc.id}
+      </span>,
+    ],
+  ];
+
   return (
     <Panel>
       <button
@@ -291,113 +288,22 @@ function Collapsible({ title, children }: { title: string; children: ReactNode }
         onClick={() => {
           setOpen(!open);
         }}
-        className="flex w-full items-center justify-between px-5 py-4 text-left"
+        className="focus-ring flex w-full items-center justify-between rounded-lg px-4 py-3 text-left"
       >
-        <span className="text-[15px] font-semibold text-slate-100">{title}</span>
-        <ChevronDown className={`h-4 w-4 text-slate-400 transition ${open ? 'rotate-180' : ''}`} />
+        <span className="text-sm font-semibold text-fg">Details</span>
+        <ChevronDown className={`h-4 w-4 text-fg-subtle transition ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div className="px-5 pb-5">{children}</div>}
-    </Panel>
-  );
-}
-
-/** Real pipeline numbers from the latest ingestion run (ingestion_runs, design rule 6). */
-function ProcessingStats({
-  doc,
-  detail,
-  unitLengths,
-}: {
-  doc: DocumentSummary;
-  detail: DocumentDetail | null;
-  /** Characters of extracted text per page/section, drawn as bars. */
-  unitLengths: number[];
-}) {
-  const run = detail?.latestRun ?? null;
-  const stages = [
-    { label: 'Parse', ms: run?.parseMs ?? null, color: 'from-blue-500 to-blue-400' },
-    { label: 'Chunk', ms: run?.chunkMs ?? null, color: 'from-cyan-500 to-cyan-400' },
-    { label: 'Embed', ms: run?.embedMs ?? null, color: 'from-teal-500 to-emerald-400' },
-  ];
-  const max = Math.max(1, ...stages.map((s) => s.ms ?? 0));
-  const units = detail?.unitCount ?? null;
-  const covered = units && doc.chunkCount ? Math.min(1, doc.chunkCount / Math.max(units, 1)) : 0;
-
-  return (
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      <div>
-        <p className="text-xs text-slate-500">
-          {fileKind(doc.mimeType) === 'PDF' ? 'Pages extracted' : 'Sections extracted'}
-        </p>
-        <p className="mt-1 text-sm font-medium text-cyan-300">
-          {units ?? '—'}
-          {doc.pageCount ? ` / ${doc.pageCount}` : ''}
-        </p>
-        {unitLengths.length > 0 && (
-          <div
-            className="mt-3 flex h-10 items-end gap-1"
-            role="img"
-            aria-label="Characters of extracted text per page or section"
-          >
-            {unitLengths.slice(0, 24).map((len, i) => (
-              <span
-                key={i}
-                title={`${len.toLocaleString('en-US')} characters`}
-                className="flex-1 rounded-sm bg-gradient-to-t from-blue-600 to-cyan-400 opacity-80"
-                style={{ height: `${Math.max(6, (len / Math.max(...unitLengths)) * 100)}%` }}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-      <div>
-        <p className="text-xs text-slate-500">Vector status</p>
-        <p
-          className={`mt-1 text-sm font-medium ${doc.status === 'ready' ? 'text-emerald-300' : 'text-amber-300'}`}
-        >
-          {doc.status === 'ready' ? 'Complete' : doc.status === 'failed' ? 'Failed' : 'In progress'}
-        </p>
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-ink-700">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400"
-            style={{ width: `${doc.status === 'ready' ? 100 : Math.round(covered * 100)}%` }}
-          />
-        </div>
-        <p className="mt-2 text-sm text-slate-300">{doc.chunkCount} chunks</p>
-      </div>
-      <div>
-        <p className="text-xs text-slate-500">Embedding</p>
-        <p className="mt-1 truncate text-sm font-medium text-slate-100">
-          {run?.embeddingModel ?? '—'}
-        </p>
-        <p className="mt-2 text-sm text-slate-300">
-          {run?.embeddingTokens !== null && run?.embeddingTokens !== undefined
-            ? `${run.embeddingTokens.toLocaleString('en-US')} tokens`
-            : '—'}
-        </p>
-      </div>
-      <div>
-        <p className="text-xs text-slate-500">
-          Pipeline timing
-          {run?.totalMs !== null && run?.totalMs !== undefined ? ` · ${run.totalMs} ms total` : ''}
-        </p>
-        <div className="mt-2 space-y-1.5">
-          {stages.map((s) => (
-            <div key={s.label} className="flex items-center gap-2 text-xs">
-              <span className="w-11 text-slate-400">{s.label}</span>
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-700">
-                <div
-                  className={`h-full rounded-full bg-gradient-to-r ${s.color}`}
-                  style={{ width: `${s.ms === null ? 0 : Math.max(4, (s.ms / max) * 100)}%` }}
-                />
-              </div>
-              <span className="w-14 text-right tabular-nums text-slate-300">
-                {s.ms === null ? '—' : `${s.ms} ms`}
-              </span>
+      {open && (
+        <dl className="divide-y divide-line border-t border-line text-sm">
+          {rows.map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[10rem,1fr] gap-4 px-4 py-2">
+              <dt className="text-fg-subtle">{label}</dt>
+              <dd className="min-w-0 break-words text-fg">{value}</dd>
             </div>
           ))}
-        </div>
-      </div>
-    </div>
+        </dl>
+      )}
+    </Panel>
   );
 }
 
@@ -414,51 +320,42 @@ function TextView({
 }) {
   if (units.status === 'idle') {
     return (
-      <p className="p-6 text-sm text-slate-500">
+      <p className="p-6 text-sm text-fg-subtle">
         Text is available once the document has been processed.
       </p>
     );
   }
   if (units.status === 'loading')
-    return <p className="p-6 text-sm text-slate-500">Loading text…</p>;
+    return <p className="p-6 text-sm text-fg-subtle">Loading text…</p>;
   if (units.status === 'error') {
     return (
-      <p role="alert" className="p-6 text-sm text-red-300">
+      <p role="alert" className="p-6 text-sm text-danger">
         {units.message}
       </p>
     );
   }
   return (
-    <div className="mx-auto max-w-3xl divide-y divide-line/60 px-2">
+    <div className="mx-auto max-w-[68ch] px-6 py-2">
       {units.units.map((u) => {
         const cited = citation && range?.unitId === u.id ? { citation, range } : null;
         const label =
           u.kind === 'page'
-            ? `Page ${u.pageNumber ?? ''}`
+            ? `Page ${String(u.pageNumber ?? '')}`
             : u.headingPath && u.headingPath.length > 0
               ? u.headingPath.join(' › ')
               : 'Introduction';
         return (
-          <section
-            key={u.id}
-            className={`px-4 py-5 ${cited ? 'rounded-lg bg-cyan-400/[0.04]' : ''}`}
-          >
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {label}
-            </h3>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-400">
+          <section key={u.id} className="border-b border-line py-5 last:border-b-0">
+            <h3 className="mb-2 text-xs font-medium text-fg-subtle">{label}</h3>
+            <p className="whitespace-pre-wrap text-sm leading-[1.7] text-fg-muted">
               {cited
                 ? segmentSource(u.text, cited.range, cited.citation.highlight).map((seg, i) =>
                     seg.kind === 'quote' ? (
-                      <mark
-                        key={i}
-                        ref={markRef}
-                        className="rounded bg-cyan-300/90 px-0.5 text-ink-950"
-                      >
+                      <mark key={i} ref={markRef} className="bg-mark px-0.5 text-on-mark">
                         {seg.text}
                       </mark>
                     ) : (
-                      <span key={i} className={seg.kind === 'chunk' ? 'text-slate-100' : undefined}>
+                      <span key={i} className={seg.kind === 'chunk' ? 'text-fg' : undefined}>
                         {seg.text}
                       </span>
                     ),

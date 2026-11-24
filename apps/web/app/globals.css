@@ -1,40 +1,100 @@
 @import 'tailwindcss';
 
 /*
- * Dark "control room" palette. Ink colours are layered surfaces from the page
- * background up; the accent is a cyan-to-blue gradient used sparingly for focus,
- * the active nav item and the assistant.
+ * Semantic colour tokens. Components use these names (bg-surface, text-fg-muted,
+ * border-line …) and never raw palette colours, so light and dark stay in step.
+ *
+ * Light is a warm off-white with one ink-blue accent; dark mirrors it with the same
+ * roles. No gradients, glows or translucent glass: surfaces are flat and separated by
+ * hairlines, like a paper document.
  */
 @theme {
-  --color-ink-950: #060b16;
-  --color-ink-900: #0a1222;
-  --color-ink-850: #0d172b;
-  --color-ink-800: #111d35;
-  --color-ink-700: #1a2844;
-  --color-line: #1c2a47;
-  --color-line-strong: #2a3b5f;
-  --color-accent: #22d3ee;
-  --color-accent-2: #3b82f6;
+  --color-canvas: #f6f5f2;
+  --color-surface: #ffffff;
+  --color-subtle: #efeeea;
+  --color-line: #e2e0db;
+  --color-line-strong: #cbc8c1;
+
+  --color-fg: #1c1b19;
+  --color-fg-muted: #4b4945;
+  --color-fg-subtle: #74716b;
+  --color-fg-faint: #a29f98;
+
+  --color-accent: #1f4f8a;
+  --color-accent-hover: #173e6e;
+  --color-accent-soft: #e7edf6;
+  --color-on-accent: #ffffff;
+
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbeceb;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fbf1df;
+  --color-ok: #1d6b3a;
+  --color-ok-soft: #e6f2ea;
+
+  /* Citation highlight: a highlighter yellow, not the accent. */
+  --color-mark: #fbe38e;
+  --color-on-mark: #1c1b19;
+
+  --radius-md: 0.3125rem;
+  --radius-lg: 0.4375rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #141413;
+    --color-surface: #1b1b1a;
+    --color-subtle: #242422;
+    --color-line: #2e2d2b;
+    --color-line-strong: #43413d;
+
+    --color-fg: #ecebe7;
+    --color-fg-muted: #c3c1bb;
+    --color-fg-subtle: #918e87;
+    --color-fg-faint: #67645f;
+
+    --color-accent: #8fb3e3;
+    --color-accent-hover: #adc8ec;
+    --color-accent-soft: #1e2836;
+    --color-on-accent: #10161f;
+
+    --color-danger: #ef8a80;
+    --color-danger-soft: #36201e;
+    --color-warn: #e3b562;
+    --color-warn-soft: #342a19;
+    --color-ok: #82c69a;
+    --color-ok-soft: #1a2e21;
+
+    --color-mark: #6a5717;
+    --color-on-mark: #fdf6dc;
+  }
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
 }
 
 html,
 body {
-  background: var(--color-ink-950);
+  background: var(--color-canvas);
 }
 
-/* Thin, unobtrusive scrollbars on the dark surfaces. */
+::selection {
+  background: var(--color-accent-soft);
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
 }
 
-/* Soft glow used on the active nav item and the assistant's answers. */
-.glow-accent {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent),
-    0 0 24px -6px color-mix(in srgb, var(--color-accent) 45%, transparent);
+/* Shared focus ring: a solid accent outline, offset from the element. */
+.focus-ring:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

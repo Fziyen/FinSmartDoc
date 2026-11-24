@@ -1,10 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type { DocumentStatus } from '../../lib/types';
 
-/** A dark surface with a hairline border, the basic building block of the dashboard. */
+/** A flat white surface with a hairline border, the basic building block of each page. */
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-line bg-ink-900/80 ${className}`}>
+    <section className={`rounded-lg border border-line bg-surface ${className}`}>
       {children}
     </section>
   );
@@ -22,12 +22,12 @@ export function PanelHeader({
   id?: string;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
+    <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
-        <h2 id={id} className="truncate text-[15px] font-semibold text-slate-100">
+        <h2 id={id} className="truncate text-sm font-semibold text-fg">
           {title}
         </h2>
-        {subtitle && <p className="mt-1 truncate text-xs text-slate-400">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 truncate text-xs text-fg-subtle">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-1.5">{actions}</div>}
     </header>
@@ -37,12 +37,11 @@ export function PanelHeader({
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_20px_-6px_rgba(34,211,238,0.6)] hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40',
+  primary: 'bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-50',
   secondary:
-    'border border-line-strong bg-ink-800 text-slate-200 hover:border-slate-500 hover:bg-ink-700 disabled:opacity-40',
-  ghost: 'text-slate-400 hover:bg-ink-700 hover:text-slate-100 disabled:opacity-30',
-  danger: 'bg-red-600 text-white hover:bg-red-500 disabled:opacity-40',
+    'border border-line-strong bg-surface text-fg hover:bg-subtle disabled:text-fg-faint disabled:hover:bg-surface',
+  ghost: 'text-fg-muted hover:bg-subtle hover:text-fg disabled:opacity-40',
+  danger: 'bg-danger text-white hover:opacity-90 disabled:opacity-50 dark:text-canvas',
 };
 
 export function Button({
@@ -54,7 +53,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
+      className={`focus-ring inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium disabled:cursor-not-allowed ${VARIANTS[variant]} ${className}`}
     />
   );
 }
@@ -69,33 +68,24 @@ export function IconButton({
       type="button"
       title={props['aria-label']}
       {...props}
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-ink-700 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-30 ${className}`}
+      className={`focus-ring inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${className}`}
     />
   );
 }
 
-const STATUS: Record<DocumentStatus, { label: string; className: string; dot: string }> = {
-  queued: { label: 'Queued', className: 'text-slate-300 bg-slate-500/15', dot: 'bg-slate-400' },
-  processing: {
-    label: 'Processing',
-    className: 'text-amber-300 bg-amber-400/10',
-    dot: 'bg-amber-400 animate-pulse',
-  },
-  ready: {
-    label: 'Indexed',
-    className: 'text-emerald-300 bg-emerald-400/10',
-    dot: 'bg-emerald-400',
-  },
-  failed: { label: 'Failed', className: 'text-red-300 bg-red-400/10', dot: 'bg-red-400' },
+const STATUS: Record<DocumentStatus, { label: string; className: string }> = {
+  queued: { label: 'Queued', className: 'text-fg-subtle' },
+  processing: { label: 'Processing', className: 'text-warn' },
+  ready: { label: 'Indexed', className: 'text-ok' },
+  failed: { label: 'Failed', className: 'text-danger' },
 };
 
+/** Plain coloured text with a small square marker; no pill. */
 export function StatusBadge({ status }: { status: DocumentStatus }) {
   const s = STATUS[status];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${s.className}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${s.className}`}>
+      <span className="h-1.5 w-1.5 rounded-[1px] bg-current" aria-hidden="true" />
       {s.label}
     </span>
   );
@@ -118,14 +108,14 @@ export function Switch({
       onClick={() => {
         onChange(!checked);
       }}
-      className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-300 hover:bg-ink-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+      className="focus-ring inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-fg-muted hover:text-fg"
     >
       <span
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${checked ? 'bg-gradient-to-r from-cyan-500 to-blue-600' : 'bg-ink-700'}`}
+        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${checked ? 'border-accent bg-accent' : 'border-line-strong bg-subtle'}`}
         aria-hidden="true"
       >
         <span
-          className={`inline-block h-4 w-4 rounded-full bg-white shadow transition ${checked ? 'translate-x-4' : 'translate-x-0.5'}`}
+          className={`inline-block h-3 w-3 rounded-full bg-surface shadow-sm transition-transform ${checked ? 'translate-x-3' : 'translate-x-px'}`}
         />
       </span>
       {label}
@@ -133,13 +123,50 @@ export function Switch({
   );
 }
 
-/** PDF / DOCX tile used in tables and headers. */
+/** Small file-type label used in tables. */
 export function FileTile({ kind }: { kind: 'PDF' | 'DOCX' }) {
   return (
-    <span
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ring-1 ${kind === 'PDF' ? 'bg-red-500/10 text-red-300 ring-red-400/20' : 'bg-blue-500/10 text-blue-300 ring-blue-400/20'}`}
-    >
+    <span className="inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-[3px] border border-line-strong font-mono text-[10px] font-medium text-fg-subtle">
       {kind}
     </span>
   );
 }
+
+/** Two- or more-option segmented control, used for filters and viewer modes. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { id: T; label: ReactNode }[];
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className="inline-flex rounded-md border border-line-strong bg-surface p-0.5"
+    >
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="tab"
+          aria-selected={value === o.id}
+          onClick={() => {
+            onChange(o.id);
+          }}
+          className={`focus-ring rounded-[3px] px-2.5 py-1 text-xs font-medium ${value === o.id ? 'bg-subtle text-fg' : 'text-fg-subtle hover:text-fg'}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const inputClass =
+  'focus-ring w-full rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none';
