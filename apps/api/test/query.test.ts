@@ -39,9 +39,8 @@ async function appWith(llm: LlmProvider): Promise<FastifyInstance> {
     storage,
     queue: new MemoryQueue(),
     embedder,
-    llm,
+    cloudLlm: llm,
     now: () => new Date(),
-    cloudLlm: null,
     config: {
       maxUploadBytes: 10 * 1024 * 1024,
       auth: testAuthConfig,

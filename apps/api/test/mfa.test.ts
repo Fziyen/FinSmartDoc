@@ -1,4 +1,4 @@
-import { FakeEmbeddingProvider, FakeLlmProvider } from '@finsmartdoc/core';
+import { FakeEmbeddingProvider } from '@finsmartdoc/core';
 import { EMBEDDING_DIMENSIONS, authEvents, recoveryCodes, users } from '@finsmartdoc/db';
 import { startTestDatabase, type TestDatabase } from '@finsmartdoc/db/testing';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
@@ -37,7 +37,6 @@ async function makeApp(auth: Partial<AuthConfig> = {}) {
     storage: new MemoryStorage(),
     queue: new MemoryQueue(),
     embedder: new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS }),
-    llm: new FakeLlmProvider(),
     now: () => clock,
     cloudLlm: null,
     config: {

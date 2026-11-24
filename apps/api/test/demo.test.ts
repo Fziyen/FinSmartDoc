@@ -54,7 +54,6 @@ async function makeApp(o: Overrides = {}) {
     storage,
     queue: new MemoryQueue(),
     embedder,
-    llm: new FakeLlmProvider(),
     cloudLlm: o.cloudLlm === undefined ? new FakeLlmProvider() : o.cloudLlm,
     now: () => clock,
     config: {
@@ -114,10 +113,33 @@ async function guest(): Promise<{ headers: Record<string, string>; res: LightMyR
 
 function ask(
   headers: Record<string, string>,
-  model: 'local' | 'cloud',
+  model: 'cloud',
   question = 'Mikä on laskun eräpäivä?',
 ) {
   return app.inject({ method: 'POST', url: '/query', headers, payload: { question, model } });
+}
+
+/** The local tier: prepare on the server, "generate" here, complete on the server. */
+async function askLocal(headers: Record<string, string>, question = 'Mikä on laskun eräpäivä?') {
+  const prep = await app.inject({
+    method: 'POST',
+    url: '/query/local/prepare',
+    headers,
+    payload: { question, provider: 'lmstudio', model: 'qwen3-4b' },
+  });
+  expect(prep.statusCode).toBe(200);
+  const { queryId } = prep.json<{ queryId: string }>();
+  const output = JSON.stringify({
+    found: true,
+    answer: 'Eräpäivä [C1].',
+    citations: [{ chunk: 'C1', quote: 'Eräpäivä' }],
+  });
+  return app.inject({
+    method: 'POST',
+    url: `/query/local/${queryId}/complete`,
+    headers,
+    payload: { output, model: 'qwen3-4b', generateMs: 1200 },
+  });
 }
 
 describe('guest sessions', () => {
@@ -189,11 +211,15 @@ describe('sample library', () => {
     }
   });
 
-  it('answers questions about the samples with the local model', async () => {
+  it('answers questions about the samples with a local model', async () => {
     const { headers } = await guest();
-    const res = await ask(headers, 'local');
+    const res = await askLocal(headers);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ model: { tier: 'local' }, quota: null, found: true });
+    expect(res.json()).toMatchObject({
+      model: { tier: 'local', name: 'qwen3-4b', provider: 'lmstudio' },
+      quota: null,
+      found: true,
+    });
   });
 });
 
@@ -254,7 +280,7 @@ describe('cloud model quotas', () => {
     expect(third.statusCode).toBe(429);
     expect(third.json()).toMatchObject({ error: { code: 'quota_exceeded', scope: 'user' } });
 
-    for (let i = 0; i < 5; i++) expect((await ask(headers, 'local')).statusCode).toBe(200);
+    for (let i = 0; i < 5; i++) expect((await askLocal(headers)).statusCode).toBe(200);
 
     // A new UTC day resets the quota.
     clock = new Date('2026-11-25T00:00:01Z');
@@ -348,7 +374,7 @@ describe('cloud model quotas', () => {
     const models = await app.inject({ method: 'GET', url: '/models', headers });
     expect(models.json()).toMatchObject({
       models: [
-        { tier: 'local', available: true, quota: null },
+        { tier: 'local', name: 'your computer', available: true, quota: null },
         { tier: 'cloud', available: false, quota: null },
       ],
     });
