@@ -128,6 +128,10 @@ curl -s -b jar -H 'origin: http://localhost:3000' -H 'content-type: application/
 | `POST` | `/auth/logout-all` | Ends every session of the user                                  |
 | `GET`  | `/auth/me`         | The signed-in user and session expiry                           |
 
+`POST /query` takes `model: "local" | "cloud"`. The cloud model is metered (per account,
+per IP and per server per day); see [ADR 0009](docs/adr/0009-demo-mode-guests-and-cloud-quotas.md).
+Load the shared sample documents with `pnpm demo:seed`.
+
 How it is secured (Argon2id, hashed session tokens, CSRF, lockout, rate limits, headers)
 and the accepted risks: [ADR 0008](docs/adr/0008-password-auth-and-server-side-sessions.md).
 

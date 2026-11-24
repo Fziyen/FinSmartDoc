@@ -13,3 +13,4 @@ consequences. A new ADR replaces an old one instead of editing it.
 | [0006](0006-server-side-citation-validation.md) | Structured answers and server-side citation validation | Accepted |
 | [0007](0007-rustfs-for-local-s3.md) | RustFS instead of MinIO for local S3 | Accepted |
 | [0008](0008-password-auth-and-server-side-sessions.md) | Password accounts with server-side sessions | Accepted |
+| [0009](0009-demo-mode-guests-and-cloud-quotas.md) | Demo mode: guests, sample library and metered cloud answers | Accepted |

@@ -103,6 +103,7 @@ pnpm db:generate              # drizzle-kit generate after schema changes
 pnpm db:studio                # drizzle-kit studio
 pnpm fixtures                 # regenerate test fixtures
 pnpm smoke                    # end-to-end check against a running stack
+pnpm demo:seed                # load the shared sample documents (demo mode)
 pnpm eval:validate            # check the eval corpus + golden set
 pnpm eval:review              # regenerate packages/eval/golden/REVIEW.md
 pnpm eval:corpus              # render corpus YAML sources to PDF/DOCX
@@ -125,8 +126,8 @@ pnpm eval:calibrate           # agreement between your labels and the judge
 2. Evaluation harness ← **next**: golden dataset, recall@k, MRR, nDCG, faithfulness judge,
    citation accuracy, abstention, latency, CI regression gate
 3. Retrieval quality experiments (reranking, chunking)
-4. Auth and document-level permissions (milestone A done: password accounts and
-   sessions, ADR 0008; next: optional TOTP, then OIDC)
+4. Auth and document-level permissions (milestones A and B done: password accounts,
+   sessions and optional TOTP, ADR 0008; demo mode, ADR 0009; next: OIDC)
 5. Conversation history
 6. Admin dashboard and usage analytics
 7. CI/CD and cloud deployment

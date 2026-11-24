@@ -1,7 +1,7 @@
 # 0008: Password accounts with server-side sessions
 
-**Status:** Accepted (phase 4, milestone A). Optional TOTP (milestone B) and OIDC
-sign-in (milestone C) come next, behind the same session layer.
+**Status:** Accepted (phase 4, milestones A and B). OIDC sign-in (milestone C) comes
+next, behind the same session layer.
 
 ## Context
 Until now the API trusted an `x-user-id` header, so anyone could act as anyone. The
@@ -69,6 +69,25 @@ through its `/api/*` rewrite) and scripts (`pnpm smoke`). There is no email serv
 - The web app's `?next=` return path accepts only same-site absolute paths, so it
   cannot be used as an open redirect.
 
+**Two-factor sign-in (milestone B, optional per user)**
+- TOTP (RFC 6238: SHA-1, 6 digits, 30 s, ±1 step) implemented on `node:crypto` and
+  checked against the RFC test vectors. Secrets are 160 random bits.
+- Secrets are encrypted at rest with AES-256-GCM. The key is an HKDF subkey of
+  `AUTH_ENCRYPTION_KEY`, with a fresh 96-bit IV each time. The user id is bound as
+  associated data, so a ciphertext copied into another row does not decrypt. Without
+  the key, 2FA is unavailable (503) rather than stored in the clear.
+- Enrollment needs the password, stores the new secret as *pending*, and switches 2FA
+  on only after a valid first code. Turning it off or regenerating recovery codes needs
+  the password plus a code.
+- Each accepted step is stored, and an equal or older step is refused, so a code
+  cannot be replayed.
+- 10 recovery codes (50 bits each, an alphabet without look-alike characters) are shown
+  once. Only an HMAC under a second HKDF subkey is stored; each code works once.
+- A correct password on a 2FA account yields no session, only a 5-minute
+  `__Host-fsd_mfa` challenge cookie (hashed server-side, single-use, 5 attempts). Wrong
+  codes also count toward the account lockout, so the password is needed again
+  quickly.
+
 ## Threat model (summary)
 | Threat | Mitigation |
 |---|---|
@@ -82,13 +101,16 @@ through its `/api/*` rewrite) and scripts (`pnpm smoke`). There is no email serv
 | Header spoofing of the user id | Removed; identity comes only from the session |
 | Cached private responses | `Cache-Control: no-store` on all API responses |
 | Open redirect after login | `safeNextPath()` allowlist |
+| Phished or reused password | Optional TOTP; recovery codes for a lost phone |
+| Stolen TOTP code | Replay refused (last step stored); challenge single-use |
+| Database dump with 2FA secrets | AES-256-GCM with a key that is not in the database |
 
 **Accepted risks**
 - Sign-up reveals whether an email is registered (409). Without an email channel there
   is no enumeration-proof way to say "already taken". The sign-up rate limit bounds
   probing; email verification can replace it once mail exists.
 - Lockout lets someone who knows an email lock that account for 15 minutes at a time.
-  Rate limits slow this, and TOTP (milestone B) lowers the value of guessing at all.
+  Rate limits slow this, and TOTP lowers the value of guessing at all.
 - Rate-limit counters live in memory, so they reset on restart and are per instance.
   Moving them to Postgres is a small change if the API ever runs on several instances.
 - Documents uploaded before this change belong to the old `dev-user` id, so they are
