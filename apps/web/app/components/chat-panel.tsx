@@ -1,8 +1,30 @@
 'use client';
 
-import { Cloud, Cpu, FileSearch, RotateCcw, SendHorizontal, X } from 'lucide-react';
+import {
+  getLocalProvider,
+  parseLocalAiSettings,
+  type LocalAiSettings,
+} from '@finsmartdoc/local-ai';
+import {
+  Cloud,
+  Cpu,
+  FileSearch,
+  RotateCcw,
+  SendHorizontal,
+  Settings2,
+  Square,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { ApiError, askQuestion, listModels } from '../../lib/api';
+import {
+  ApiError,
+  askCloud,
+  completeLocal,
+  failLocal,
+  listModels,
+  prepareLocal,
+} from '../../lib/api';
+import { LocalAiSettingsPanel } from './local-ai-settings';
 import { parseAnswer } from '../../lib/highlight';
 import type { Citation, ModelOption, ModelTier, QueryResult } from '../../lib/types';
 import { IconButton } from './ui';
@@ -26,6 +48,17 @@ const EXAMPLES = [
 ];
 
 const MODEL_KEY = 'finsmartdoc.model';
+const LOCAL_AI_KEY = 'finsmartdoc.localai.v1';
+
+function readLocalSettings(): LocalAiSettings {
+  try {
+    return parseLocalAiSettings(localStorage.getItem(LOCAL_AI_KEY));
+  } catch {
+    return parseLocalAiSettings(null);
+  }
+}
+
+class LocalRunError extends Error {}
 
 function readTier(): ModelTier {
   try {
@@ -59,7 +92,85 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
   const [loading, setLoading] = useState(false);
   const [models, setModels] = useState<ModelOption[]>([]);
   const [tier, setTier] = useState<ModelTier>('local');
+  const [localSettings, setLocalSettings] = useState<LocalAiSettings>(() =>
+    parseLocalAiSettings(null),
+  );
+  const [showSettings, setShowSettings] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const nextId = useRef(0);
+
+  const localProvider = getLocalProvider(localSettings.providerId);
+  const localModel = localSettings.byProvider[localProvider.id].model;
+
+  function saveLocalSettings(next: LocalAiSettings) {
+    setLocalSettings(next);
+    try {
+      localStorage.setItem(LOCAL_AI_KEY, JSON.stringify(next));
+    } catch {
+      // Not persisted in private mode; still applies to this visit.
+    }
+  }
+
+  /** Local tier: server retrieves → user's model answers here → server validates. */
+  async function askLocal(q: string): Promise<QueryResult> {
+    const settings = localSettings.byProvider[localProvider.id];
+    if (!settings.model) {
+      setShowSettings(true);
+      throw new LocalRunError('Choose a local model first (Local AI settings below).');
+    }
+    setProgress('Searching your documents…');
+    const prepared = await prepareLocal({
+      question: q,
+      documentIds,
+      provider: localProvider.id,
+      model: settings.model,
+    });
+    if (prepared.status === 'answered') return prepared.result;
+
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    let tokens = 0;
+    setProgress(`Generating with ${localProvider.label} · ${settings.model}…`);
+    const started = performance.now();
+    let out;
+    try {
+      out = await localProvider.complete(settings, {
+        messages: prepared.messages,
+        jsonSchema: prepared.jsonSchema,
+        signal: ctrl.signal,
+        onToken: () => {
+          tokens++;
+          if (tokens % 8 === 0) {
+            setProgress(
+              `Generating with ${localProvider.label} · ${settings.model}… ${String(tokens)} tokens`,
+            );
+          }
+        },
+      });
+    } catch (err) {
+      const aborted = err instanceof DOMException && err.name === 'AbortError';
+      const message = aborted ? 'Stopped' : err instanceof Error ? err.message : String(err);
+      void failLocal(prepared.queryId, { error: message, model: settings.model }).catch(
+        () => undefined,
+      );
+      if (aborted) throw new LocalRunError('Stopped.');
+      throw new LocalRunError(
+        err instanceof Error && 'hint' in err && typeof err.hint === 'string'
+          ? `${message} ${err.hint}`
+          : message,
+      );
+    } finally {
+      abortRef.current = null;
+    }
+    setProgress('Checking citations…');
+    return completeLocal(prepared.queryId, {
+      output: out.content,
+      model: settings.model,
+      generateMs: Math.round(performance.now() - started),
+      usage: out.usage,
+    });
+  }
 
   const refreshModels = useCallback(async () => {
     try {
@@ -71,10 +182,10 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
 
   useEffect(() => {
     setTier(readTier());
+    setLocalSettings(readLocalSettings());
     void refreshModels();
   }, [refreshModels]);
 
-  const local = models.find((m) => m.tier === 'local');
   const cloud = models.find((m) => m.tier === 'cloud');
   const cloudInfo = cloudState(cloud);
   // Never send to a tier that cannot answer; fall back to local silently.
@@ -102,7 +213,7 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
     setTurns((t) => [...t, { id: nextId.current++, role: 'user', text: q, at: new Date() }]);
     setLoading(true);
     try {
-      const result = await askQuestion(q, documentIds, effectiveTier);
+      const result = effectiveTier === 'cloud' ? await askCloud(q, documentIds) : await askLocal(q);
       setTurns((t) => [...t, { id: nextId.current++, role: 'assistant', result, at: new Date() }]);
       if (result.quota) {
         const quota = result.quota;
@@ -110,6 +221,13 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
       }
     } catch (err) {
       if (err instanceof ApiError && err.code === 'quota_exceeded') void refreshModels();
+      if (err instanceof LocalRunError) {
+        setTurns((t) => [
+          ...t,
+          { id: nextId.current++, role: 'error', text: err.message, at: new Date() },
+        ]);
+        return;
+      }
       const text =
         err instanceof ApiError && err.code === 'refused'
           ? 'The model declined to answer this question.'
@@ -119,6 +237,7 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
       setTurns((t) => [...t, { id: nextId.current++, role: 'error', text, at: new Date() }]);
     } finally {
       setLoading(false);
+      setProgress(null);
     }
   }
 
@@ -209,6 +328,16 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
         {loading && (
           <div className="flex items-center gap-2 text-sm text-slate-400">
             <AssistantAvatar />
+            {progress && <span className="text-xs text-slate-400">{progress}</span>}
+            {abortRef.current && (
+              <button
+                type="button"
+                onClick={() => abortRef.current?.abort()}
+                className="ml-auto flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-[11px] text-slate-300 hover:border-red-400/50 hover:text-red-200"
+              >
+                <Square className="h-3 w-3" /> Stop
+              </button>
+            )}
             <span className="flex gap-1" aria-label="Thinking">
               {[0, 1, 2].map((i) => (
                 <span
@@ -230,8 +359,8 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
             <ModelChoice
               icon={Cpu}
               label="Local"
-              name={local?.name ?? 'local model'}
-              note="No daily limit"
+              name={localProvider.label}
+              note={localModel ? `${localModel} · no daily limit` : 'Choose a model'}
               selected={effectiveTier === 'local'}
               disabled={false}
               onSelect={() => {
@@ -250,6 +379,23 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
               }}
             />
           </div>
+          <button
+            type="button"
+            aria-expanded={showSettings}
+            aria-controls="local-ai-settings"
+            onClick={() => {
+              setShowSettings(!showSettings);
+            }}
+            className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-400 hover:text-slate-200"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            {showSettings ? 'Hide local AI settings' : 'Local AI settings'}
+          </button>
+          {showSettings && (
+            <div id="local-ai-settings" className="mt-2">
+              <LocalAiSettingsPanel settings={localSettings} onChange={saveLocalSettings} />
+            </div>
+          )}
         </fieldset>
         <label htmlFor="chat-input" className="sr-only">
           Question
@@ -417,8 +563,11 @@ function AssistantTurn({
         )}
       </div>
       <p className="mt-1.5 text-[11px] tabular-nums text-slate-500">
-        {result.model.tier === 'cloud' ? 'Cloud' : 'Local'} · {result.model.name} ·{' '}
-        {(result.timings.totalMs / 1000).toFixed(1)} s · retrieval {result.timings.retrieveMs} ms
+        {result.model.tier === 'cloud'
+          ? 'Cloud'
+          : `Local${result.model.provider ? ` (${getLocalProvider(result.model.provider).label})` : ''}`}{' '}
+        · {result.model.name} · {(result.timings.totalMs / 1000).toFixed(1)} s · retrieval{' '}
+        {result.timings.retrieveMs} ms
       </p>
     </div>
   );

@@ -80,7 +80,7 @@ export interface ModelOption {
 }
 
 export interface QueryResult {
-  model: { tier: ModelTier; name: string };
+  model: { tier: ModelTier; name: string; provider: string | null };
   quota: CloudQuota | null;
   queryId: string;
   answer: string;
