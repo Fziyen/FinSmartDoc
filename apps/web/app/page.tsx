@@ -15,6 +15,7 @@ import { ChatPanel } from './components/chat-panel';
 import { ConfirmDialog } from './components/confirm-dialog';
 import { DocumentView } from './components/document-view';
 import { DocumentsTable } from './components/documents-table';
+import { SecurityView } from './components/security-view';
 import { Sidebar, type View } from './components/sidebar';
 import { StatCards } from './components/stat-cards';
 import { Toasts, type Toast } from './components/toasts';
@@ -186,7 +187,14 @@ export default function DashboardPage() {
   }
 
   const openDoc = documents.find((d) => d.id === openId) ?? null;
-  const title = openDoc ? 'Document' : view === 'dashboard' ? 'Overview' : 'My Documents';
+  const title = openDoc
+    ? 'Document'
+    : view === 'dashboard'
+      ? 'Overview'
+      : view === 'security'
+        ? 'Security'
+        : 'My Documents';
+  const isGuest = user?.kind === 'guest';
   const tableProps = {
     documents,
     query,
@@ -258,7 +266,29 @@ export default function DashboardPage() {
         <div className="flex min-h-0 flex-1">
           <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
             <div className="mx-auto max-w-6xl space-y-5">
-              {openDoc ? (
+              {isGuest && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/30 bg-violet-500/10 px-4 py-3 text-sm text-violet-100">
+                  <p>
+                    <span className="font-medium">Demo guest session.</span> Try the sample
+                    documents or upload up to a few of your own. Everything is deleted when the
+                    session ends.
+                  </p>
+                  <a
+                    href="/signup"
+                    className="shrink-0 rounded-lg border border-violet-300/40 px-3 py-1.5 text-xs font-medium hover:bg-violet-400/10"
+                  >
+                    Create an account
+                  </a>
+                </div>
+              )}
+              {view === 'security' && !openDoc ? (
+                <SecurityView
+                  user={user}
+                  isGuest={isGuest}
+                  onLogoutEverywhere={() => void signOut(true)}
+                  notify={notify}
+                />
+              ) : openDoc ? (
                 <DocumentView
                   document={openDoc}
                   citation={citation?.documentId === openDoc.id ? citation : null}

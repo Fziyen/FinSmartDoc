@@ -1,10 +1,10 @@
 'use client';
 
-import { FileSearch, RotateCcw, SendHorizontal, X } from 'lucide-react';
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { ApiError, askQuestion } from '../../lib/api';
+import { Cloud, Cpu, FileSearch, RotateCcw, SendHorizontal, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { ApiError, askQuestion, listModels } from '../../lib/api';
 import { parseAnswer } from '../../lib/highlight';
-import type { Citation, QueryResult } from '../../lib/types';
+import type { Citation, ModelOption, ModelTier, QueryResult } from '../../lib/types';
 import { IconButton } from './ui';
 
 type Turn =
@@ -21,9 +21,31 @@ interface Props {
 }
 
 const EXAMPLES = [
-  'Mikä on laskun 2026-0142 eräpäivä?',
-  'What does the service agreement say about uptime?',
+  'Mikä on tammikuun 2026 laskun eräpäivä?',
+  'What is the notice period in the Northwind agreement?',
 ];
+
+const MODEL_KEY = 'finsmartdoc.model';
+
+function readTier(): ModelTier {
+  try {
+    return localStorage.getItem(MODEL_KEY) === 'cloud' ? 'cloud' : 'local';
+  } catch {
+    return 'local';
+  }
+}
+
+/** Whether the cloud option can be used right now, and why not. */
+function cloudState(m: ModelOption | undefined): { usable: boolean; note: string } {
+  if (!m?.available) return { usable: false, note: 'Not configured' };
+  const q = m.quota;
+  if (!q) return { usable: true, note: '' };
+  if (q.blockedBy === 'global' || q.blockedBy === 'tokens')
+    return { usable: false, note: 'Demo budget used up today' };
+  if (q.blockedBy === 'ip') return { usable: false, note: 'Network limit reached today' };
+  if (q.remaining <= 0) return { usable: false, note: 'No answers left today' };
+  return { usable: true, note: `${String(q.remaining)} of ${String(q.limit)} left today` };
+}
 
 const timeOf = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
@@ -35,7 +57,37 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [tier, setTier] = useState<ModelTier>('local');
   const nextId = useRef(0);
+
+  const refreshModels = useCallback(async () => {
+    try {
+      setModels((await listModels()).models);
+    } catch {
+      // The picker falls back to the local model; questions still work.
+    }
+  }, []);
+
+  useEffect(() => {
+    setTier(readTier());
+    void refreshModels();
+  }, [refreshModels]);
+
+  const local = models.find((m) => m.tier === 'local');
+  const cloud = models.find((m) => m.tier === 'cloud');
+  const cloudInfo = cloudState(cloud);
+  // Never send to a tier that cannot answer; fall back to local silently.
+  const effectiveTier: ModelTier = tier === 'cloud' && cloudInfo.usable ? 'cloud' : 'local';
+
+  function chooseTier(t: ModelTier) {
+    setTier(t);
+    try {
+      localStorage.setItem(MODEL_KEY, t);
+    } catch {
+      // Not persisted in private mode; still applies to this visit.
+    }
+  }
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,9 +102,14 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
     setTurns((t) => [...t, { id: nextId.current++, role: 'user', text: q, at: new Date() }]);
     setLoading(true);
     try {
-      const result = await askQuestion(q, documentIds);
+      const result = await askQuestion(q, documentIds, effectiveTier);
       setTurns((t) => [...t, { id: nextId.current++, role: 'assistant', result, at: new Date() }]);
+      if (result.quota) {
+        const quota = result.quota;
+        setModels((ms) => ms.map((m) => (m.tier === 'cloud' ? { ...m, quota } : m)));
+      }
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'quota_exceeded') void refreshModels();
       const text =
         err instanceof ApiError && err.code === 'refused'
           ? 'The model declined to answer this question.'
@@ -167,6 +224,33 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
       </div>
 
       <form onSubmit={(e) => void submit(e)} className="shrink-0 border-t border-line p-3">
+        <fieldset className="mb-2">
+          <legend className="sr-only">Model</legend>
+          <div className="grid grid-cols-2 gap-1.5">
+            <ModelChoice
+              icon={Cpu}
+              label="Local"
+              name={local?.name ?? 'local model'}
+              note="No daily limit"
+              selected={effectiveTier === 'local'}
+              disabled={false}
+              onSelect={() => {
+                chooseTier('local');
+              }}
+            />
+            <ModelChoice
+              icon={Cloud}
+              label="Cloud"
+              name={cloud?.available ? cloud.name : 'cloud model'}
+              note={cloudInfo.note}
+              selected={effectiveTier === 'cloud'}
+              disabled={!cloudInfo.usable}
+              onSelect={() => {
+                chooseTier('cloud');
+              }}
+            />
+          </div>
+        </fieldset>
         <label htmlFor="chat-input" className="sr-only">
           Question
         </label>
@@ -199,6 +283,48 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
         </div>
       </form>
     </div>
+  );
+}
+
+function ModelChoice({
+  icon: Icon,
+  label,
+  name,
+  note,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  icon: typeof Cpu;
+  label: string;
+  name: string;
+  note: string;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/60 ${selected ? 'border-accent/60 bg-cyan-400/10' : 'border-line bg-ink-850 hover:border-line-strong'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+    >
+      <input
+        type="radio"
+        name="model"
+        className="sr-only"
+        checked={selected}
+        disabled={disabled}
+        onChange={onSelect}
+      />
+      <Icon
+        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${selected ? 'text-accent' : 'text-slate-500'}`}
+      />
+      <span className="min-w-0">
+        <span className="block text-xs font-medium text-slate-200">
+          {label} <span className="font-normal text-slate-500">· {name}</span>
+        </span>
+        <span className="block truncate text-[11px] text-slate-500">{note}</span>
+      </span>
+    </label>
   );
 }
 
@@ -291,6 +417,7 @@ function AssistantTurn({
         )}
       </div>
       <p className="mt-1.5 text-[11px] tabular-nums text-slate-500">
+        {result.model.tier === 'cloud' ? 'Cloud' : 'Local'} · {result.model.name} ·{' '}
         {(result.timings.totalMs / 1000).toFixed(1)} s · retrieval {result.timings.retrieveMs} ms
       </p>
     </div>

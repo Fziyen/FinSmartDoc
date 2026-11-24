@@ -7,12 +7,14 @@ import {
   LogOut,
   MessageSquareText,
   MonitorX,
+  ShieldCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { AuthUser } from '../../lib/types';
 
-export type View = 'dashboard' | 'documents';
+export type View = 'dashboard' | 'documents' | 'security';
 
 interface Props {
   view: View;
@@ -31,6 +33,7 @@ interface Props {
 const NAV: { id: View; label: string; icon: ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'documents', label: 'My Documents', icon: FileText },
+  { id: 'security', label: 'Security', icon: ShieldCheck },
 ];
 
 export function Sidebar({
@@ -139,7 +142,7 @@ export function Sidebar({
                 {user?.displayName ?? '…'}
               </p>
               <p className="truncate text-xs text-slate-500" title={user?.email}>
-                {user?.email ?? ''}
+                {user?.kind === 'guest' ? guestExpiry(user.expiresAt) : (user?.email ?? '')}
               </p>
             </div>
           </div>
@@ -152,15 +155,25 @@ export function Sidebar({
               <LogOut className="h-3.5 w-3.5" />
               Sign out
             </button>
-            <button
-              type="button"
-              onClick={onLogoutEverywhere}
-              title="End your sessions on every device"
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-xs font-medium text-slate-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              <MonitorX className="h-3.5 w-3.5" />
-              All devices
-            </button>
+            {user?.kind === 'guest' ? (
+              <a
+                href="/signup"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-accent/40 px-2 py-1.5 text-xs font-medium text-accent transition hover:bg-cyan-400/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Sign up
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={onLogoutEverywhere}
+                title="End your sessions on every device"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-xs font-medium text-slate-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              >
+                <MonitorX className="h-3.5 w-3.5" />
+                All devices
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -177,4 +190,10 @@ function initials(name: string): string {
       .join('')
       .toUpperCase() || '?'
   );
+}
+
+function guestExpiry(expiresAt: string | null): string {
+  if (!expiresAt) return 'Guest session';
+  const hours = Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 3_600_000));
+  return `Guest · deleted in ${hours <= 1 ? 'under an hour' : `${String(hours)} h`}`;
 }

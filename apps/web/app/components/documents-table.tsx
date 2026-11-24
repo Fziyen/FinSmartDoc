@@ -228,6 +228,11 @@ export function DocumentsTable({
                             title={d.filename}
                           >
                             {d.title}
+                            {d.isSample && (
+                              <span className="ml-2 rounded bg-violet-500/15 px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider text-violet-300">
+                                Sample
+                              </span>
+                            )}
                           </span>
                           <span className="block truncate text-xs text-slate-500">
                             {[
@@ -268,7 +273,11 @@ export function DocumentsTable({
                         </IconButton>
                         <IconButton
                           aria-label={
-                            d.isOwner ? `Delete ${d.title}` : `Only the owner can delete ${d.title}`
+                            d.isOwner
+                              ? `Delete ${d.title}`
+                              : d.isSample
+                                ? `${d.title} is a shared sample and cannot be deleted`
+                                : `Only the owner can delete ${d.title}`
                           }
                           className="hover:bg-red-500/10 hover:text-red-300"
                           disabled={!d.isOwner}

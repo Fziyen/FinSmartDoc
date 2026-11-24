@@ -5,6 +5,8 @@ import type {
   DocumentDetail,
   DocumentSummary,
   DocumentUnit,
+  ModelOption,
+  ModelTier,
   QueryResult,
 } from './types';
 
@@ -24,7 +26,18 @@ export class ApiError extends Error {
 }
 
 /** Auth endpoints answer 401 for bad credentials; only other 401s mean "signed out". */
-const NO_REDIRECT = new Set(['/auth/login', '/auth/signup', '/auth/me', '/auth/logout']);
+const NO_REDIRECT = new Set([
+  '/auth/login',
+  '/auth/login/2fa',
+  '/auth/signup',
+  '/auth/guest',
+  '/auth/me',
+  '/auth/logout',
+  '/auth/2fa/setup',
+  '/auth/2fa/enable',
+  '/auth/2fa/disable',
+  '/auth/2fa/recovery-codes',
+]);
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -67,15 +80,25 @@ export function uploadDocument(file: File): Promise<{ id: string; status: 'queue
   return request('/documents', { method: 'POST', body: form });
 }
 
-export function askQuestion(question: string, documentIds?: string[]): Promise<QueryResult> {
+export function askQuestion(
+  question: string,
+  documentIds: string[] | undefined,
+  model: ModelTier,
+): Promise<QueryResult> {
   return request('/query', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       question,
+      model,
       ...(documentIds && documentIds.length > 0 ? { documentIds } : {}),
     }),
   });
+}
+
+/** Both model tiers and this account's cloud quota. */
+export function listModels(): Promise<{ models: ModelOption[] }> {
+  return request('/models');
 }
 
 export function getChunk(chunkId: string): Promise<ChunkSource> {
@@ -109,8 +132,50 @@ export function signUp(input: {
   return request('/auth/signup', json(input));
 }
 
-export function logIn(input: { email: string; password: string }): Promise<{ user: AuthUser }> {
+export function logIn(input: {
+  email: string;
+  password: string;
+}): Promise<{ mfaRequired: false; user: AuthUser } | { mfaRequired: true }> {
   return request('/auth/login', json(input));
+}
+
+/** Second sign-in step: a 6-digit authenticator code or a recovery code. */
+export function completeLogin(
+  input: { code: string } | { recoveryCode: string },
+): Promise<{ user: AuthUser }> {
+  return request('/auth/login/2fa', json(input));
+}
+
+export interface MfaStatus {
+  available: boolean;
+  enabled: boolean;
+  enabledAt: string | null;
+  recoveryCodesRemaining: number;
+}
+
+export function getMfaStatus(): Promise<MfaStatus> {
+  return request('/auth/2fa');
+}
+
+export function startMfaSetup(
+  password: string,
+): Promise<{ secret: string; otpauthUri: string; qrDataUrl: string }> {
+  return request('/auth/2fa/setup', json({ password }));
+}
+
+export function enableMfa(code: string): Promise<{ recoveryCodes: string[] }> {
+  return request('/auth/2fa/enable', json({ code }));
+}
+
+export function disableMfa(password: string, code: string): Promise<void> {
+  return request('/auth/2fa/disable', json({ password, code }));
+}
+
+export function regenerateRecoveryCodes(
+  password: string,
+  code: string,
+): Promise<{ recoveryCodes: string[] }> {
+  return request('/auth/2fa/recovery-codes', json({ password, code }));
 }
 
 export function logOut(): Promise<void> {
@@ -120,6 +185,11 @@ export function logOut(): Promise<void> {
 /** Ends every session of this user, on all devices. */
 export function logOutEverywhere(): Promise<void> {
   return request('/auth/logout-all', { method: 'POST' });
+}
+
+/** A temporary demo account: no credentials, deleted with its documents after 24 h. */
+export function startGuestSession(): Promise<{ user: AuthUser }> {
+  return request('/auth/guest', { method: 'POST' });
 }
 
 /** The signed-in user, or null when there is no valid session. */
