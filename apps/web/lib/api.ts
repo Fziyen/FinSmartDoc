@@ -6,7 +6,6 @@ import type {
   DocumentSummary,
   DocumentUnit,
   ModelOption,
-  ModelTier,
   QueryResult,
 } from './types';
 
@@ -80,20 +79,61 @@ export function uploadDocument(file: File): Promise<{ id: string; status: 'queue
   return request('/documents', { method: 'POST', body: form });
 }
 
-export function askQuestion(
+/** Cloud tier: the server retrieves and calls the metered cloud model. */
+export function askCloud(
   question: string,
   documentIds: string[] | undefined,
-  model: ModelTier,
 ): Promise<QueryResult> {
   return request('/query', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       question,
-      model,
+      model: 'cloud',
       ...(documentIds && documentIds.length > 0 ? { documentIds } : {}),
     }),
   });
+}
+
+export type PreparedLocal =
+  | { status: 'answered'; result: QueryResult }
+  | {
+      status: 'prompt';
+      queryId: string;
+      messages: { role: 'system' | 'user'; content: string }[];
+      jsonSchema: Record<string, unknown>;
+      expiresAt: string;
+    };
+
+/** Local tier, step 1: the server retrieves and returns the prompt for the user's model. */
+export function prepareLocal(input: {
+  question: string;
+  documentIds: string[] | undefined;
+  provider: string;
+  model: string;
+}): Promise<PreparedLocal> {
+  const { documentIds, ...rest } = input;
+  return request(
+    '/query/local/prepare',
+    json({ ...rest, ...(documentIds && documentIds.length > 0 ? { documentIds } : {}) }),
+  );
+}
+
+/** Local tier, step 3: the server validates the model's output and its citations. */
+export function completeLocal(
+  queryId: string,
+  input: {
+    output: string;
+    model: string;
+    generateMs: number;
+    usage: { inputTokens: number; outputTokens: number } | null;
+  },
+): Promise<QueryResult> {
+  return request(`/query/local/${queryId}/complete`, json(input));
+}
+
+export function failLocal(queryId: string, input: { error: string; model: string }): Promise<void> {
+  return request(`/query/local/${queryId}/fail`, json(input));
 }
 
 /** Both model tiers and this account's cloud quota. */

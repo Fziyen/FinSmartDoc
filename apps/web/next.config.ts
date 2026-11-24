@@ -13,14 +13,17 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // Local AI runs on the user's own computer and is called from the browser
+  // (LM Studio, Ollama, other OpenAI-compatible servers). Loopback only.
+  "connect-src 'self' http://localhost:* http://127.0.0.1:* http://[::1]:*",
   // The PDF preview is an iframe of /api/documents/:id/file on this same origin.
   "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ['upgrade-insecure-requests']),
+  // No upgrade-insecure-requests: it would rewrite http://localhost model calls to https.
+  // HSTS keeps the site itself on HTTPS.
 ].join('; ');
 
 const securityHeaders = [
@@ -37,6 +40,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Workspace package shipped as TypeScript source.
+  transpilePackages: ['@finsmartdoc/local-ai'],
   headers() {
     // Pages only: /api/* responses keep the API's own headers (its PDF route must be
     // frameable by this origin, which frame-ancestors 'none' here would forbid).
