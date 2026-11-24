@@ -257,3 +257,79 @@ export const queryLogs = pgTable(
     index('query_logs_user_id_idx').on(t.userId),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// users, sessions, auth_events (phase 4: authentication). See docs/adr/0008.
+// ---------------------------------------------------------------------------
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** As typed at sign-up, for display. */
+    email: text('email').notNull(),
+    /** Lower-cased and trimmed; the unique login key. */
+    emailNormalized: text('email_normalized').notNull(),
+    displayName: text('display_name').notNull(),
+    /** Argon2id PHC string. Null for accounts that only sign in through SSO (later). */
+    passwordHash: text('password_hash'),
+    /** Consecutive failed password attempts; reset on success. */
+    failedLoginCount: integer('failed_login_count').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('users_email_normalized_uq').on(t.emailNormalized)],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** sha256 of the cookie token. The token itself is never stored. */
+    tokenHash: text('token_hash').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Sliding idle timeout is measured from here. */
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Absolute lifetime; never extended. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+  },
+  (t) => [
+    uniqueIndex('sessions_token_hash_uq').on(t.tokenHash),
+    index('sessions_user_id_idx').on(t.userId),
+    index('sessions_expires_at_idx').on(t.expiresAt),
+  ],
+);
+
+export const authEventType = pgEnum('auth_event_type', [
+  'signup',
+  'login_success',
+  'login_failure',
+  'login_locked',
+  'logout',
+  'logout_all',
+]);
+
+/** Append-only audit trail of authentication events. Never stores passwords or tokens. */
+export const authEvents = pgTable(
+  'auth_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    type: authEventType('type').notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Normalized email that was attempted (useful for failures on unknown accounts). */
+    email: text('email'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('auth_events_user_id_idx').on(t.userId),
+    index('auth_events_created_at_idx').on(t.createdAt),
+  ],
+);

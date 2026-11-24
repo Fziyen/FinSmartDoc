@@ -30,7 +30,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     container,
     truncate: async () => {
       await handle.pool.query(
-        'TRUNCATE documents, document_units, chunks, chunk_embeddings, ingestion_runs, query_logs CASCADE',
+        'TRUNCATE documents, document_units, chunks, chunk_embeddings, ingestion_runs, query_logs, users, sessions, auth_events CASCADE',
       );
     },
     stop: async () => {
