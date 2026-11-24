@@ -50,6 +50,7 @@ export function AuthShell({
 export function Field({
   label,
   hint,
+  className = '',
   ...input
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; id: string }) {
   return (
@@ -59,7 +60,7 @@ export function Field({
       </label>
       <input
         {...input}
-        className="w-full rounded-lg border border-line-strong bg-ink-950/70 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/25"
+        className={`w-full rounded-lg border border-line-strong bg-ink-950/70 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/25 ${className}`}
       />
       {hint && <div className="mt-1.5 text-xs text-slate-500">{hint}</div>}
     </div>

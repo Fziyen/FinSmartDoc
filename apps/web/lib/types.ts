@@ -16,6 +16,8 @@ export interface DocumentSummary {
   processedAt: string | null;
   chunkCount: number;
   isOwner: boolean;
+  /** Shared demo sample, read-only for everyone. */
+  isSample: boolean;
 }
 
 export interface IngestionRun {
@@ -59,7 +61,27 @@ export interface Citation {
   highlight: { charStart: number; charEnd: number };
 }
 
+export type ModelTier = 'local' | 'cloud';
+
+export interface CloudQuota {
+  limit: number;
+  used: number;
+  remaining: number;
+  resetsAt: string;
+  /** A network-wide or server-wide limit that blocks even with quota left. */
+  blockedBy: string | null;
+}
+
+export interface ModelOption {
+  tier: ModelTier;
+  name: string;
+  available: boolean;
+  quota: CloudQuota | null;
+}
+
 export interface QueryResult {
+  model: { tier: ModelTier; name: string };
+  quota: CloudQuota | null;
   queryId: string;
   answer: string;
   found: boolean;
@@ -92,4 +114,7 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
+  kind: 'member' | 'guest';
+  /** Guests: when the temporary account and its documents are deleted. */
+  expiresAt: string | null;
 }
