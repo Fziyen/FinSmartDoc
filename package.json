@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
+    "@finsmartdoc/local-ai": "workspace:*",
     "@types/node": "^24.0.0",
     "docx": "^9.15.4",
     "eslint": "^10.15.0",
