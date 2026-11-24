@@ -11,7 +11,10 @@ const HealthResponse = z.object({
 export const healthRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { deps }) => {
   app.get(
     '/health',
-    { schema: { response: { 200: HealthResponse, 503: HealthResponse } } },
+    {
+      config: { public: true },
+      schema: { response: { 200: HealthResponse, 503: HealthResponse } },
+    },
     async (_request, reply) => {
       const [database, storage] = await Promise.all([
         deps.db.execute(sql`select 1`).then(

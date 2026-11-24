@@ -1,4 +1,6 @@
+import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
 import type { EmbeddingProvider, LlmProvider } from '@finsmartdoc/core';
 import type { Db } from '@finsmartdoc/db';
 import type { ObjectStorage } from '@finsmartdoc/storage';
@@ -13,8 +15,11 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
+import type { AuthConfig } from './auth/config.js';
+import { installAuthGuard } from './auth/guard.js';
 import { AppError } from './errors.js';
 import type { IngestQueue } from './queue.js';
+import { authRoutes } from './routes/auth.js';
 import { documentRoutes } from './routes/documents.js';
 import { healthRoutes } from './routes/health.js';
 import { queryRoutes } from './routes/query.js';
@@ -25,15 +30,32 @@ export interface ServerDeps {
   queue: IngestQueue;
   embedder: EmbeddingProvider;
   llm: LlmProvider;
+  /** Injected clock, so session expiry and lockout are testable. */
+  now: () => Date;
   config: {
     maxUploadBytes: number;
-    devUserId: string;
     retrieval: { topK: number; candidates: number; rrfK: number };
+    auth: AuthConfig;
+    rateLimits: RateLimits;
   };
+}
+
+export interface RateLimit {
+  max: number;
+  timeWindow: number;
+}
+
+/** Per client IP. Account lockout (AuthConfig) covers distributed guessing on one account. */
+export interface RateLimits {
+  global: RateLimit;
+  login: RateLimit;
+  signup: RateLimit;
 }
 
 export interface ServerOptions {
   logger?: FastifyServerOptions['logger'];
+  /** Which proxies to trust for X-Forwarded-For (client IP for rate limits and audit). */
+  trustProxy?: FastifyServerOptions['trustProxy'];
 }
 
 /** Builds the app without listening, so tests can use `app.inject()`. */
@@ -41,9 +63,39 @@ export async function buildServer(
   deps: ServerDeps,
   options: ServerOptions = {},
 ): Promise<FastifyInstance> {
-  const app = Fastify({ logger: options.logger ?? false }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({
+    logger: options.logger ?? false,
+    trustProxy: options.trustProxy ?? false,
+  }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  // JSON API: nothing may be loaded or executed from its responses. frame-ancestors
+  // 'self' lets the web app (same origin through its /api proxy) embed the PDF route.
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'self'"] },
+    },
+    frameguard: { action: 'sameorigin' },
+    crossOriginResourcePolicy: { policy: 'same-origin' },
+  });
+
+  await app.register(rateLimit, {
+    global: true,
+    ...deps.config.rateLimits.global,
+    errorResponseBuilder: (_request, context) =>
+      new AppError(429, 'rate_limited', 'Too many requests. Try again shortly.', {
+        retryAfterSeconds: Math.ceil(context.ttl / 1000),
+      }),
+  });
+
+  // Responses carry private data; keep them out of browser and proxy caches.
+  app.addHook('onSend', async (_request, reply) => {
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
+  });
+
+  await installAuthGuard(app, { db: deps.db, config: deps.config.auth, now: deps.now });
 
   await app.register(multipart, {
     limits: { fileSize: deps.config.maxUploadBytes, files: 1, fields: 5 },
@@ -71,6 +123,7 @@ export async function buildServer(
   });
 
   await app.register(healthRoutes, { deps });
+  await app.register(authRoutes, { deps });
   await app.register(documentRoutes, { deps });
   await app.register(queryRoutes, { deps });
 

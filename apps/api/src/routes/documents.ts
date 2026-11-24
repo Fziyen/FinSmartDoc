@@ -15,7 +15,7 @@ import {
 import { documentObjectKey } from '@finsmartdoc/storage';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { resolveUserContext } from '../auth/dev-user.js';
+import { requireUser } from '../auth/guard.js';
 import {
   badRequest,
   conflict,
@@ -101,7 +101,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
       },
     },
     async (request, reply) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const file = await request.file();
       if (!file) throw badRequest('Expected a multipart "file" field');
 
@@ -169,7 +169,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     '/documents',
     { schema: { response: { 200: z.object({ documents: z.array(DocumentSummary) }) } } },
     async (request) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const rows = await db
         .select({ ...summaryColumns, isOwner: isOwnerColumn(user) })
         .from(documents)
@@ -189,7 +189,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
       },
     },
     async (request) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const [doc] = await db
         .select({ ...summaryColumns, isOwner: isOwnerColumn(user) })
         .from(documents)
@@ -224,7 +224,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     '/documents/:id',
     { schema: { params: z.object({ id: z.uuid() }) } },
     async (request, reply) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const [doc] = await db
         .select({ id: documents.id, ownerId: documents.ownerId, storageKey: documents.storageKey })
         .from(documents)
@@ -250,7 +250,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     '/documents/:id/file',
     { schema: { params: z.object({ id: z.uuid() }) } },
     async (request, reply) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const [doc] = await db
         .select({
           storageKey: documents.storageKey,
@@ -283,7 +283,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
       },
     },
     async (request) => {
-      const user = resolveUserContext(request, config.devUserId);
+      const user = requireUser(request);
       const [doc] = await db
         .select({ id: documents.id })
         .from(documents)

@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ObjectNotFoundError, type ObjectStorage } from '@finsmartdoc/storage';
 import type { IngestDocumentJob } from '@finsmartdoc/core';
+import { users, type Db } from '@finsmartdoc/db';
+import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
+import { sessionCookieName, type AuthConfig } from '../src/auth/config.js';
+import { createSession } from '../src/auth/sessions.js';
 import type { IngestQueue } from '../src/queue.js';
+import type { RateLimits } from '../src/server.js';
 
 export class MemoryStorage implements ObjectStorage {
   readonly bucket = 'memory';
@@ -66,5 +71,66 @@ export function multipartFile(
   return {
     payload: Buffer.concat([head, Buffer.from(body), tail]),
     headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// auth helpers
+// ---------------------------------------------------------------------------
+
+export const TEST_ORIGIN = 'http://localhost:3000';
+
+export const testAuthConfig: AuthConfig = {
+  sessionIdleMs: 12 * 3_600_000,
+  sessionAbsoluteMs: 7 * 24 * 3_600_000,
+  cookieSecure: true,
+  allowedOrigins: [TEST_ORIGIN],
+  lockoutThreshold: 5,
+  lockoutMs: 15 * 60_000,
+  signupEnabled: true,
+};
+
+/** High enough that ordinary tests never trip them; auth tests override. */
+export const testRateLimits: RateLimits = {
+  global: { max: 10_000, timeWindow: 60_000 },
+  login: { max: 10_000, timeWindow: 60_000 },
+  signup: { max: 10_000, timeWindow: 60_000 },
+};
+
+export interface TestUser {
+  id: string;
+  /** Session cookie plus an allowed Origin, as a browser on the web app would send. */
+  headers: Record<string, string>;
+  inject: (opts: InjectOptions) => Promise<LightMyRequestResponse>;
+}
+
+/**
+ * Creates a user row and a real session directly (no password hashing, so it is fast).
+ * Requests go through the same cookie guard as production.
+ */
+export async function createTestUser(
+  app: FastifyInstance,
+  db: Db,
+  name: string,
+  config: AuthConfig = testAuthConfig,
+): Promise<TestUser> {
+  const [user] = await db
+    .insert(users)
+    .values({
+      email: `${name}@example.test`,
+      emailNormalized: `${name}@example.test`,
+      displayName: name,
+    })
+    .returning({ id: users.id });
+  if (!user) throw new Error('user insert failed');
+  const { token } = await createSession({ db, config, now: () => new Date() }, user.id, {
+    ip: null,
+    userAgent: null,
+  });
+  const headers = { cookie: `${sessionCookieName(config)}=${token}`, origin: TEST_ORIGIN };
+  return {
+    id: user.id,
+    headers,
+    inject: (opts) => app.inject({ ...opts, headers: { ...headers, ...(opts.headers ?? {}) } }),
   };
 }

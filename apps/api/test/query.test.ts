@@ -13,12 +13,24 @@ import { startTestDatabase, type TestDatabase } from '@finsmartdoc/db/testing';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server.js';
-import { MemoryQueue, MemoryStorage, coreFixture, multipartFile } from './helpers.js';
+import {
+  MemoryQueue,
+  MemoryStorage,
+  coreFixture,
+  createTestUser,
+  multipartFile,
+  testAuthConfig,
+  testRateLimits,
+  type TestUser,
+} from './helpers.js';
 
 let tdb: TestDatabase;
 const storage = new MemoryStorage();
 const embedder = new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS });
 const docIds: Record<string, string> = {};
+let alice: TestUser;
+let nobody: TestUser;
+let mallory: TestUser;
 
 async function appWith(llm: LlmProvider): Promise<FastifyInstance> {
   return buildServer({
@@ -27,9 +39,11 @@ async function appWith(llm: LlmProvider): Promise<FastifyInstance> {
     queue: new MemoryQueue(),
     embedder,
     llm,
+    now: () => new Date(),
     config: {
       maxUploadBytes: 10 * 1024 * 1024,
-      devUserId: 'alice',
+      auth: testAuthConfig,
+      rateLimits: testRateLimits,
       retrieval: { topK: 8, candidates: 40, rrfK: 60 },
     },
   });
@@ -54,13 +68,21 @@ interface QueryBody {
 beforeAll(async () => {
   tdb = await startTestDatabase();
   const app = await appWith(new FakeLlmProvider());
+  alice = await createTestUser(app, tdb.db, 'alice');
+  nobody = await createTestUser(app, tdb.db, 'nobody');
+  mallory = await createTestUser(app, tdb.db, 'mallory');
   // Upload through the API, then run what the worker would run.
   for (const [name, mime] of [
     ['lasku_fi.pdf', 'application/pdf'],
     ['sopimus_fi.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   ] as const) {
     const { payload, headers } = multipartFile(name, mime, await coreFixture(name));
-    const res = await app.inject({ method: 'POST', url: '/documents', payload, headers });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/documents',
+      payload,
+      headers: { ...headers, ...alice.headers },
+    });
     const { id } = res.json<{ id: string }>();
     docIds[name] = id;
     await ingestDocument({ db: tdb.db, storage, embedder }, id, {
@@ -77,6 +99,7 @@ describe('POST /query', () => {
   it('returns an answer with citations (document, location, snippet)', async () => {
     const app = await appWith(new FakeLlmProvider());
     const res = await app.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       payload: { question: 'Mikä on laskun eräpäivä?' },
@@ -102,6 +125,7 @@ describe('POST /query', () => {
   it('cites DOCX sections by heading and paragraph (restricted with documentIds)', async () => {
     const app = await appWith(new FakeLlmProvider());
     const res = await app.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       // The invoice mentions the reminder fee too, so restrict to the contract.
@@ -122,7 +146,7 @@ describe('POST /query', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/query',
-      headers: { 'x-user-id': 'nobody' },
+      headers: nobody.headers,
       payload: { question: 'What is the payment term?' },
     });
     expect(res.json<QueryBody>()).toMatchObject({
@@ -136,6 +160,7 @@ describe('POST /query', () => {
   it('logs every query in query_logs', async () => {
     const app = await appWith(new FakeLlmProvider());
     const res = await app.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       payload: { question: 'viivästyskorko' },
@@ -153,7 +178,12 @@ describe('POST /query', () => {
       { question: 'x', topK: 0 },
       { question: 'x', documentIds: ['not-a-uuid'] },
     ]) {
-      const res = await app.inject({ method: 'POST', url: '/query', payload });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/query',
+        payload,
+        headers: alice.headers,
+      });
       expect(res.statusCode, JSON.stringify(payload)).toBe(400);
     }
   });
@@ -167,6 +197,7 @@ describe('POST /query', () => {
       }),
     );
     const refused = await refusing.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       payload: { question: 'laskun eräpäivä' },
@@ -182,6 +213,7 @@ describe('POST /query', () => {
       }),
     );
     const unavailable = await down.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       payload: { question: 'laskun eräpäivä' },
@@ -194,6 +226,7 @@ describe('GET /chunks/:id', () => {
   it('returns the cited chunk with its full page text, and the highlight points into it', async () => {
     const app = await appWith(new FakeLlmProvider());
     const query = await app.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       payload: { question: 'Mikä on laskun eräpäivä?' },
@@ -201,7 +234,11 @@ describe('GET /chunks/:id', () => {
     const citation = query.json<QueryBody>().citations[0];
     if (!citation) throw new Error('no citation');
 
-    const res = await app.inject({ method: 'GET', url: `/chunks/${citation.chunkId}` });
+    const res = await app.inject({
+      method: 'GET',
+      url: `/chunks/${citation.chunkId}`,
+      headers: alice.headers,
+    });
     expect(res.statusCode).toBe(200);
     const body = res.json<{
       chunk: { content: string; charStart: number; charEnd: number };
@@ -217,6 +254,7 @@ describe('GET /chunks/:id', () => {
   it("returns 404 for another user's chunk", async () => {
     const app = await appWith(new FakeLlmProvider());
     const query = await app.inject({
+      headers: alice.headers,
       method: 'POST',
       url: '/query',
       payload: { question: 'laskun eräpäivä' },
@@ -225,7 +263,7 @@ describe('GET /chunks/:id', () => {
     const res = await app.inject({
       method: 'GET',
       url: `/chunks/${chunkId}`,
-      headers: { 'x-user-id': 'mallory' },
+      headers: mallory.headers,
     });
     expect(res.statusCode).toBe(404);
   });
