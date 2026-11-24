@@ -31,9 +31,10 @@ A local answer takes three steps:
    logged; `POST /query/local/:id/fail` records errors the browser hit.
 
 Safety and privacy:
-- The client only talks to loopback hosts (`localhost`, `127.0.0.1`, `[::1]`), and the
-  page CSP's `connect-src` allows exactly those, so excerpts never go to a third party
-  from this path. The server never learns or calls the user's model URL.
+- The client only talks to loopback hosts, and the page CSP's `connect-src` allows
+  `localhost` and `127.0.0.1` on any port, so excerpts never go to a third party from
+  this path. (CSP host sources cannot express IPv6 literals, so `[::1]` URLs are blocked
+  by the browser; use `localhost`.) The server never learns or calls the user's model URL.
 - The browser can lie about what the model said, but only about its own answer: it
   cannot read documents outside its access, citations to chunks that were not
   retrieved are dropped, and quotes are verified against the stored text.
