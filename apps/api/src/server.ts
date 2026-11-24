@@ -16,12 +16,14 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import type { AuthConfig } from './auth/config.js';
+import type { DemoLimits } from './demo/config.js';
 import { installAuthGuard } from './auth/guard.js';
 import { AppError } from './errors.js';
 import type { IngestQueue } from './queue.js';
 import { authRoutes } from './routes/auth.js';
 import { documentRoutes } from './routes/documents.js';
 import { healthRoutes } from './routes/health.js';
+import { modelRoutes } from './routes/models.js';
 import { queryRoutes } from './routes/query.js';
 
 export interface ServerDeps {
@@ -29,7 +31,10 @@ export interface ServerDeps {
   storage: ObjectStorage;
   queue: IngestQueue;
   embedder: EmbeddingProvider;
+  /** The local model (Ollama), no daily quota. */
   llm: LlmProvider;
+  /** The metered cloud model; null when no API key is configured. */
+  cloudLlm: LlmProvider | null;
   /** Injected clock, so session expiry and lockout are testable. */
   now: () => Date;
   config: {
@@ -37,6 +42,7 @@ export interface ServerDeps {
     retrieval: { topK: number; candidates: number; rrfK: number };
     auth: AuthConfig;
     rateLimits: RateLimits;
+    demo: DemoLimits;
   };
 }
 
@@ -50,6 +56,10 @@ export interface RateLimits {
   global: RateLimit;
   login: RateLimit;
   signup: RateLimit;
+  /** Guest accounts created per IP. */
+  guest: RateLimit;
+  /** Questions per IP, any model: protects the local model and query embeddings. */
+  query: RateLimit;
 }
 
 export interface ServerOptions {
@@ -126,6 +136,7 @@ export async function buildServer(
   await app.register(authRoutes, { deps });
   await app.register(documentRoutes, { deps });
   await app.register(queryRoutes, { deps });
+  await app.register(modelRoutes, { deps });
 
   return app;
 }

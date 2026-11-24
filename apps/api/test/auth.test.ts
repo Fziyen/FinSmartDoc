@@ -13,6 +13,7 @@ import {
   MemoryStorage,
   TEST_ORIGIN,
   testAuthConfig,
+  testDemoLimits,
   testRateLimits,
 } from './helpers.js';
 
@@ -41,11 +42,13 @@ async function makeApp(
     embedder: new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS }),
     llm: new FakeLlmProvider(),
     now: () => clock,
+    cloudLlm: null,
     config: {
       maxUploadBytes: 1024 * 1024,
       retrieval: { topK: 8, candidates: 40, rrfK: 60 },
       auth: { ...testAuthConfig, ...overrides.auth },
       rateLimits: { ...testRateLimits, ...overrides.rateLimits },
+      demo: testDemoLimits,
     },
   });
 }

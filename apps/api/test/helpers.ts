@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { ObjectNotFoundError, type ObjectStorage } from '@finsmartdoc/storage';
@@ -5,8 +6,10 @@ import type { IngestDocumentJob } from '@finsmartdoc/core';
 import { users, type Db } from '@finsmartdoc/db';
 import type { FastifyInstance, InjectOptions, LightMyRequestResponse } from 'fastify';
 import { sessionCookieName, type AuthConfig } from '../src/auth/config.js';
+import { deriveAuthKeys } from '../src/auth/crypto.js';
 import { createSession } from '../src/auth/sessions.js';
 import type { IngestQueue } from '../src/queue.js';
+import type { DemoLimits } from '../src/demo/config.js';
 import type { RateLimits } from '../src/server.js';
 
 export class MemoryStorage implements ObjectStorage {
@@ -88,6 +91,7 @@ export const testAuthConfig: AuthConfig = {
   lockoutThreshold: 5,
   lockoutMs: 15 * 60_000,
   signupEnabled: true,
+  keys: deriveAuthKeys(randomBytes(32)),
 };
 
 /** High enough that ordinary tests never trip them; auth tests override. */
@@ -95,6 +99,34 @@ export const testRateLimits: RateLimits = {
   global: { max: 10_000, timeWindow: 60_000 },
   login: { max: 10_000, timeWindow: 60_000 },
   signup: { max: 10_000, timeWindow: 60_000 },
+  guest: { max: 10_000, timeWindow: 60_000 },
+  query: { max: 10_000, timeWindow: 60_000 },
+};
+
+/** Generous by default; quota tests override single fields. */
+export const testDemoLimits: DemoLimits = {
+  guest: {
+    enabled: true,
+    ttlMs: 24 * 3_600_000,
+    maxActive: 1000,
+    cloudPerDay: 5,
+    maxDocuments: 3,
+    maxUploadBytes: 5 * 1024 * 1024,
+    uploadsPerDay: 1000,
+  },
+  member: {
+    cloudPerDay: 1000,
+    maxDocuments: 1000,
+    maxUploadBytes: 50 * 1024 * 1024,
+    uploadsPerDay: 1000,
+  },
+  cloud: {
+    perIpPerDay: 1000,
+    perUserPerMinute: 1000,
+    globalPerDay: 1000,
+    globalTokensPerDay: 100_000_000,
+    maxTopK: 6,
+  },
 };
 
 export interface TestUser {

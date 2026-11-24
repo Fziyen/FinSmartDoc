@@ -22,6 +22,20 @@
       "when": 1795522964571,
       "tag": "0002_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795524143630,
+      "tag": "0003_two_factor",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795524476434,
+      "tag": "0004_demo_mode",
+      "breakpoints": true
     }
   ]
 }

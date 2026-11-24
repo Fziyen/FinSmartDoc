@@ -15,7 +15,9 @@ import {
 import { documentObjectKey } from '@finsmartdoc/storage';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { requireUser } from '../auth/guard.js';
+import { actorOf, requireUser } from '../auth/guard.js';
+import { DEMO_OWNER_ID } from '../demo/config.js';
+import { checkUploadAllowed, recordUpload } from '../demo/quota.js';
 import {
   badRequest,
   conflict,
@@ -41,6 +43,8 @@ const DocumentSummary = z.object({
   processedAt: z.date().nullable(),
   chunkCount: z.number(),
   isOwner: z.boolean(),
+  /** Part of the shared demo library (read-only for everyone). */
+  isSample: z.boolean(),
 });
 
 const IngestionRunSchema = z.object({
@@ -87,11 +91,14 @@ const summaryColumns = {
   chunkCount: sql<number>`(select count(*)::int from chunks c where c.document_id = "documents"."id")`,
 };
 
+const isSampleColumn = sql<boolean>`(${documents.ownerId} = ${DEMO_OWNER_ID})`.as('is_sample');
+
 const isOwnerColumn = (user: UserContext) =>
   sql<boolean>`(${documents.ownerId} = ${user.userId})`.as('is_owner');
 
 export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { deps }) => {
   const { db, storage, queue, config } = deps;
+  const quotaDeps = { db, limits: config.demo, now: deps.now };
 
   app.post(
     '/documents',
@@ -102,6 +109,9 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     },
     async (request, reply) => {
       const user = requireUser(request);
+      const actor = actorOf(request);
+      // Count limits first, before reading the body.
+      await checkUploadAllowed(quotaDeps, actor, 0);
       const file = await request.file();
       if (!file) throw badRequest('Expected a multipart "file" field');
 
@@ -113,6 +123,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         throw err;
       }
       if (bytes.byteLength === 0) throw badRequest('The uploaded file is empty');
+      await checkUploadAllowed(quotaDeps, actor, bytes.byteLength);
 
       const filename = file.filename || 'upload';
       const mimeType = detectFileType(bytes, filename, file.mimetype);
@@ -157,6 +168,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         throw err;
       }
 
+      await recordUpload(db, actor, deps.now());
       request.log.info(
         { documentId: id, mimeType, sizeBytes: bytes.byteLength },
         'document uploaded',
@@ -171,7 +183,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     async (request) => {
       const user = requireUser(request);
       const rows = await db
-        .select({ ...summaryColumns, isOwner: isOwnerColumn(user) })
+        .select({ ...summaryColumns, isOwner: isOwnerColumn(user), isSample: isSampleColumn })
         .from(documents)
         .where(canReadDocument(user))
         .orderBy(desc(documents.createdAt))
@@ -191,7 +203,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     async (request) => {
       const user = requireUser(request);
       const [doc] = await db
-        .select({ ...summaryColumns, isOwner: isOwnerColumn(user) })
+        .select({ ...summaryColumns, isOwner: isOwnerColumn(user), isSample: isSampleColumn })
         .from(documents)
         .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
       if (!doc) throw notFound('Document');

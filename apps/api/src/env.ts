@@ -2,6 +2,8 @@ import { embeddingEnvSchema, llmEnvSchema, parseEnv, retrievalEnvSchema } from '
 import { storageEnvSchema } from '@finsmartdoc/storage';
 import { z } from 'zod';
 import type { AuthConfig } from './auth/config.js';
+import { deriveAuthKeys, parseMasterKey } from './auth/crypto.js';
+import type { DemoLimits } from './demo/config.js';
 import type { RateLimits } from './server.js';
 
 const EnvSchema = z.object({
@@ -28,6 +30,8 @@ const EnvSchema = z.object({
     )
     .pipe(z.array(z.url()).min(1)),
   AUTH_COOKIE_SECURE: z.stringbool().default(true),
+  /** 32 random bytes, base64. Encrypts 2FA secrets; 2FA is unavailable without it. */
+  AUTH_ENCRYPTION_KEY: z.string().optional(),
   AUTH_SIGNUP_ENABLED: z.stringbool().default(true),
   SESSION_IDLE_HOURS: z.coerce
     .number()
@@ -45,6 +49,28 @@ const EnvSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   SIGNUP_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(10),
+  QUERY_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
+  // --- demo mode: guests, sample library, cloud-model quotas (ADR 0009) ---
+  GUEST_ENABLED: z.stringbool().default(true),
+  GUEST_TTL_HOURS: z.coerce
+    .number()
+    .positive()
+    .max(24 * 7)
+    .default(24),
+  GUEST_MAX_ACTIVE: z.coerce.number().int().positive().default(200),
+  GUEST_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(5),
+  GUEST_CLOUD_PER_DAY: z.coerce.number().int().min(0).default(5),
+  GUEST_MAX_DOCUMENTS: z.coerce.number().int().min(0).default(3),
+  GUEST_MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
+  GUEST_UPLOADS_PER_DAY: z.coerce.number().int().min(0).default(5),
+  MEMBER_CLOUD_PER_DAY: z.coerce.number().int().min(0).default(25),
+  MEMBER_MAX_DOCUMENTS: z.coerce.number().int().min(0).default(50),
+  MEMBER_UPLOADS_PER_DAY: z.coerce.number().int().min(0).default(30),
+  CLOUD_PER_IP_PER_DAY: z.coerce.number().int().min(0).default(40),
+  CLOUD_PER_USER_PER_MINUTE: z.coerce.number().int().positive().default(3),
+  CLOUD_GLOBAL_PER_DAY: z.coerce.number().int().min(0).default(300),
+  CLOUD_GLOBAL_TOKENS_PER_DAY: z.coerce.number().int().min(0).default(1_500_000),
+  CLOUD_MAX_TOP_K: z.coerce.number().int().min(1).max(20).default(6),
   /** Fastify trustProxy: 'loopback' trusts X-Forwarded-For from the local Next proxy only. */
   TRUST_PROXY: z.string().default('loopback'),
   ...storageEnvSchema.shape,
@@ -68,6 +94,7 @@ export function toAuthConfig(env: ApiEnv): AuthConfig {
     lockoutThreshold: env.AUTH_LOCKOUT_THRESHOLD,
     lockoutMs: env.AUTH_LOCKOUT_MINUTES * 60_000,
     signupEnabled: env.AUTH_SIGNUP_ENABLED,
+    keys: env.AUTH_ENCRYPTION_KEY ? deriveAuthKeys(parseMasterKey(env.AUTH_ENCRYPTION_KEY)) : null,
   };
 }
 
@@ -76,6 +103,35 @@ export function toRateLimits(env: ApiEnv): RateLimits {
     global: { max: env.RATE_LIMIT_PER_MINUTE, timeWindow: 60_000 },
     login: { max: env.LOGIN_RATE_LIMIT_PER_MINUTE, timeWindow: 60_000 },
     signup: { max: env.SIGNUP_RATE_LIMIT_PER_HOUR, timeWindow: HOUR },
+    guest: { max: env.GUEST_RATE_LIMIT_PER_HOUR, timeWindow: HOUR },
+    query: { max: env.QUERY_RATE_LIMIT_PER_MINUTE, timeWindow: 60_000 },
+  };
+}
+
+export function toDemoLimits(env: ApiEnv): DemoLimits {
+  return {
+    guest: {
+      enabled: env.GUEST_ENABLED,
+      ttlMs: env.GUEST_TTL_HOURS * HOUR,
+      maxActive: env.GUEST_MAX_ACTIVE,
+      cloudPerDay: env.GUEST_CLOUD_PER_DAY,
+      maxDocuments: env.GUEST_MAX_DOCUMENTS,
+      maxUploadBytes: Math.min(env.GUEST_MAX_UPLOAD_MB * 1024 * 1024, env.MAX_UPLOAD_BYTES),
+      uploadsPerDay: env.GUEST_UPLOADS_PER_DAY,
+    },
+    member: {
+      cloudPerDay: env.MEMBER_CLOUD_PER_DAY,
+      maxDocuments: env.MEMBER_MAX_DOCUMENTS,
+      maxUploadBytes: env.MAX_UPLOAD_BYTES,
+      uploadsPerDay: env.MEMBER_UPLOADS_PER_DAY,
+    },
+    cloud: {
+      perIpPerDay: env.CLOUD_PER_IP_PER_DAY,
+      perUserPerMinute: env.CLOUD_PER_USER_PER_MINUTE,
+      globalPerDay: env.CLOUD_GLOBAL_PER_DAY,
+      globalTokensPerDay: env.CLOUD_GLOBAL_TOKENS_PER_DAY,
+      maxTopK: env.CLOUD_MAX_TOP_K,
+    },
   };
 }
 

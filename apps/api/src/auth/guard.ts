@@ -2,6 +2,8 @@ import cookie from '@fastify/cookie';
 import { userContextFor, type UserContext } from '@finsmartdoc/core';
 import type { Db } from '@finsmartdoc/db';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { SAMPLES_PRINCIPAL } from '../demo/config.js';
+import type { Actor } from '../demo/quota.js';
 import { AppError } from '../errors.js';
 import { sessionCookieName, type AuthConfig } from './config.js';
 import { validateSession, type ActiveSession, type ClientInfo } from './sessions.js';
@@ -29,7 +31,8 @@ export function clientInfo(request: FastifyRequest): ClientInfo {
 /** The signed-in user's access context. Routes call this; it cannot return a guest. */
 export function requireUser(request: FastifyRequest): UserContext {
   if (!request.auth) throw unauthorized();
-  return userContextFor(request.auth.user.id);
+  // Everyone can read the shared demo samples, through the same SQL access rule.
+  return userContextFor(request.auth.user.id, [SAMPLES_PRINCIPAL]);
 }
 
 export function readSessionToken(request: FastifyRequest, config: AuthConfig): string | null {
@@ -88,4 +91,10 @@ export async function installAuthGuard(
     request.auth = token ? await validateSession(deps, token) : null;
     if (!request.auth && request.routeOptions.config.public !== true) throw unauthorized();
   });
+}
+
+/** Who is acting, for quotas: account, its tier and client IP. */
+export function actorOf(request: FastifyRequest): Actor {
+  if (!request.auth) throw unauthorized();
+  return { id: request.auth.user.id, kind: request.auth.user.kind, ip: request.ip };
 }

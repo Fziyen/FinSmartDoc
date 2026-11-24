@@ -1,3 +1,5 @@
+import type { AuthKeys } from './crypto.js';
+
 export interface AuthConfig {
   /** A session ends after this long without a request (sliding). */
   sessionIdleMs: number;
@@ -14,6 +16,8 @@ export interface AuthConfig {
   lockoutThreshold: number;
   lockoutMs: number;
   signupEnabled: boolean;
+  /** Subkeys from AUTH_ENCRYPTION_KEY; null disables 2FA (it cannot store secrets). */
+  keys: AuthKeys | null;
 }
 
 export const SESSION_COOKIE_SECURE = '__Host-fsd_session';
@@ -21,4 +25,11 @@ export const SESSION_COOKIE_INSECURE = 'fsd_session';
 
 export function sessionCookieName(config: Pick<AuthConfig, 'cookieSecure'>): string {
   return config.cookieSecure ? SESSION_COOKIE_SECURE : SESSION_COOKIE_INSECURE;
+}
+
+export const MFA_COOKIE_SECURE = '__Host-fsd_mfa';
+export const MFA_COOKIE_INSECURE = 'fsd_mfa';
+
+export function mfaCookieName(config: Pick<AuthConfig, 'cookieSecure'>): string {
+  return config.cookieSecure ? MFA_COOKIE_SECURE : MFA_COOKIE_INSECURE;
 }
