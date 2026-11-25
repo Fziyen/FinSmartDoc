@@ -1,6 +1,7 @@
 'use client';
 
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { FileKind } from '../../lib/format';
 import type { DocumentStatus } from '../../lib/types';
 import { useI18n } from './i18n';
 
@@ -129,9 +130,19 @@ export function Switch({
 }
 
 /** Small file-type label used in tables. */
-export function FileTile({ kind }: { kind: 'PDF' | 'DOCX' }) {
+const TAG_CLASS: Record<FileKind, string> = {
+  PDF: 'bg-tag-pdf-soft text-tag-pdf border-tag-pdf/25',
+  DOCX: 'bg-tag-doc-soft text-tag-doc border-tag-doc/25',
+  XLSX: 'bg-tag-xls-soft text-tag-xls border-tag-xls/25',
+  CSV: 'bg-tag-csv-soft text-tag-csv border-tag-csv/25',
+};
+
+/** File format tag, coloured per format so a list can be scanned at a glance. */
+export function FileTile({ kind }: { kind: FileKind }) {
   return (
-    <span className="inline-flex h-5 w-10 shrink-0 items-center justify-center rounded-[3px] border border-line-strong font-mono text-[10px] font-medium text-fg-subtle">
+    <span
+      className={`inline-flex h-5 w-11 shrink-0 items-center justify-center rounded-[4px] border font-mono text-[10px] font-semibold tracking-wide ${TAG_CLASS[kind]}`}
+    >
       {kind}
     </span>
   );

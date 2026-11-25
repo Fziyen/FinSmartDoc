@@ -40,7 +40,11 @@ describe('formatRelativeTime', () => {
 });
 
 describe('fileKind', () => {
-  it('labels PDF and DOCX', () => {
+  it('labels PDF, DOCX, XLSX and CSV', () => {
+    expect(fileKind('text/csv')).toBe('CSV');
+    expect(fileKind('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')).toBe(
+      'XLSX',
+    );
     expect(fileKind('application/pdf')).toBe('PDF');
     expect(
       fileKind('application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
