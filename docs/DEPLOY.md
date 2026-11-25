@@ -1,5 +1,8 @@
 # Deploying FinSmartDoc
 
+> For a serverless deployment with no server (Vercel, Neon and Vercel Blob), see
+> [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md).
+
 The production setup runs the whole stack on one Linux server with Docker Compose:
 
 ```
