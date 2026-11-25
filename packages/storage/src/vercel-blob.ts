@@ -51,6 +51,12 @@ export function createVercelBlobStorage(
       return new Uint8Array(await new Response(res.stream).arrayBuffer());
     },
 
+    async openStream(key) {
+      const res = await api.get(key, { access: 'private', token, useCache: false });
+      if (res?.statusCode !== 200) throw new ObjectNotFoundError(key);
+      return res.stream;
+    },
+
     async delete(key) {
       // del() does not throw for missing blobs, like S3's DeleteObject.
       await api.del(key, { token });
