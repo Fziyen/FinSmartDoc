@@ -1,5 +1,5 @@
 /**
- * Generates the PDF and DOCX test fixtures in packages/core/test/fixtures.
+ * Generates the PDF, DOCX, XLSX and CSV test fixtures in packages/core/test/fixtures.
  * All content is invented. Run with `pnpm fixtures`; the outputs are committed,
  * so tests do not depend on this script.
  *
@@ -11,10 +11,14 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
+  makeCsv,
   makeDocx,
   makePdf,
+  makeXlsx,
   type DocxBlock,
   type PdfPage,
+  type SheetCell,
+  type SheetSpec,
 } from '../packages/eval/src/corpus/builders.js';
 
 const OUT_DIR = fileURLToPath(new URL('../packages/core/test/fixtures/', import.meta.url));
@@ -180,6 +184,75 @@ const techSpecEn: DocxBlock[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Spreadsheets
+// ---------------------------------------------------------------------------
+
+const CUSTOMERS = [
+  'Kuvitteellinen Kauppa Oy',
+  'Esimerkkirakennus Oy',
+  'Testilogistiikka Ab',
+  'Mallikone Oy',
+  'Keksitty Konsultointi Oy',
+];
+
+// Invoice ledger: header in row 1, invoices in rows 2–42, row 20 left empty.
+const invoiceRows: SheetCell[][] = [
+  ['Laskunumero', 'Asiakas', 'Summa (€)', 'Eräpäivä', 'Maksettu'],
+];
+for (let i = 0; i < 40; i++) {
+  if (i === 18) {
+    invoiceRows.push([]);
+    continue;
+  }
+  const number = `2026-${String(101 + i).padStart(4, '0')}`;
+  const customer = CUSTOMERS[i % CUSTOMERS.length] ?? '';
+  const amount = Math.round((850 + ((i * 377) % 5200)) * 100) / 100 + (i % 4) * 0.25;
+  const due = new Date(Date.UTC(2026, 9 + Math.floor(i / 15), 1 + ((i * 3) % 28)));
+  invoiceRows.push([number, customer, amount, due, i % 3 !== 0]);
+}
+// The invoice from lasku_fi.pdf, so a question can be answered from either file.
+invoiceRows.push([
+  '2026-0142',
+  'Kuvitteellinen Kauppa Oy',
+  6224.8,
+  new Date(Date.UTC(2026, 11, 14)),
+  false,
+]);
+
+const laskutFi: SheetSpec[] = [
+  { name: 'Laskut', rows: invoiceRows },
+  {
+    // Header in row 2, after an empty first row.
+    name: 'Yhteystiedot',
+    rows: [
+      [],
+      ['Yritys', 'Yhteyshenkilö', 'Puhelin', 'Sähköposti'],
+      ['Kuvitteellinen Kauppa Oy', 'Maija Esimerkki', '+358 40 000 0001', 'maija@example.com'],
+      ['Mallikone Oy', 'Pekka Testinen', '+358 40 000 0002', 'pekka@example.com'],
+      ['Testilogistiikka Ab', 'Anna Exempel', '+358 40 000 0003', 'anna@example.com'],
+    ],
+  },
+  { name: 'Muistiinpanot', rows: [] },
+];
+
+const budgetEn: string[][] = [
+  ['Department', 'Cost centre', 'Budget 2026 (EUR)', 'Notes'],
+  ['Customer Support', 'CC-410', '182500', 'Includes two new hires, starting in March'],
+  ['Engineering', 'CC-200', '1240000', 'Cloud hosting moves to the "EU North" region'],
+  ['Marketing', 'CC-300', '96000', 'Trade fair in Tampere\nand two webinars'],
+  ['Finance', 'CC-100', '143000', ''],
+  ['Facilities', 'CC-500', '210750', 'Office lease renewed until 2028'],
+];
+
+const kostnaderSv: string[][] = [
+  ['Kostnadsställe', 'Beskrivning', 'Belopp (€)', 'Datum'],
+  ['Molntjänst', 'Drift av molntjänst november 2026', '2 400,00', '20.11.2026'],
+  ['Användarstöd', 'Användarstöd 8 h à 95,00 €', '760,00', '20.11.2026'],
+  ['Utbildning', 'Utbildning för nya användare i Vasa', '1 150,00', '27.11.2026'],
+  ['Resor', 'Resa Vasa–Mariehamn för kundmöte', '318,40', '02.12.2026'],
+];
+
+// ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
   await mkdir(OUT_DIR, { recursive: true });
@@ -191,6 +264,9 @@ async function main(): Promise<void> {
     ['tech_spec_en.docx', makeDocx('Technical Specification', techSpecEn)],
     ['faktura_sv.pdf', makePdf('Faktura 2026-0377', fakturaSv)],
     ['avtal_sv.docx', makeDocx('Serviceavtal', avtalSv)],
+    ['laskut_fi.xlsx', makeXlsx(laskutFi)],
+    ['budget_en.csv', Promise.resolve(makeCsv(budgetEn))],
+    ['kostnader_sv.csv', Promise.resolve(makeCsv(kostnaderSv, ';'))],
   ];
   for (const [name, bytes] of outputs) {
     await writeFile(`${OUT_DIR}${name}`, await bytes);

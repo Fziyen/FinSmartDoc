@@ -50,9 +50,16 @@ export function locationLabel(
   chunk: Pick<
     RankedChunk,
     'pageNumber' | 'headingPath' | 'sectionHeading' | 'paragraphStart' | 'paragraphEnd'
-  >,
+  > &
+    Partial<Pick<RankedChunk, 'sheetName' | 'rowStart' | 'rowEnd'>>,
 ): string {
   if (chunk.pageNumber !== null) return `p. ${chunk.pageNumber}`;
+  if (chunk.rowStart !== null && chunk.rowStart !== undefined) {
+    // Spreadsheet row numbers, as Excel shows them. CSV has no sheet name.
+    const end = chunk.rowEnd ?? chunk.rowStart;
+    const rows = end === chunk.rowStart ? `row ${end}` : `rows ${chunk.rowStart}–${end}`;
+    return chunk.sheetName ? `${chunk.sheetName}, ${rows}` : rows.replace(/^r/, 'R');
+  }
   const section = chunk.sectionHeading ?? 'Introduction';
   if (chunk.paragraphStart === null || chunk.paragraphEnd === null) return `§ ${section}`;
   // Paragraph numbers are shown 1-based to people.

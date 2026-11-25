@@ -13,12 +13,14 @@ import { FIXTURES, loadFixture, mimeFor } from './helpers.js';
  *   alice: lasku_fi.pdf, contract_en.pdf, sopimus_fi.docx, and a document still processing
  *   bob:   tech_spec_en.docx
  *   sven:  faktura_sv.pdf, avtal_sv.docx (kept apart so alice's rankings stay fixed)
+ *   carla: laskut_fi.xlsx, budget_en.csv, kostnader_sv.csv (spreadsheets)
  */
 let tdb: TestDatabase;
 const embedder = new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS });
 const alice = userContextFor('alice');
 const bob = userContextFor('bob');
 const sven = userContextFor('sven');
+const carla = userContextFor('carla');
 const ids: Record<string, string> = {};
 
 async function seed(owner: string, fixture: string, ingest = true): Promise<string> {
@@ -55,6 +57,9 @@ beforeAll(async () => {
   ids.techSpec = await seed('bob', FIXTURES.techSpecEnDocx);
   ids.faktura = await seed('sven', FIXTURES.fakturaSvPdf);
   ids.avtal = await seed('sven', FIXTURES.avtalSvDocx);
+  ids.laskut = await seed('carla', FIXTURES.laskutFiXlsx);
+  ids.budget = await seed('carla', FIXTURES.budgetEnCsv);
+  ids.kostnader = await seed('carla', FIXTURES.kostnaderSvCsv);
   // Uploaded but not processed yet: must never be retrieved.
   ids.pending = await seed('alice', FIXTURES.mixedPdf, false);
 });
@@ -135,6 +140,48 @@ describe('retrieve', () => {
       paragraphStart: 0,
       paragraphEnd: 1,
     });
+  });
+
+  it('returns sheet citation metadata for an XLSX row (sheet name and row range)', async () => {
+    const { chunks } = await retrieve(deps(), 'Mikä on laskun 2026-0142 eräpäivä?', carla, {
+      documentIds: [ids.laskut ?? ''],
+    });
+    const hit = chunks.find((c) => c.content.includes('Laskunumero: 2026-0142'));
+    expect(hit).toMatchObject({
+      documentId: ids.laskut,
+      pageNumber: null,
+      sectionHeading: null,
+      sheetName: 'Laskut',
+      rowEnd: 42,
+    });
+    expect(hit?.content).toContain('Eräpäivä: 2026-12-14');
+    expect(hit?.textRank).toBe(1);
+  });
+
+  it('finds CSV rows by column label and value, with English stemming', async () => {
+    const { chunks } = await retrieve(deps(), 'What budget does Customer Support have?', carla);
+    const textTop = chunks.find((c) => c.textRank === 1);
+    expect(textTop).toMatchObject({
+      documentId: ids.budget,
+      sheetName: null,
+      rowStart: 2,
+      rowEnd: 6,
+      language: 'en',
+    });
+  });
+
+  it('finds Swedish CSV rows ("utbildningen" ↔ "Utbildning")', async () => {
+    const { chunks } = await retrieve(deps(), 'Vad kostade utbildningen?', carla, {
+      documentIds: [ids.kostnader ?? ''],
+    });
+    expect(chunks[0]).toMatchObject({ documentId: ids.kostnader, language: 'sv', rowStart: 2 });
+    expect(chunks[0]?.content).toContain('Belopp (€): 1 150,00');
+  });
+
+  it('keeps spreadsheets private to their owner', async () => {
+    const { chunks } = await retrieve(deps(), 'Laskunumero eräpäivä budget', alice);
+    expect(docIds(chunks).has(ids.laskut ?? '')).toBe(false);
+    expect(docIds(chunks).has(ids.budget ?? '')).toBe(false);
   });
 
   describe('access filtering (inside SQL)', () => {

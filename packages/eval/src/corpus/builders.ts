@@ -1,5 +1,5 @@
 /**
- * Deterministic PDF and DOCX builders for test fixtures and the eval corpus.
+ * Deterministic PDF, DOCX, XLSX and CSV builders for test fixtures and the eval corpus.
  *
  * PDF: a page is a list of paragraphs; paragraphs are word-wrapped. A literal "\n"
  * inside a paragraph forces a line break (used to test line-end hyphen handling).
@@ -16,6 +16,7 @@ import {
   WidthType,
 } from 'docx';
 import { PDFDocument, StandardFonts, type PDFFont } from 'pdf-lib';
+import writeXlsxFile, { type Row as XlsxRow } from 'write-excel-file/node';
 
 const FIXED_DATE = new Date('2026-01-01T00:00:00Z');
 const PAGE = { width: 595, height: 842, margin: 64 };
@@ -117,4 +118,40 @@ export async function makeDocx(title: string, blocks: readonly DocxBlock[]): Pro
     sections: [{ children: toDocxChildren(blocks) }],
   });
   return new Uint8Array(await Packer.toBuffer(doc));
+}
+
+// ---------------------------------------------------------------------------
+// Spreadsheets
+// ---------------------------------------------------------------------------
+
+export type SheetCell = string | number | boolean | Date | null;
+
+export interface SheetSpec {
+  name: string;
+  /** Row i is spreadsheet row i + 1; null cells and empty rows are kept as gaps. */
+  rows: readonly (readonly SheetCell[])[];
+}
+
+/** XLSX with one worksheet per spec. Dates are written as real date cells. */
+export async function makeXlsx(sheets: readonly SheetSpec[]): Promise<Uint8Array> {
+  const buffer = await writeXlsxFile(
+    sheets.map((sheet) => ({
+      sheet: sheet.name,
+      // write-excel-file needs at least one cell per row and per sheet.
+      data: (sheet.rows.length > 0 ? sheet.rows : [[]]).map((row): XlsxRow =>
+        row.length > 0
+          ? row.map((cell) => (cell instanceof Date ? { value: cell, format: 'yyyy-mm-dd' } : cell))
+          : [null],
+      ),
+    })),
+  ).toBuffer();
+  return new Uint8Array(buffer);
+}
+
+/** RFC 4180 CSV (CRLF line ends, quotes only where needed), UTF-8 without BOM. */
+export function makeCsv(rows: readonly (readonly string[])[], delimiter = ','): Uint8Array {
+  const quote = (value: string) =>
+    value.includes(delimiter) || /["\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  const text = rows.map((row) => row.map(quote).join(delimiter)).join('\r\n') + '\r\n';
+  return new TextEncoder().encode(text);
 }

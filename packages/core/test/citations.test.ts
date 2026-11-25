@@ -21,6 +21,9 @@ function chunk(overrides: Partial<RankedChunk>): RankedChunk {
     sectionHeading: null,
     paragraphStart: null,
     paragraphEnd: null,
+    sheetName: null,
+    rowStart: null,
+    rowEnd: null,
     charStart: 100,
     charEnd: 200,
     language: 'fi',
@@ -194,5 +197,41 @@ describe('prompt', () => {
       '§ 3.2 Viivästyskorko, ¶ 1–4',
     );
     expect(locationLabel({ ...c2, sectionHeading: null })).toBe('§ Introduction, ¶ 2');
+  });
+
+  it('labels spreadsheet rows with the sheet name (CSV has none)', () => {
+    const sheet = { ...c1, pageNumber: null, sheetName: 'Myynti', rowStart: 2, rowEnd: 14 };
+    expect(locationLabel(sheet)).toBe('Myynti, rows 2–14');
+    expect(locationLabel({ ...sheet, rowEnd: 2 })).toBe('Myynti, row 2');
+    expect(locationLabel({ ...sheet, sheetName: null })).toBe('Rows 2–14');
+  });
+
+  it('carries the sheet location into resolved citations', () => {
+    const content = 'Asiakas: Kuvitteellinen Kauppa Oy | Summa: 6224.8 | Eräpäivä: 2026-12-14';
+    const sheet = chunk({
+      pageNumber: null,
+      sheetName: 'Laskut',
+      rowStart: 3,
+      rowEnd: 3,
+      charStart: 80,
+      charEnd: 80 + content.length,
+      content,
+    });
+    const { citations } = resolveCitations(
+      {
+        found: true,
+        answer: 'Eräpäivä on 14.12.2026 [C1].',
+        citations: [{ chunk: 'C1', quote: 'Eräpäivä: 2026-12-14' }],
+      },
+      [sheet],
+    );
+    expect(citations[0]).toMatchObject({
+      sheetName: 'Laskut',
+      rowStart: 3,
+      rowEnd: 3,
+      location: 'Laskut, row 3',
+      quoteVerified: true,
+      highlight: { charStart: 80 + content.indexOf('Eräpäivä:'), charEnd: 80 + content.length },
+    });
   });
 });

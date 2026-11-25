@@ -113,6 +113,55 @@ describe('ingestDocument', () => {
     });
   });
 
+  it('stores XLSX sheets with row numbers, cells and row-range chunks', async () => {
+    const id = await createDocument(FIXTURES.laskutFiXlsx);
+    const outcome = await ingestDocument(deps(), id, options);
+    expect(outcome).toMatchObject({ status: 'succeeded', unitCount: 2 });
+    const units = await tdb.db
+      .select()
+      .from(documentUnits)
+      .where(eq(documentUnits.documentId, id))
+      .orderBy(asc(documentUnits.ordinal));
+    expect(units.map((u) => [u.kind, u.sheetName, u.pageNumber])).toEqual([
+      ['sheet', 'Laskut', null],
+      ['sheet', 'Yhteystiedot', null],
+    ]);
+    const [laskut] = units;
+    expect(laskut?.sheetColumns).toEqual([
+      'Laskunumero',
+      'Asiakas',
+      'Summa (€)',
+      'Eräpäivä',
+      'Maksettu',
+    ]);
+    expect(laskut?.rowNumbers?.length).toBe(laskut?.sheetCells?.length);
+    expect(laskut?.paragraphOffsets?.length).toBe(laskut?.rowNumbers?.length);
+
+    const rows = await tdb.db
+      .select()
+      .from(chunks)
+      .where(eq(chunks.documentId, id))
+      .orderBy(asc(chunks.chunkIndex));
+    for (const c of rows) {
+      const unit = units.find((u) => u.id === c.unitId);
+      expect(unit?.text.slice(c.charStart, c.charEnd)).toBe(c.content);
+      expect(c.sheetName).toBe(unit?.sheetName);
+      expect(c.rowStart).toBeTypeOf('number');
+      expect(c.rowEnd).toBeGreaterThanOrEqual(c.rowStart ?? Infinity);
+    }
+    expect(rows[0]).toMatchObject({ rowStart: 2, tsConfig: 'finnish' });
+  });
+
+  it('stores a CSV as one unnamed sheet', async () => {
+    const id = await createDocument(FIXTURES.budgetEnCsv);
+    await ingestDocument(deps(), id, options);
+    const units = await tdb.db.select().from(documentUnits).where(eq(documentUnits.documentId, id));
+    expect(units).toHaveLength(1);
+    expect(units[0]).toMatchObject({ kind: 'sheet', sheetName: null, rowNumbers: [2, 3, 4, 5, 6] });
+    const [doc] = await tdb.db.select().from(documents).where(eq(documents.id, id));
+    expect(doc).toMatchObject({ status: 'ready', language: 'en', pageCount: null });
+  });
+
   it('records per-stage timings and token usage in ingestion_runs', async () => {
     const id = await createDocument(FIXTURES.contractEnPdf);
     const outcome = await ingestDocument(deps(), id, options);

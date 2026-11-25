@@ -10,12 +10,17 @@ import type { ParsedUnit } from '../parsing/types.js';
 /**
  * Structure-aware chunker (see docs/PLAN.md §5).
  *
- *  1. Chunks never cross a unit (PDF page / DOCX section), so every citation has one location.
+ *  1. Chunks never cross a unit (PDF page / DOCX section / sheet), so every citation has one
+ *     location.
  *  2. Text is cut into "atoms": sentences inside paragraphs (Intl.Segmenter), with a hard
  *     split at whitespace for sentences longer than `maxChars`.
  *  3. Atoms are packed greedily up to `targetChars` (never above `maxChars`).
  *  4. Consecutive chunks overlap by whole sentences, at most `overlapChars`.
  *  5. A short tail is merged into the previous chunk of the same unit.
+ *
+ * Sheet units are packed by whole rows instead (see `sheetSpans`): a row is one record,
+ * and every row line already repeats the column labels, so no sentence splitting or
+ * overlap is needed.
  *
  * Invariant: unit.text.slice(charStart, charEnd) === content.
  * Pure function: no I/O, deterministic for the same input and options.
@@ -44,6 +49,11 @@ export interface ChunkDraft {
   sectionHeading: string | null;
   paragraphStart: number | null;
   paragraphEnd: number | null;
+  /** Sheet units: XLSX sheet name (null for CSV). */
+  sheetName: string | null;
+  /** Sheet units: first and last spreadsheet row number (1-based, inclusive). */
+  rowStart: number | null;
+  rowEnd: number | null;
   charStart: number;
   charEnd: number;
   content: string;
@@ -89,7 +99,11 @@ export function chunkDocument(
 
   const chunks: ChunkDraft[] = [];
   for (const unit of units) {
-    for (const span of chunkSpans(unit.text, segmenter, options)) {
+    const spans =
+      unit.kind === 'sheet'
+        ? sheetSpans(unit.text, unit.rowOffsets, options)
+        : chunkSpans(unit.text, segmenter, options);
+    for (const span of spans) {
       const content = unit.text.slice(span.start, span.end);
       const language = resolveLanguage(content, documentLanguage);
       chunks.push({
@@ -101,6 +115,15 @@ export function chunkDocument(
           unit.kind === 'section' ? paragraphIndexAt(unit.paragraphOffsets, span.start) : null,
         paragraphEnd:
           unit.kind === 'section' ? paragraphIndexAt(unit.paragraphOffsets, span.end - 1) : null,
+        sheetName: unit.kind === 'sheet' ? unit.sheetName : null,
+        rowStart:
+          unit.kind === 'sheet'
+            ? (unit.rowNumbers[paragraphIndexAt(unit.rowOffsets, span.start)] ?? null)
+            : null,
+        rowEnd:
+          unit.kind === 'sheet'
+            ? (unit.rowNumbers[paragraphIndexAt(unit.rowOffsets, span.end - 1)] ?? null)
+            : null,
         charStart: span.start,
         charEnd: span.end,
         content,
@@ -118,7 +141,7 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-/** Index of the paragraph containing `offset` (offsets are ascending paragraph starts). */
+/** Index of the paragraph (or row line) containing `offset` (ascending start offsets). */
 function paragraphIndexAt(offsets: readonly number[], offset: number): number {
   let index = 0;
   for (let i = 0; i < offsets.length; i++) {
@@ -193,6 +216,39 @@ function mergeShortTail(spans: Span[], options: ChunkingOptions): Span[] {
     return [...spans.slice(0, -2), { start: prev.start, end: tail.end }];
   }
   return spans;
+}
+
+/**
+ * Spans for a sheet unit: whole row lines packed greedily up to `targetChars`
+ * (a row longer than `maxChars` is hard-split on its own), no overlap, short
+ * tail merged like other units.
+ */
+export function sheetSpans(
+  text: string,
+  rowOffsets: readonly number[],
+  options: ChunkingOptions,
+): Span[] {
+  const atoms: Span[] = [];
+  rowOffsets.forEach((start, i) => {
+    const next = rowOffsets[i + 1];
+    // Row lines are separated by a single "\n"; the last one runs to the end.
+    const end = next === undefined ? text.length : next - 1;
+    const span = trimSpan(text, start, end);
+    if (span) atoms.push(...hardSplit(text, span, options.maxChars));
+  });
+
+  const spans: Span[] = [];
+  let current: Span | null = null;
+  for (const atom of atoms) {
+    if (current && atom.end - current.start <= options.targetChars) {
+      current = { start: current.start, end: atom.end };
+    } else {
+      if (current) spans.push(current);
+      current = { ...atom };
+    }
+  }
+  if (current) spans.push(current);
+  return mergeShortTail(spans, options);
 }
 
 /** Sentences within paragraphs, trimmed, with over-long sentences hard-split. */

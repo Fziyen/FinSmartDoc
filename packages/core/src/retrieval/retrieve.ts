@@ -38,6 +38,11 @@ export type RankedChunk = {
   sectionHeading: string | null;
   paragraphStart: number | null;
   paragraphEnd: number | null;
+  /** XLSX sheet name of the chunk's sheet; null otherwise (and for CSV). */
+  sheetName: string | null;
+  /** Spreadsheet row range (1-based, inclusive); null for PDF/DOCX. */
+  rowStart: number | null;
+  rowEnd: number | null;
   charStart: number;
   charEnd: number;
   language: string;

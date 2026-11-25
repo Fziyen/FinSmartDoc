@@ -12,10 +12,12 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "@finsmartdoc/db": "workspace:*",
+    "csv-parse": "7.0.3",
     "eld": "^2.1.1",
     "mammoth": "^1.13.0",
     "ollama": "^0.6.4",
     "pdfjs-dist": "^6.5.438",
+    "read-excel-file": "9.3.17",
     "voyageai": "^0.6.0",
     "zod": "^4.6.7"
   },

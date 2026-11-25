@@ -138,7 +138,16 @@ export async function ingestDocument(
               pageNumber: u.kind === 'page' ? u.pageNumber : null,
               headingPath: u.kind === 'section' ? u.headingPath : null,
               text: u.text,
-              paragraphOffsets: u.kind === 'section' ? u.paragraphOffsets : null,
+              paragraphOffsets:
+                u.kind === 'section'
+                  ? u.paragraphOffsets
+                  : u.kind === 'sheet'
+                    ? u.rowOffsets
+                    : null,
+              sheetName: u.kind === 'sheet' ? u.sheetName : null,
+              sheetColumns: u.kind === 'sheet' ? u.columns : null,
+              rowNumbers: u.kind === 'sheet' ? u.rowNumbers : null,
+              sheetCells: u.kind === 'sheet' ? u.rows : null,
             })),
           )
           .returning({ id: documentUnits.id, ordinal: documentUnits.ordinal });
@@ -160,6 +169,9 @@ export async function ingestDocument(
                 sectionHeading: c.sectionHeading,
                 paragraphStart: c.paragraphStart,
                 paragraphEnd: c.paragraphEnd,
+                sheetName: c.sheetName,
+                rowStart: c.rowStart,
+                rowEnd: c.rowEnd,
                 charStart: c.charStart,
                 charEnd: c.charEnd,
                 language: c.language,
