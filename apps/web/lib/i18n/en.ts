@@ -110,7 +110,8 @@ export const en = {
 
   stats: {
     documents: 'Documents',
-    documentsNote: (pdf: number, word: number) => `${String(pdf)} PDF, ${String(word)} Word`,
+    documentsNote: (pdf: number, word: number, sheets: number) =>
+      `${String(pdf)} PDF, ${String(word)} Word${sheets ? `, ${String(sheets)} Excel/CSV` : ''}`,
     searchable: 'Searchable',
     stillProcessing: (n: number) => `${String(n)} still processing`,
     allProcessed: 'All processed',
@@ -140,10 +141,11 @@ export const en = {
     uploading: 'Uploading…',
     filterByStatus: 'Filter by status',
     filterAll: 'All',
-    dropFiles: 'Drop PDF or Word files to upload',
+    dropFiles: 'Drop PDF, Word, Excel or CSV files to upload',
     loading: 'Loading documents…',
     empty: 'No documents yet',
-    emptyHint: 'Upload a PDF or Word (.docx) file up to 25 MB, or drop files here.',
+    emptyHint:
+      'Upload a PDF, Word (.docx), Excel (.xlsx) or CSV file up to 25 MB, or drop files here.',
     limitQuestions: 'Limit questions',
     limitQuestionsTo: (title: string) => `Limit questions to ${title}`,
     name: 'Name',
@@ -184,6 +186,12 @@ export const en = {
     sections: (n: number) => (n === 1 ? '1 section' : `${String(n)} sections`),
     pdf: 'PDF',
     word: 'Word document',
+    sheets: (n: number) => (n === 1 ? '1 sheet' : `${String(n)} sheets`),
+    xlsx: 'Excel workbook',
+    csv: 'CSV file',
+    rows: (start: number, end: number) =>
+      start === end ? `row ${String(start)}` : `rows ${String(start)}–${String(end)}`,
+    rowHeader: 'Row',
     uploadedOn: (date: string) => `uploaded ${date}`,
     viewerMode: 'Viewer mode',
     original: 'Original',
@@ -194,6 +202,8 @@ export const en = {
     delete: 'Delete document',
     ownerOnly: 'Only the owner can delete',
     wordNoPreview: 'Browsers cannot display Word documents directly.',
+    sheetNoPreview: 'Browsers cannot display spreadsheets directly.',
+    showTable: 'Show the table',
     showText: 'Show extracted text',
     previewOff: 'Preview is off.',
     previewOn: 'Turn preview on',
@@ -207,6 +217,7 @@ export const en = {
     size: 'Size',
     pagesLabel: 'Pages',
     sectionsLabel: 'Sections',
+    sheetsLabel: 'Sheets',
     language: 'Language',
     status: 'Status',
     indexedPassages: 'Indexed passages',
@@ -370,7 +381,7 @@ export const en = {
     steps: [
       {
         title: 'Upload',
-        body: 'Add PDF and Word files. Text is extracted page by page (or section by section), split into passages and indexed for both meaning and keywords.',
+        body: 'Add PDF, Word, Excel and CSV files. Text is extracted page by page (section by section, or row by row for spreadsheets), split into passages and indexed for both meaning and keywords.',
       },
       {
         title: 'Ask',
@@ -452,7 +463,7 @@ export const en = {
     rate_limited: 'Too many requests. Wait a moment and try again.',
     quota_exceeded: 'The daily limit has been reached. Try again tomorrow or use a local model.',
     payload_too_large: 'The file is larger than the upload limit.',
-    unsupported_media_type: 'Only PDF and Word (.docx) files are supported.',
+    unsupported_media_type: 'Only PDF, Word (.docx), Excel (.xlsx) and CSV files are supported.',
     not_found: 'Not found. It may have been deleted.',
     forbidden: 'You do not have access to this.',
     upstream_unavailable: 'The answer model is not available right now. Try again shortly.',

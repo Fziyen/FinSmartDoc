@@ -4,7 +4,13 @@ import { ChevronDown, Download, ExternalLink, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { documentFileUrl } from '../../lib/api';
 import { fileKind, formatBytes, formatDate } from '../../lib/format';
-import { INTL_LOCALE, citationLocation } from '../../lib/i18n';
+import {
+  INTL_LOCALE,
+  citationLocation,
+  fileKindLabel,
+  unitCountHeading,
+  unitCountLabel,
+} from '../../lib/i18n';
 import type { Citation, DocumentDetail, DocumentSummary } from '../../lib/types';
 import {
   DocumentBody,
@@ -42,9 +48,7 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
   const location = citation
     ? citationLocation(t, citation)
     : pages
-      ? kind === 'PDF'
-        ? t.document.pages(pages)
-        : t.document.sections(pages)
+      ? unitCountLabel(t, kind, pages)
       : null;
 
   return (
@@ -62,7 +66,7 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
               citation?.pageNumber && pages
                 ? t.document.pageOf(citation.pageNumber, pages)
                 : location,
-              kind === 'PDF' ? t.document.pdf : t.document.word,
+              fileKindLabel(t, kind),
               t.document.uploadedOn(formatDate(doc.createdAt, locale)),
             ]
               .filter(Boolean)
@@ -187,7 +191,7 @@ function Details({
   const rows: [string, ReactNode][] = [
     [t.document.fileName, doc.filename],
     [t.document.size, formatBytes(doc.sizeBytes, locale)],
-    [kind === 'PDF' ? t.document.pagesLabel : t.document.sectionsLabel, pages ?? '–'],
+    [unitCountHeading(t, kind), pages ?? '–'],
     [t.document.language, doc.language?.toUpperCase() ?? '–'],
     [t.document.status, <StatusBadge key="s" status={doc.status} />],
     [t.document.indexedPassages, doc.status === 'ready' ? doc.chunkCount : '–'],

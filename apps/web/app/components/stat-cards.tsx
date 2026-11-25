@@ -1,5 +1,6 @@
 'use client';
 
+import { fileKind } from '../../lib/format';
 import { INTL_LOCALE } from '../../lib/i18n';
 import type { DocumentSummary } from '../../lib/types';
 import { useI18n } from './i18n';
@@ -15,14 +16,15 @@ export function StatCards({ documents }: { documents: DocumentSummary[] }) {
   const ready = count((d) => d.status === 'ready');
   const inProgress = count((d) => d.status === 'queued' || d.status === 'processing');
   const failed = count((d) => d.status === 'failed');
-  const pdf = count((d) => d.mimeType === 'application/pdf');
+  const pdf = count((d) => fileKind(d.mimeType) === 'PDF');
+  const sheets = count((d) => ['XLSX', 'CSV'].includes(fileKind(d.mimeType)));
   const chunks = documents.reduce((n, d) => n + d.chunkCount, 0);
 
   const stats: { label: string; value: string; note: string; tone?: string }[] = [
     {
       label: t.stats.documents,
       value: String(documents.length),
-      note: t.stats.documentsNote(pdf, documents.length - pdf),
+      note: t.stats.documentsNote(pdf, documents.length - pdf - sheets, sheets),
     },
     {
       label: t.stats.searchable,

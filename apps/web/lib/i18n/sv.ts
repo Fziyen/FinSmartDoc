@@ -111,7 +111,8 @@ export const sv: Messages = {
 
   stats: {
     documents: 'Dokument',
-    documentsNote: (pdf, word) => `${String(pdf)} PDF, ${String(word)} Word`,
+    documentsNote: (pdf, word, sheets) =>
+      `${String(pdf)} PDF, ${String(word)} Word${sheets ? `, ${String(sheets)} Excel/CSV` : ''}`,
     searchable: 'Sökbara',
     stillProcessing: (n) => `${String(n)} bearbetas fortfarande`,
     allProcessed: 'Alla bearbetade',
@@ -141,10 +142,11 @@ export const sv: Messages = {
     uploading: 'Laddar upp…',
     filterByStatus: 'Filtrera på status',
     filterAll: 'Alla',
-    dropFiles: 'Släpp PDF- eller Word-filer för att ladda upp dem',
+    dropFiles: 'Släpp PDF-, Word-, Excel- eller CSV-filer för att ladda upp dem',
     loading: 'Hämtar dokument…',
     empty: 'Inga dokument ännu',
-    emptyHint: 'Ladda upp en PDF- eller Word-fil (.docx) på högst 25 MB, eller släpp filer här.',
+    emptyHint:
+      'Ladda upp en PDF-, Word- (.docx), Excel- (.xlsx) eller CSV-fil på högst 25 MB, eller släpp filer här.',
     limitQuestions: 'Begränsa frågor',
     limitQuestionsTo: (title) => `Begränsa frågorna till ${title}`,
     name: 'Namn',
@@ -185,6 +187,12 @@ export const sv: Messages = {
     sections: (n) => (n === 1 ? '1 avsnitt' : `${String(n)} avsnitt`),
     pdf: 'PDF',
     word: 'Word-dokument',
+    sheets: (n) => (n === 1 ? '1 blad' : `${String(n)} blad`),
+    xlsx: 'Excel-arbetsbok',
+    csv: 'CSV-fil',
+    rows: (start, end) =>
+      start === end ? `rad ${String(start)}` : `rader ${String(start)}–${String(end)}`,
+    rowHeader: 'Rad',
     uploadedOn: (date) => `uppladdat ${date}`,
     viewerMode: 'Visningsläge',
     original: 'Original',
@@ -195,6 +203,8 @@ export const sv: Messages = {
     delete: 'Radera dokumentet',
     ownerOnly: 'Bara ägaren kan radera',
     wordNoPreview: 'Webbläsare kan inte visa Word-dokument direkt.',
+    sheetNoPreview: 'Webbläsare kan inte visa kalkylblad direkt.',
+    showTable: 'Visa tabellen',
     showText: 'Visa extraherad text',
     previewOff: 'Förhandsvisningen är avstängd.',
     previewOn: 'Slå på förhandsvisning',
@@ -208,6 +218,7 @@ export const sv: Messages = {
     size: 'Storlek',
     pagesLabel: 'Sidor',
     sectionsLabel: 'Avsnitt',
+    sheetsLabel: 'Blad',
     language: 'Språk',
     status: 'Status',
     indexedPassages: 'Indexerade textavsnitt',
@@ -369,7 +380,7 @@ export const sv: Messages = {
     steps: [
       {
         title: 'Ladda upp',
-        body: 'Lägg till PDF- och Word-filer. Texten extraheras sida för sida (eller avsnitt för avsnitt), delas upp i textavsnitt och indexeras både efter betydelse och nyckelord.',
+        body: 'Lägg till PDF-, Word-, Excel- och CSV-filer. Texten extraheras sida för sida (avsnitt för avsnitt, eller rad för rad i kalkylblad), delas upp i textavsnitt och indexeras både efter betydelse och nyckelord.',
       },
       {
         title: 'Fråga',
@@ -450,7 +461,7 @@ export const sv: Messages = {
     rate_limited: 'För många förfrågningar. Vänta en stund och försök igen.',
     quota_exceeded: 'Dagsgränsen är nådd. Försök igen i morgon eller använd en lokal modell.',
     payload_too_large: 'Filen är större än den tillåtna storleken.',
-    unsupported_media_type: 'Bara PDF- och Word-filer (.docx) stöds.',
+    unsupported_media_type: 'Bara PDF-, Word- (.docx), Excel- (.xlsx) och CSV-filer stöds.',
     not_found: 'Hittades inte. Det kan ha raderats.',
     forbidden: 'Du har inte åtkomst till det här.',
     upstream_unavailable: 'Svarsmodellen är inte tillgänglig just nu. Försök igen om en stund.',

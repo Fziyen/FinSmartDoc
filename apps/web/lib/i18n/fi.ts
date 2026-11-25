@@ -111,7 +111,8 @@ export const fi: Messages = {
 
   stats: {
     documents: 'Asiakirjat',
-    documentsNote: (pdf, word) => `${String(pdf)} PDF, ${String(word)} Word`,
+    documentsNote: (pdf, word, sheets) =>
+      `${String(pdf)} PDF, ${String(word)} Word${sheets ? `, ${String(sheets)} Excel/CSV` : ''}`,
     searchable: 'Haettavissa',
     stillProcessing: (n) => `${String(n)} käsittelyssä`,
     allProcessed: 'Kaikki käsitelty',
@@ -141,10 +142,11 @@ export const fi: Messages = {
     uploading: 'Lisätään…',
     filterByStatus: 'Suodata tilan mukaan',
     filterAll: 'Kaikki',
-    dropFiles: 'Pudota PDF- tai Word-tiedostoja lisätäksesi ne',
+    dropFiles: 'Pudota PDF-, Word-, Excel- tai CSV-tiedostoja lisätäksesi ne',
     loading: 'Ladataan asiakirjoja…',
     empty: 'Ei vielä asiakirjoja',
-    emptyHint: 'Lisää enintään 25 Mt:n PDF- tai Word-tiedosto (.docx) tai pudota tiedostoja tähän.',
+    emptyHint:
+      'Lisää enintään 25 Mt:n PDF-, Word- (.docx), Excel- (.xlsx) tai CSV-tiedosto tai pudota tiedostoja tähän.',
     limitQuestions: 'Rajaa kysymykset',
     limitQuestionsTo: (title) => `Rajaa kysymykset asiakirjaan ${title}`,
     name: 'Nimi',
@@ -185,6 +187,12 @@ export const fi: Messages = {
     sections: (n) => (n === 1 ? '1 osio' : `${String(n)} osiota`),
     pdf: 'PDF',
     word: 'Word-asiakirja',
+    sheets: (n) => (n === 1 ? '1 taulukko' : `${String(n)} taulukkoa`),
+    xlsx: 'Excel-työkirja',
+    csv: 'CSV-tiedosto',
+    rows: (start, end) =>
+      start === end ? `rivi ${String(start)}` : `rivit ${String(start)}–${String(end)}`,
+    rowHeader: 'Rivi',
     uploadedOn: (date) => `lisätty ${date}`,
     viewerMode: 'Näkymä',
     original: 'Alkuperäinen',
@@ -195,6 +203,8 @@ export const fi: Messages = {
     delete: 'Poista asiakirja',
     ownerOnly: 'Vain omistaja voi poistaa',
     wordNoPreview: 'Selaimet eivät pysty näyttämään Word-asiakirjoja suoraan.',
+    sheetNoPreview: 'Selaimet eivät pysty näyttämään laskentataulukoita suoraan.',
+    showTable: 'Näytä taulukko',
     showText: 'Näytä poimittu teksti',
     previewOff: 'Esikatselu on pois päältä.',
     previewOn: 'Ota esikatselu käyttöön',
@@ -208,6 +218,7 @@ export const fi: Messages = {
     size: 'Koko',
     pagesLabel: 'Sivuja',
     sectionsLabel: 'Osioita',
+    sheetsLabel: 'Taulukoita',
     language: 'Kieli',
     status: 'Tila',
     indexedPassages: 'Indeksoidut tekstikohdat',
@@ -371,7 +382,7 @@ export const fi: Messages = {
     steps: [
       {
         title: 'Lisää',
-        body: 'Lisää PDF- ja Word-tiedostoja. Teksti poimitaan sivu (tai osio) kerrallaan, pilkotaan tekstikohdiksi ja indeksoidaan sekä merkityksen että avainsanojen mukaan.',
+        body: 'Lisää PDF-, Word-, Excel- ja CSV-tiedostoja. Teksti poimitaan sivu, osio tai taulukon rivi kerrallaan, pilkotaan tekstikohdiksi ja indeksoidaan sekä merkityksen että avainsanojen mukaan.',
       },
       {
         title: 'Kysy',
@@ -452,7 +463,8 @@ export const fi: Messages = {
     rate_limited: 'Liian monta pyyntöä. Odota hetki ja yritä uudelleen.',
     quota_exceeded: 'Päiväraja on täynnä. Yritä huomenna uudelleen tai käytä paikallista mallia.',
     payload_too_large: 'Tiedosto ylittää sallitun enimmäiskoon.',
-    unsupported_media_type: 'Vain PDF- ja Word-tiedostot (.docx) ovat tuettuja.',
+    unsupported_media_type:
+      'Vain PDF-, Word- (.docx), Excel- (.xlsx) ja CSV-tiedostot ovat tuettuja.',
     not_found: 'Ei löytynyt. Se on ehkä poistettu.',
     forbidden: 'Sinulla ei ole tähän käyttöoikeutta.',
     upstream_unavailable: 'Vastausmalli ei ole juuri nyt käytettävissä. Yritä hetken kuluttua.',
