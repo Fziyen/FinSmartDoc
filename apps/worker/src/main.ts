@@ -11,10 +11,18 @@ import { EMBEDDING_DIMENSIONS, createDb } from '@finsmartdoc/db';
 import { createStorage, toStorageConfig } from '@finsmartdoc/storage';
 import { PgBoss } from 'pg-boss';
 import { pino } from 'pino';
-import { loadEnv } from './env.js';
+import { loadEnv, productionProblems } from './env.js';
 import { createIngestHandler } from './ingest-handler.js';
 
 const env = loadEnv();
+if (env.NODE_ENV === 'production') {
+  const problems = productionProblems(env);
+  if (problems.length) {
+    throw new Error(
+      `Refusing to start in production:\n${problems.map((p) => `  - ${p}`).join('\n')}`,
+    );
+  }
+}
 const log = pino({
   level: env.LOG_LEVEL,
   ...(env.NODE_ENV === 'development' ? { transport: { target: 'pino-pretty' } } : {}),
