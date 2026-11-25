@@ -1,19 +1,27 @@
 /**
  * Loads the shared sample library for the demo: a handful of the invented eval-corpus
  * documents, owned by `system:demo` and readable by every account. Idempotent: files
- * already in the library are skipped. The worker ingests them like any upload.
+ * already in the library are skipped. The worker ingests them like any upload; with
+ * INGEST_MODE=inline (Vercel, which has no worker) this script ingests them itself,
+ * so run it with the deployment's embedding settings.
  *
  *   pnpm demo:seed
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import {
+  createEmbeddingProvider,
+  toChunkingOptions,
+  toEmbeddingConfig,
+  type JobLogger,
+} from '@finsmartdoc/core';
 import { and, createDb, documents, eq } from '@finsmartdoc/db';
 import { createStorage, documentObjectKey, toStorageConfig } from '@finsmartdoc/storage';
 import { DEMO_OWNER_ID, SAMPLES_PRINCIPAL } from '../demo/config.js';
 import { loadEnv } from '../env.js';
 import { detectFileType } from '../file-type.js';
-import { createPgBossIngestQueue } from '../queue.js';
+import { createInlineIngestQueue, createPgBossIngestQueue } from '../queue.js';
 
 const CORPUS = new URL('../../../../packages/eval/corpus/files/', import.meta.url);
 
@@ -29,13 +37,41 @@ export const SAMPLES: { file: string; title: string }[] = [
   { file: 'salassapitosopimus-fi.docx', title: 'Salassapitosopimus (FI)' },
 ];
 
+const consoleLog: JobLogger = {
+  info: (obj, msg) => {
+    console.log(msg ?? '', obj);
+  },
+  warn: (obj, msg) => {
+    console.warn(msg ?? '', obj);
+  },
+  error: (obj, msg) => {
+    console.error(msg ?? '', obj);
+  },
+  child: () => consoleLog,
+};
+
 const env = loadEnv();
 const handle = createDb({ connectionString: env.DATABASE_URL });
 const storage = createStorage(toStorageConfig(env));
 await storage.ensureBucket();
-const queue = await createPgBossIngestQueue(env.DATABASE_URL, (err) => {
+const onError = (err: Error) => {
   console.error('pg-boss error', err);
-});
+};
+const background: Promise<unknown>[] = [];
+const inlineQueue =
+  env.INGEST_MODE === 'inline'
+    ? await createInlineIngestQueue({
+        connectionString: env.DATABASE_URL,
+        onError,
+        deps: { db: handle.db, storage, embedder: createEmbeddingProvider(toEmbeddingConfig(env)) },
+        options: { chunking: toChunkingOptions(env), contextHeader: env.CHUNK_CONTEXT_HEADER },
+        log: consoleLog,
+        runInBackground: (work) => {
+          background.push(work);
+        },
+      })
+    : null;
+const queue = inlineQueue ?? (await createPgBossIngestQueue(env.DATABASE_URL, onError));
 
 let added = 0;
 try {
@@ -70,7 +106,14 @@ try {
     added++;
     console.log(`• ${sample.file} added and queued`);
   }
-  console.log(`\n✓ ${String(added)} sample document(s) queued; the worker indexes them.`);
+  if (inlineQueue) {
+    // Each enqueue started one job; finish those, then anything an earlier run left.
+    await Promise.all(background);
+    await inlineQueue.drain(Number.POSITIVE_INFINITY);
+    console.log(`\n✓ ${String(added)} sample document(s) added and indexed.`);
+  } else {
+    console.log(`\n✓ ${String(added)} sample document(s) queued; the worker indexes them.`);
+  }
 } finally {
   await queue.stop();
   await handle.close();
