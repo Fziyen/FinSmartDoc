@@ -95,7 +95,14 @@ only vectors produced by the current model.
 | `pnpm fixtures`                                | Regenerate the Finnish/English test documents                                |
 
 Local services: Postgres `localhost:5432`, S3 API `localhost:9000`, RustFS console
-`localhost:9001` (credentials in `.env`).
+`localhost:9001` (credentials in `.env`). All settings: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+## Deploying
+
+`compose.prod.yaml` runs the whole stack on one server behind Caddy (automatic HTTPS),
+built from the `Dockerfile`. The API refuses to start in production with unsafe
+settings. Step-by-step guide, backups and variations (managed S3 or Postgres, other
+platforms): [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## API
 
