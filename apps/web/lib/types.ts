@@ -37,13 +37,29 @@ export interface DocumentDetail extends DocumentSummary {
   latestRun: IngestionRun | null;
 }
 
+export type UnitKind = 'page' | 'section' | 'sheet';
+
+/** The table of a sheet unit (an XLSX sheet or a CSV file). */
+export interface SheetTable {
+  /** XLSX sheet name; null for CSV. */
+  name: string | null;
+  columns: string[];
+  /** Spreadsheet row number (1-based) of each row. */
+  rowNumbers: number[];
+  /** Start offset of each row's line in the unit text. */
+  rowOffsets: number[];
+  /** Cell values per row, aligned with `columns`. */
+  rows: string[][];
+}
+
 export interface DocumentUnit {
   id: string;
-  kind: 'page' | 'section';
+  kind: UnitKind;
   ordinal: number;
   pageNumber: number | null;
   headingPath: string[] | null;
   text: string;
+  sheet: SheetTable | null;
 }
 
 export interface Citation {
@@ -55,6 +71,9 @@ export interface Citation {
   pageNumber: number | null;
   headingPath: string[] | null;
   sectionHeading: string | null;
+  sheetName: string | null;
+  rowStart: number | null;
+  rowEnd: number | null;
   location: string;
   snippet: string;
   quoteVerified: boolean;
@@ -97,16 +116,20 @@ export interface ChunkSource {
     filename: string;
     pageNumber: number | null;
     sectionHeading: string | null;
+    sheetName: string | null;
+    rowStart: number | null;
+    rowEnd: number | null;
     charStart: number;
     charEnd: number;
     content: string;
   };
   unit: {
     id: string;
-    kind: 'page' | 'section';
+    kind: UnitKind;
     pageNumber: number | null;
     headingPath: string[] | null;
     text: string;
+    sheet: SheetTable | null;
   };
 }
 

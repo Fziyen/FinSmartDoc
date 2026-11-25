@@ -8,8 +8,16 @@ import type { DocumentStatus, DocumentSummary } from '../../lib/types';
 import { useI18n } from './i18n';
 import { Button, FileTile, IconButton, Panel, PanelHeader, Segmented, StatusBadge } from './ui';
 
-const ACCEPT =
-  '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const ACCEPT = [
+  '.pdf',
+  '.docx',
+  '.xlsx',
+  '.csv',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+].join(',');
 
 type Filter = 'all' | 'ready' | 'in-progress' | 'failed';
 

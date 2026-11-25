@@ -59,4 +59,20 @@ describe('citationLocation', () => {
       '§ Pricing, ¶ 1',
     );
   });
+
+  it('translates spreadsheet rows, with the sheet name when there is one', () => {
+    const sheet = { pageNumber: null, location: 'Laskut, rows 2–14', sheetName: 'Laskut' };
+    expect(citationLocation(messages.fi, { ...sheet, rowStart: 2, rowEnd: 14 })).toBe(
+      'Laskut, rivit 2–14',
+    );
+    expect(citationLocation(messages.sv, { ...sheet, rowStart: 3, rowEnd: 3 })).toBe(
+      'Laskut, rad 3',
+    );
+    expect(
+      citationLocation(messages.en, { ...sheet, sheetName: null, rowStart: 2, rowEnd: 6 }),
+    ).toBe('Rows 2–6');
+    expect(
+      citationLocation(messages.fi, { ...sheet, sheetName: null, rowStart: 4, rowEnd: 4 }),
+    ).toBe('Rivi 4');
+  });
 });

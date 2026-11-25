@@ -4,7 +4,14 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { documentFileUrl, getChunk, getDocument, listUnits } from '../../lib/api';
 import { fileKind } from '../../lib/format';
 import { segmentSource } from '../../lib/highlight';
-import type { Citation, DocumentDetail, DocumentSummary, DocumentUnit } from '../../lib/types';
+import { rowMarks } from '../../lib/sheet';
+import type {
+  Citation,
+  DocumentDetail,
+  DocumentSummary,
+  DocumentUnit,
+  SheetTable,
+} from '../../lib/types';
 import { useI18n } from './i18n';
 import { Button, Segmented } from './ui';
 
@@ -133,7 +140,8 @@ export function ViewModeToggle({
 
 /**
  * The document itself: the browser's PDF viewer for originals, or the extracted text
- * laid out as paper sheets on a grey desk, like a desktop preview app.
+ * laid out as paper sheets on a grey desk, like a desktop preview app. Spreadsheets
+ * show their rows as a table instead.
  */
 export function DocumentBody({
   doc,
@@ -169,15 +177,16 @@ export function DocumentBody({
         />
       );
     }
+    const isSheet = isSpreadsheet(doc);
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-subtle p-8 text-center text-sm text-fg-subtle">
-        <p>{t.document.wordNoPreview}</p>
+        <p>{isSheet ? t.document.sheetNoPreview : t.document.wordNoPreview}</p>
         <Button
           onClick={() => {
             onModeChange('text');
           }}
         >
-          {t.document.showText}
+          {isSheet ? t.document.showTable : t.document.showText}
         </Button>
       </div>
     );
@@ -189,7 +198,12 @@ export function DocumentBody({
   );
 }
 
-const sheet =
+function isSpreadsheet(doc: DocumentSummary): boolean {
+  const kind = fileKind(doc.mimeType);
+  return kind === 'XLSX' || kind === 'CSV';
+}
+
+const paper =
   'mx-auto w-full max-w-[72ch] rounded-[3px] border border-line bg-surface px-6 py-7 shadow-[0_1px_3px_rgb(20_30_50/0.08)] sm:px-10 sm:py-9';
 
 function PaperText({
@@ -239,6 +253,25 @@ function PaperText({
     );
   };
 
+  // Spreadsheets: one table per sheet, with the cited rows shaded.
+  if (units.units.some((u) => u.sheet)) {
+    return (
+      <div className="space-y-6 px-3 py-5 sm:px-6">
+        {units.units.map((u) =>
+          u.sheet ? (
+            <SheetView
+              key={u.id}
+              table={u.sheet}
+              textLength={u.text.length}
+              cited={citation && range?.unitId === u.id ? { citation, range } : null}
+              markRef={markRef}
+            />
+          ) : null,
+        )}
+      </div>
+    );
+  }
+
   // PDFs: one sheet per page, numbered underneath. Word: one continuous sheet with its
   // section headings, as the document reads.
   if (fileKind(doc.mimeType) === 'PDF') {
@@ -246,7 +279,7 @@ function PaperText({
       <div className="space-y-2 px-3 py-5 sm:px-6">
         {units.units.map((u) => (
           <figure key={u.id} className="pb-3">
-            <div className={sheet}>
+            <div className={paper}>
               <p className="whitespace-pre-wrap text-[13px] leading-[1.75] text-fg-muted">
                 {render(u)}
               </p>
@@ -261,7 +294,7 @@ function PaperText({
   }
   return (
     <div className="px-3 py-5 sm:px-6">
-      <div className={sheet}>
+      <div className={paper}>
         {units.units.map((u) => (
           <section key={u.id} className="mb-6 last:mb-0">
             {u.headingPath && u.headingPath.length > 0 && (
@@ -274,5 +307,98 @@ function PaperText({
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * One sheet as a table: spreadsheet row numbers on the left, the header labels on
+ * top. Rows in the cited chunk are shaded and rows holding the quote are marked.
+ */
+function SheetView({
+  table,
+  textLength,
+  cited,
+  markRef,
+}: {
+  table: SheetTable;
+  textLength: number;
+  cited: { citation: Citation; range: Range } | null;
+  markRef: RefObject<HTMLElement | null>;
+}) {
+  const { t } = useI18n();
+  const marks = rowMarks(
+    table,
+    textLength,
+    cited?.range ?? null,
+    cited?.citation.highlight ?? null,
+  );
+  const quoteRow = marks.indexOf('quote');
+  const scrollTo = quoteRow !== -1 ? quoteRow : marks.indexOf('chunk');
+
+  return (
+    <figure>
+      {table.name !== null && (
+        <figcaption className="mb-2 text-xs font-medium text-fg-subtle">{table.name}</figcaption>
+      )}
+      <div className="overflow-x-auto rounded-[3px] border border-line bg-surface shadow-[0_1px_3px_rgb(20_30_50/0.08)]">
+        <table className="w-full border-collapse text-left text-[12.5px] leading-snug">
+          <thead className="bg-subtle text-fg">
+            <tr>
+              <th
+                scope="col"
+                className="w-12 border-b border-line px-2 py-1.5 text-right font-medium text-fg-subtle"
+              >
+                {t.document.rowHeader}
+              </th>
+              {table.columns.map((column, i) => (
+                <th
+                  key={i}
+                  scope="col"
+                  className="border-b border-l border-line px-2 py-1.5 font-semibold"
+                >
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((cells, i) => {
+              const mark = marks[i] ?? null;
+              const tone =
+                mark === 'quote'
+                  ? 'bg-mark text-on-mark'
+                  : mark === 'chunk'
+                    ? 'bg-accent-soft text-fg'
+                    : 'text-fg-muted';
+              return (
+                <tr
+                  key={i}
+                  ref={
+                    i === scrollTo
+                      ? (el) => {
+                          markRef.current = el;
+                        }
+                      : undefined
+                  }
+                  className={`border-b border-line last:border-b-0 ${tone}`}
+                >
+                  <th
+                    scope="row"
+                    className={`px-2 py-1 text-right font-normal tabular-nums ${mark ? '' : 'text-fg-faint'}`}
+                  >
+                    {table.rowNumbers[i]}
+                  </th>
+                  {cells.map((cell, j) => (
+                    <td key={j} className="border-l border-line px-2 py-1 align-top">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </figure>
   );
 }
