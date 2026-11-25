@@ -84,8 +84,9 @@ engineering quality, tests and decisions you can explain matter as much as featu
   `scripts/make-fixtures.ts` and contain only invented content.
 - **Logging**: pino, structured. Never log document contents, API keys or full
   prompts at `info` level.
-- **Secrets**: only in `.env` (gitignored). Every variable is documented in
-  `.env.example` with a safe placeholder.
+- **Secrets**: only in `.env` / `.env.production` (gitignored). `.env.example` and
+  `.env.production.example` list what must be set; every variable and its default is
+  documented in `docs/CONFIGURATION.md`. New variables go there too.
 
 ## Commands
 ```bash
@@ -131,4 +132,4 @@ pnpm eval:calibrate           # agreement between your labels and the judge
    sessions and optional TOTP, ADR 0008; demo mode, ADR 0009; next: OIDC)
 5. Conversation history
 6. Admin dashboard and usage analytics
-7. CI/CD and cloud deployment
+7. CI/CD and cloud deployment (single-server Docker deployment done, docs/DEPLOY.md; next: CI)
