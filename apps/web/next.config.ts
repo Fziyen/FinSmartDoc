@@ -1,5 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
+// Read at build time: Next bakes rewrites and headers into the build output, so the
+// production image is built with API_INTERNAL_URL pointing at the API container.
 const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:4000';
 const maxUploadBytes = Number(process.env.MAX_UPLOAD_BYTES ?? 25 * 1024 * 1024);
 
@@ -40,6 +43,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Self-contained server bundle for the Docker image (node apps/web/server.js).
+  output: 'standalone',
+  // Trace files from the monorepo root so workspace packages are included.
+  outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
   // Workspace package shipped as TypeScript source.
   transpilePackages: ['@finsmartdoc/local-ai'],
   headers() {

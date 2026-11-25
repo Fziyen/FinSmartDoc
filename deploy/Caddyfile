@@ -1,0 +1,17 @@
+# Caddy terminates HTTPS (certificates from Let's Encrypt, renewed automatically) and
+# forwards everything to the Next server, which proxies /api/* to the API.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Uploads: the API enforces its own limit (25 MB by default); this is a backstop.
+	request_body {
+		max_size 30MB
+	}
+
+	reverse_proxy web:3000
+
+	log {
+		output stdout
+		format json
+	}
+}
