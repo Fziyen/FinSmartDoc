@@ -129,6 +129,8 @@ export const sv: Messages = {
   },
 
   table: {
+    quickLook: (title) => `Snabbtitt: ${title}`,
+    sideBySide: (n) => `Visa sida vid sida (${String(n)})`,
     limitedTo: (n) =>
       n === 1
         ? 'Frågorna begränsas till 1 markerat dokument'
@@ -157,6 +159,23 @@ export const sv: Messages = {
     sampleCannotDelete: (title) => `${title} är ett delat exempel och kan inte raderas`,
     ownerOnly: (title) => `Bara ägaren kan radera ${title}`,
     noMatch: 'Inga dokument matchar filtret.',
+  },
+
+  quickLook: {
+    label: 'Snabbtitt',
+    open: 'Öppna',
+    previous: 'Föregående dokument',
+    next: 'Nästa dokument',
+    position: (i, n) => `${String(i)} av ${String(n)}`,
+    hint: 'Mellanslag eller Esc stänger · ← → byter dokument',
+  },
+
+  compare: {
+    title: 'Sida vid sida',
+    subtitle: (n) => `${String(n)} dokument, vart och ett rullar för sig`,
+    add: 'Lägg till ett dokument…',
+    close: (title) => `Stäng ${title}`,
+    openSingle: (title) => `Öppna ${title} för sig`,
   },
 
   document: {
