@@ -45,6 +45,9 @@ export default async function LandingPage() {
             <a href="#details" className="focus-ring rounded hover:text-fg">
               {l.navDetails}
             </a>
+            <a href="#privacy" className="focus-ring rounded hover:text-fg">
+              {l.navPrivacy}
+            </a>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <LanguagePicker />
@@ -138,8 +141,24 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        <section id="privacy" className="scroll-mt-6 border-t border-line bg-surface">
+          <div className={`${container} grid gap-10 py-14 sm:py-16 lg:grid-cols-[22rem_1fr]`}>
+            <div>
+              <h2 className="text-xl font-semibold text-fg">{l.privacyTitle}</h2>
+              <p className="mt-3 text-sm leading-relaxed text-fg-muted">{l.privacyIntro}</p>
+            </div>
+            <div className="grid gap-8 sm:grid-cols-2">
+              <PrivacyList title={l.privacyNeverTitle} items={l.privacyNever} />
+              <PrivacyList title={l.privacyStoredTitle} items={l.privacyStored} />
+              <p className="border-t border-line pt-4 text-sm leading-relaxed text-fg-muted sm:col-span-2">
+                {l.privacyThirdParty}
+              </p>
+            </div>
+          </div>
+        </section>
+
         {!signedIn && (
-          <section className={`${container} pb-16`}>
+          <section className={`${container} py-16`}>
             <div className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-6 shadow-soft sm:p-8 md:flex-row md:items-center md:justify-between">
               <div className="max-w-xl">
                 <h2 className="text-xl font-semibold text-fg">{l.closingTitle}</h2>
@@ -166,6 +185,25 @@ export default async function LandingPage() {
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+function PrivacyList({ title, items }: { title: string; items: readonly string[] }) {
+  return (
+    <div>
+      <h3 className="text-base font-semibold text-fg">{title}</h3>
+      <ul className="mt-3 space-y-2.5">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2.5 text-sm leading-relaxed text-fg-muted">
+            <span
+              className="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-accent"
+              aria-hidden="true"
+            />
+            {item}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

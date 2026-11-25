@@ -326,6 +326,7 @@ export const fi: Messages = {
       'Kysy sopimuksista, laskuista ja raporteista suomeksi, ruotsiksi tai englanniksi. Jokainen vastaus kertoo sivun tai osion, josta se on peräisin.',
     navHow: 'Näin se toimii',
     navDetails: 'Ominaisuudet',
+    navPrivacy: 'Tietosuoja',
     signIn: 'Kirjaudu',
     createAccount: 'Luo tili',
     openApp: 'Avaa asiakirjasi',
@@ -389,6 +390,25 @@ export const fi: Messages = {
         body: 'Vahva salasanojen tiivistys, istunnot, jotka voit päättää kaikilla laitteilla, ja valinnainen kaksivaiheinen kirjautuminen.',
       },
     ],
+    privacyTitle: 'Yksityisyys lähtökohtana',
+    privacyIntro:
+      'FinSmartDoc on henkilökohtainen projekti, ei liiketoimintaa. Kukaan sen takana ei lue, käytä, jaa tai myy asiakirjojasi, kysymyksiäsi tai vastauksiasi, eikä palvelu ole olemassa tietojesi keräämistä varten.',
+    privacyNeverTitle: 'Ei kerätä',
+    privacyNever: [
+      'Ei mainoksia, analytiikkaa eikä seurantaskriptejä. Sivusto ei lataa mitään kolmansilta osapuolilta.',
+      'Ei seurantaevästeitä: vain ne, jotka pitävät sinut kirjautuneena ja muistavat kielesi.',
+      'Ei profilointia, ei tietojen myyntiä tai jakamista eikä mallien kouluttamista asiakirjoillasi.',
+    ],
+    privacyStoredTitle: 'Tallennetaan vain palvelun toimintaa varten',
+    privacyStored: [
+      'Sähköpostiosoitteesi, nimesi ja tiivistetty salasana, jotta voit kirjautua.',
+      'Asiakirjasi ja niiden teksti, jotka näkyvät vain sinun tilillesi. Asiakirjan poistaminen poistaa tiedoston, tekstin ja hakuhakemiston.',
+      'Kysymyksesi ja vastaukset, jotta vastaukset voivat näyttää lähteensä ja laatua voidaan mitata.',
+      'IP-osoite ja selain kirjautumisten ja pilvimallin käytön yhteydessä tietoturvaa ja kohtuukäytön rajoja varten. Poistetaan 30 päivän kuluttua.',
+      'Vierastilit poistetaan 24 tunnin kuluttua lisättyine tiedostoineen, kysymyksineen ja vastauksineen.',
+    ],
+    privacyThirdParty:
+      'Mitä palvelimelta lähtee: jotta teksti olisi haettavissa, asiakirjojen tekstikohdat ja kysymykset lähetetään Voyage AI:lle. Jos valitset pilvimallin, kysymyksesi ja osuvat tekstikohdat lähetetään Anthropicille. Paikallista mallia käytettäessä vastaukset kirjoitetaan omalla tietokoneellasi.',
     closingTitle: 'Kokeile omilla kysymyksilläsi',
     closingBody:
       'Demossa on keksittyjä esimerkkisopimuksia, -laskuja ja -raportteja suomeksi ja englanniksi. Voit myös lisätä muutaman omasi.',
