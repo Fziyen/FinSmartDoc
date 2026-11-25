@@ -50,6 +50,13 @@
       "when": 1795586420174,
       "tag": "0006_swedish_language",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795589436467,
+      "tag": "0007_spreadsheets",
+      "breakpoints": true
     }
   ]
 }
