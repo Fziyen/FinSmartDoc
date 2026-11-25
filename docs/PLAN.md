@@ -4,7 +4,7 @@ Status: **Phase 1 complete** (approved and built 2026-11-16). Versions checked o
 Decisions made during the build are recorded in [docs/adr](adr/README.md).
 
 FinSmartDoc is a document intelligence platform. Employees upload business documents
-(invoices, contracts, technical documents, reports) in Finnish or English, ask
+(invoices, contracts, technical documents, reports) in Finnish, English or Swedish, ask
 questions, and get answers whose citations point to a source document and a page or
 section.
 
@@ -136,7 +136,7 @@ All IDs are `uuid` (`gen_random_uuid()`), and all timestamps are `timestamptz`.
 | storage_key | text not null | S3 object key |
 | status | enum `document_status` | `queued` → `processing` → `ready` \| `failed` |
 | error | text null | |
-| language | text null | dominant language of the document (`fi`, `en`, `other`) |
+| language | text null | dominant language of the document (`fi`, `en`, `sv`, `other`) |
 | page_count | int null | PDF only |
 | created_at / updated_at / processed_at | timestamptz | |
 
@@ -167,8 +167,8 @@ and highlight the cited passage.
 | section_heading | text null | last element of `heading_path` (DOCX) |
 | paragraph_start / paragraph_end | int null | DOCX paragraph index range (inclusive), relative to the section |
 | char_start / char_end | int not null | offsets into `document_units.text`, half-open interval |
-| language | text not null | `fi` \| `en` \| `other` |
-| ts_config | regconfig not null | `finnish` \| `english` \| `simple` |
+| language | text not null | `fi` \| `en` \| `sv` \| `other` |
+| ts_config | regconfig not null | `finnish` \| `english` \| `swedish` \| `simple` |
 | content | text not null | |
 | token_estimate | int not null | |
 | content_tsv | tsvector **generated always as** `to_tsvector(ts_config, content)` stored | GIN index |
@@ -325,7 +325,7 @@ fts AS (  -- one indexable branch per config; UNION ALL
     FROM chunks c, websearch_to_tsquery('finnish', $q) q
     WHERE c.ts_config = 'finnish'::regconfig AND c.content_tsv @@ q
       AND c.document_id IN (SELECT id FROM allowed)
-    UNION ALL  … 'english' …  UNION ALL … 'simple' …
+    UNION ALL … 'english' … UNION ALL … 'swedish' … UNION ALL … 'simple' …
   ) s ORDER BY rank DESC LIMIT $candidates
 )
 SELECT id, SUM(1.0 / ($rrf_k + r)) AS score, … FROM (vec ∪ fts) GROUP BY id
