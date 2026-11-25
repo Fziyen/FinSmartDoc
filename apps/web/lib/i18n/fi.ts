@@ -463,6 +463,7 @@ export const fi: Messages = {
     rate_limited: 'Liian monta pyyntöä. Odota hetki ja yritä uudelleen.',
     quota_exceeded: 'Päiväraja on täynnä. Yritä huomenna uudelleen tai käytä paikallista mallia.',
     payload_too_large: 'Tiedosto ylittää sallitun enimmäiskoon.',
+    upload_failed: 'Tiedoston lähetys epäonnistui. Tarkista yhteys ja yritä uudelleen.',
     unsupported_media_type:
       'Vain PDF-, Word- (.docx), Excel- (.xlsx) ja CSV-tiedostot ovat tuettuja.',
     not_found: 'Ei löytynyt. Se on ehkä poistettu.',

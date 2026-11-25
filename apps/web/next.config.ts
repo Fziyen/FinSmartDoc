@@ -8,6 +8,9 @@ const maxUploadBytes = Number(process.env.MAX_UPLOAD_BYTES ?? 25 * 1024 * 1024);
 
 const isDev = process.env.NODE_ENV === 'development';
 
+// On Vercel (ADR 0012) the browser uploads files straight to the Blob store's API.
+const blobUploads = process.env.VERCEL === '1' ? ' https://vercel.com/api/blob' : '';
+
 // Next injects inline bootstrap scripts, so without nonces 'unsafe-inline' is needed for
 // scripts; React's dev build also needs eval. Everything else is locked to this origin.
 const csp = [
@@ -18,7 +21,7 @@ const csp = [
   "font-src 'self'",
   // Local AI runs on the user's own computer and is called from the browser
   // (LM Studio, Ollama, other OpenAI-compatible servers). Loopback only.
-  "connect-src 'self' http://localhost:* http://127.0.0.1:*",
+  `connect-src 'self' http://localhost:* http://127.0.0.1:*${blobUploads}`,
   // The PDF preview is an iframe of /api/documents/:id/file on this same origin.
   "frame-src 'self'",
   "object-src 'none'",
