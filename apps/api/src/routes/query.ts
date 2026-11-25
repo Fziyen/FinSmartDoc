@@ -19,6 +19,7 @@ import { actorOf, requireUser } from '../auth/guard.js';
 import { cloudQuota, reserveCloudAnswer, settleUsage } from '../demo/quota.js';
 import { AppError, notFound } from '../errors.js';
 import type { ServerDeps } from '../server.js';
+import { SheetSchema, sheetColumns, toSheet } from './sheet.js';
 
 const QueryBody = z.object({
   question: z.string().trim().min(1).max(2000),
@@ -73,6 +74,9 @@ const CitationSchema = z.object({
   sectionHeading: z.string().nullable(),
   paragraphStart: z.number().nullable(),
   paragraphEnd: z.number().nullable(),
+  sheetName: z.string().nullable(),
+  rowStart: z.number().nullable(),
+  rowEnd: z.number().nullable(),
   location: z.string(),
   snippet: z.string(),
   quoteVerified: z.boolean(),
@@ -118,6 +122,9 @@ const ChunkResponse = z.object({
     sectionHeading: z.string().nullable(),
     paragraphStart: z.number().nullable(),
     paragraphEnd: z.number().nullable(),
+    sheetName: z.string().nullable(),
+    rowStart: z.number().nullable(),
+    rowEnd: z.number().nullable(),
     charStart: z.number(),
     charEnd: z.number(),
     language: z.string(),
@@ -125,10 +132,12 @@ const ChunkResponse = z.object({
   }),
   unit: z.object({
     id: z.uuid(),
-    kind: z.enum(['page', 'section']),
+    kind: z.enum(['page', 'section', 'sheet']),
     pageNumber: z.number().nullable(),
     headingPath: z.array(z.string()).nullable(),
     text: z.string(),
+    /** Sheet units only: the table to render. */
+    sheet: SheetSchema.nullable(),
   }),
 });
 
@@ -320,7 +329,7 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
     },
   );
 
-  /** The citation viewer: a chunk plus the full text of its page or section. */
+  /** The citation viewer: a chunk plus the full text of its page, section or sheet. */
   app.get(
     '/chunks/:id',
     { schema: { params: z.object({ id: z.uuid() }), response: { 200: ChunkResponse } } },
@@ -337,14 +346,17 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
             sectionHeading: chunks.sectionHeading,
             paragraphStart: chunks.paragraphStart,
             paragraphEnd: chunks.paragraphEnd,
+            sheetName: chunks.sheetName,
+            rowStart: chunks.rowStart,
+            rowEnd: chunks.rowEnd,
             charStart: chunks.charStart,
             charEnd: chunks.charEnd,
             language: chunks.language,
             content: chunks.content,
           },
           unit: {
+            ...sheetColumns,
             id: documentUnits.id,
-            kind: documentUnits.kind,
             pageNumber: documentUnits.pageNumber,
             headingPath: documentUnits.headingPath,
             text: documentUnits.text,
@@ -355,7 +367,18 @@ export const queryRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { 
         .innerJoin(documentUnits, eq(documentUnits.id, chunks.unitId))
         .where(and(eq(chunks.id, request.params.id), canReadDocument(user)));
       if (!row) throw notFound('Chunk');
-      return row;
+      const { unit } = row;
+      return {
+        chunk: row.chunk,
+        unit: {
+          id: unit.id,
+          kind: unit.kind,
+          pageNumber: unit.pageNumber,
+          headingPath: unit.headingPath,
+          text: unit.text,
+          sheet: toSheet(unit),
+        },
+      };
     },
   );
 

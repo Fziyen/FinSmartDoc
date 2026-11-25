@@ -42,7 +42,7 @@ try {
   for (const sample of SAMPLES) {
     const bytes = await readFile(fileURLToPath(new URL(sample.file, CORPUS)));
     const mimeType = detectFileType(bytes, sample.file, 'application/octet-stream');
-    if (!mimeType) throw new Error(`${sample.file} is not a PDF or DOCX`);
+    if (!mimeType) throw new Error(`${sample.file} is not a supported file type`);
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     const [existing] = await handle.db
       .select({ id: documents.id })

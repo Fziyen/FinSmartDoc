@@ -1,8 +1,10 @@
 import {
   DEFAULT_CHUNKING_OPTIONS,
+  CSV_MIME,
   DOCX_MIME,
   FakeEmbeddingProvider,
   PDF_MIME,
+  XLSX_MIME,
   ingestDocument,
 } from '@finsmartdoc/core';
 import { EMBEDDING_DIMENSIONS, documents, eq } from '@finsmartdoc/db';
@@ -110,6 +112,29 @@ describe('POST /documents', () => {
     expect(res.statusCode).toBe(201);
     const [row] = await tdb.db.select().from(documents);
     expect(row?.mimeType).toBe(DOCX_MIME);
+  });
+
+  it('detects XLSX from the workbook inside the ZIP, even with a misleading name', async () => {
+    const xlsx = await coreFixture('laskut_fi.xlsx');
+    const res = await upload('laskut.docx', 'application/octet-stream', xlsx);
+    expect(res.statusCode).toBe(201);
+    const [row] = await tdb.db.select().from(documents);
+    expect(row?.mimeType).toBe(XLSX_MIME);
+  });
+
+  it('accepts CSV by name or by the content type browsers send for it', async () => {
+    const csv = await coreFixture('budget_en.csv');
+    // Windows browsers send Excel's legacy type for .csv files.
+    expect((await upload('budget.csv', 'application/vnd.ms-excel', csv)).statusCode).toBe(201);
+    const semicolons = await coreFixture('kostnader_sv.csv');
+    expect((await upload('kostnader', 'text/csv', semicolons)).statusCode).toBe(201);
+    const rows = await tdb.db.select().from(documents);
+    expect(rows.map((r) => r.mimeType)).toEqual([CSV_MIME, CSV_MIME]);
+  });
+
+  it('rejects a binary file named .csv', async () => {
+    const res = await upload('data.csv', 'text/csv', Uint8Array.from([0x41, 0x00, 0x42, 0x2c]));
+    expect(res.statusCode).toBe(415);
   });
 
   it('rejects unsupported files with 415', async () => {

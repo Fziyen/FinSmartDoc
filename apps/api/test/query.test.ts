@@ -253,6 +253,75 @@ describe('GET /chunks/:id', () => {
     );
   });
 
+  it('cites spreadsheet rows and returns the sheet table for the viewer', async () => {
+    const app = await appWith(new FakeLlmProvider());
+    const carla = await createTestUser(app, tdb.db, 'carla');
+    const { payload, headers } = multipartFile(
+      'laskut_fi.xlsx',
+      'application/octet-stream',
+      await coreFixture('laskut_fi.xlsx'),
+    );
+    const created = await app.inject({
+      method: 'POST',
+      url: '/documents',
+      payload,
+      headers: { ...headers, ...carla.headers },
+    });
+    const { id } = created.json<{ id: string }>();
+    await ingestDocument({ db: tdb.db, storage, embedder }, id, {
+      chunking: DEFAULT_CHUNKING_OPTIONS,
+      contextHeader: true,
+    });
+
+    const query = await app.inject({
+      headers: carla.headers,
+      method: 'POST',
+      url: '/query',
+      payload: { question: 'Mikä on laskun 2026-0142 eräpäivä?' },
+    });
+    expect(query.statusCode).toBe(200);
+    const citation = query.json<{
+      citations: (QueryBody['citations'][number] & {
+        sheetName: string | null;
+        rowStart: number | null;
+        rowEnd: number | null;
+      })[];
+    }>().citations[0];
+    if (!citation) throw new Error('no citation');
+    expect(citation.sheetName).toBe('Laskut');
+    expect(citation.location).toBe(`Laskut, rows ${citation.rowStart}–${citation.rowEnd}`);
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/chunks/${citation.chunkId}`,
+      headers: carla.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json<{
+      chunk: { charStart: number; charEnd: number; content: string; rowStart: number };
+      unit: {
+        kind: string;
+        text: string;
+        sheet: {
+          name: string;
+          columns: string[];
+          rowNumbers: number[];
+          rowOffsets: number[];
+          rows: string[][];
+        };
+      };
+    }>();
+    expect(body.unit.kind).toBe('sheet');
+    expect(body.unit.text.slice(body.chunk.charStart, body.chunk.charEnd)).toBe(body.chunk.content);
+    const { sheet } = body.unit;
+    expect(sheet.name).toBe('Laskut');
+    expect(sheet.columns[0]).toBe('Laskunumero');
+    expect(sheet.rows).toHaveLength(sheet.rowNumbers.length);
+    // The chunk starts on a row line, and that row's number is the chunk's rowStart.
+    const index = sheet.rowOffsets.indexOf(body.chunk.charStart);
+    expect(sheet.rowNumbers[index]).toBe(body.chunk.rowStart);
+  });
+
   it("returns 404 for another user's chunk", async () => {
     const app = await appWith(new FakeLlmProvider());
     const query = await app.inject({
