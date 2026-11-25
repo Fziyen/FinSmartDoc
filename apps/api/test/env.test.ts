@@ -35,4 +35,28 @@ describe('productionProblems', () => {
     expect(problems.join('\n')).toMatch(/http:\/\/localhost:3000 is not HTTPS/);
     expect(problems.join('\n')).toMatch(/development password/);
   });
+
+  it('accepts a Vercel configuration: Blob storage, inline ingestion, a cron secret', () => {
+    const vercel = {
+      ...SAFE,
+      S3_BUCKET: undefined,
+      S3_ACCESS_KEY: undefined,
+      S3_SECRET_KEY: undefined,
+      STORAGE_PROVIDER: 'vercel-blob',
+      BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_store_secret',
+      INGEST_MODE: 'inline',
+      CRON_SECRET: 'a-long-random-cron-secret',
+    };
+    expect(productionProblems(loadEnv(vercel))).toEqual([]);
+  });
+
+  it('flags inline ingestion without a cron secret and a missing Blob token', () => {
+    const problems = productionProblems(
+      loadEnv({ ...SAFE, STORAGE_PROVIDER: 'vercel-blob', INGEST_MODE: 'inline' }),
+    );
+    expect(problems).toEqual([
+      'INGEST_MODE=inline needs CRON_SECRET for the daily maintenance job.',
+      'BLOB_READ_WRITE_TOKEN is not set.',
+    ]);
+  });
 });
