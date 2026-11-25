@@ -1,0 +1,22 @@
+# Keep build contexts small and secrets out of images.
+.git
+.claude
+.env
+.env.*
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.DS_Store
+
+# Eval harness: only the manifest (for the lockfile) and the sample documents are used.
+packages/eval/*
+!packages/eval/package.json
+!packages/eval/corpus
+packages/eval/corpus/*
+!packages/eval/corpus/files
+
+# Tests are not needed at runtime.
+apps/*/test
+packages/*/test
