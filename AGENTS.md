@@ -5,7 +5,7 @@ Guidance for anyone, human or AI, working in this repository. Read this first, t
 
 ## What this is
 FinSmartDoc is a document Q&A platform. Users upload PDF and DOCX business documents in
-Finnish or English and ask questions. Answers cite the source document and the page
+Finnish, English or Swedish and ask questions. Answers cite the source document and the page
 (PDF) or section and paragraph range (DOCX). This is a portfolio project, so
 engineering quality, tests and decisions you can explain matter as much as features.
 
@@ -38,7 +38,8 @@ engineering quality, tests and decisions you can explain matter as much as featu
    plus paragraph index, because DOCX has no reliable page numbers.
    Invariant: `unit.text.slice(char_start, char_end) === chunk.content`.
 2. **Hybrid retrieval**: pgvector cosine similarity plus Postgres full-text search with
-   the `finnish` or `english` text search config of each chunk (`simple` otherwise),
+   the `finnish`, `english` or `swedish` text search config of each chunk (`simple`
+   otherwise),
    merged with reciprocal rank fusion.
 3. **Retrieval is a pure function** in `packages/core`:
    `retrieve(deps, query, userContext, opts)` → ranked chunks. Its dependencies (DB

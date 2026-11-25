@@ -4,7 +4,7 @@
 
 ## Context
 The system needs relational data (documents, chunks, logs), vector similarity search,
-full-text search in Finnish and English, and a background job queue. The usual stack
+full-text search in Finnish, English and Swedish, and a background job queue. The usual stack
 would be Postgres + a vector database + Redis. For a project of this size, every extra
 service adds operations work, failure modes and data that has to be kept in sync.
 
@@ -12,7 +12,8 @@ service adds operations work, failure modes and data that has to be kept in sync
 Use one PostgreSQL 18 instance for all of it:
 - **pgvector 0.8** for embeddings (`vector(1024)`, HNSW cosine index, iterative scans
   for filtered queries),
-- **built-in full-text search** with the `finnish`, `english` and `simple` configs,
+- **built-in full-text search** with the `finnish`, `english`, `swedish` and `simple` configs
+  (`swedish` added in migration 0006),
 - **pg-boss** for the ingest queue (retries with backoff, singleton keys).
 
 ## Consequences

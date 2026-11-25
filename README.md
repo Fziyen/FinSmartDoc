@@ -1,7 +1,7 @@
 # FinSmartDoc
 
 Ask questions about business documents (invoices, contracts, technical documents,
-reports) in **Finnish or English**, and get answers with **citations** that point to the
+reports) in **Finnish, English or Swedish**, and get answers with **citations** that point to the
 source document and its page (PDF) or section and paragraphs (DOCX). Clicking a citation
 opens the source text with the cited passage highlighted. The interface is available in
 English, Finnish and Swedish.
@@ -35,10 +35,13 @@ never cross a page/section, each with exact character offsets and its own detect
 language → embeddings → one transaction replaces everything derived from the document.
 
 **Answering (API):** hybrid retrieval in one SQL statement (pgvector cosine similarity +
-Postgres full-text search with the chunk's `finnish`/`english` config, merged with
+Postgres full-text search with the chunk's `finnish`/`english`/`swedish` config, merged with
 reciprocal rank fusion, access-filtered inside the query) → Claude answers from numbered
 excerpts as structured JSON → the server validates every citation against the
 retrieved chunks → the query is logged with per-stage timings and token usage.
+
+Documents ingested before Swedish support (migration 0006) keep the `simple` config
+until they are uploaded again.
 
 Design decisions and their trade-offs: [docs/adr](docs/adr/README.md).
 Plan and schema: [docs/PLAN.md](docs/PLAN.md). Conventions: [AGENTS.md](AGENTS.md).
@@ -68,7 +71,7 @@ pnpm dev
 ```
 
 Open http://localhost:3000, upload a PDF or DOCX, and ask a question.
-Sample documents in both languages are in
+Sample documents in all three languages are in
 [packages/core/test/fixtures](packages/core/test/fixtures).
 
 ### Choosing providers
@@ -165,11 +168,11 @@ scripts/    fixture generator, smoke test
 
 ## Testing
 
-- **Parsers and chunker** are tested against generated fixture documents in both
+- **Parsers and chunker** are tested against generated fixture documents in all three
   languages: page numbers, heading paths, Finnish characters, line-end hyphens, and the
   invariant `unit.text.slice(charStart, charEnd) === chunk.content`.
 - **Retrieval** is tested against a real pgvector database (Testcontainers) seeded
-  through the real ingest path: Finnish and English stemming, owner/ACL/group access
+  through the real ingest path: Finnish, English and Swedish stemming, owner/ACL/group access
   filtering, RRF scores, deterministic ordering.
 - **API, ingest and answer pipelines** run against Postgres with fake providers. No test
   calls a paid API.
