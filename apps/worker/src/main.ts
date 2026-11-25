@@ -1,6 +1,7 @@
 import {
   INGEST_DOCUMENT_QUEUE,
   INGEST_QUEUE_OPTIONS,
+  createIngestHandler,
   createEmbeddingProvider,
   toChunkingOptions,
   toEmbeddingConfig,
@@ -12,7 +13,6 @@ import { createStorage, toStorageConfig } from '@finsmartdoc/storage';
 import { PgBoss } from 'pg-boss';
 import { pino } from 'pino';
 import { loadEnv, productionProblems } from './env.js';
-import { createIngestHandler } from './ingest-handler.js';
 
 const env = loadEnv();
 if (env.NODE_ENV === 'production') {

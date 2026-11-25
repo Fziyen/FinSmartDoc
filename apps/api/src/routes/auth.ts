@@ -13,7 +13,7 @@ import {
 } from '../auth/mfa.js';
 import { logIn, recordAuthEvent, signUp } from '../auth/service.js';
 import { publicUser, revokeAllSessions, revokeSession } from '../auth/sessions.js';
-import { createGuest } from '../demo/guests.js';
+import { createGuest, pruneExpiredGuests } from '../demo/guests.js';
 import { AppError } from '../errors.js';
 import type { ServerDeps } from '../server.js';
 
@@ -233,6 +233,13 @@ export const authRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { d
       if (request.auth) await revokeSession(db, request.auth.id);
       const guest = await createGuest({ ...auth, limits: deps.config.demo }, clientInfo(request));
       setSessionCookie(reply, auth.config, guest.token, guest.expiresAt);
+      // Serverless has only a daily cron, but guests are promised deletion after their
+      // time limit: new guests sweep out expired ones in the background.
+      deps.runInBackground?.(
+        pruneExpiredGuests({ db, storage: deps.storage, now: deps.now }).catch((err: unknown) => {
+          request.log.error({ err }, 'guest pruning failed');
+        }),
+      );
       return reply.status(201).send({
         user: {
           id: guest.userId,

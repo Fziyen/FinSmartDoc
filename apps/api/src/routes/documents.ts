@@ -193,6 +193,9 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         .where(canReadDocument(user))
         .orderBy(desc(documents.createdAt))
         .limit(200);
+      // Inline ingestion has no worker: the web app polls this list while documents are
+      // waiting, which doubles as the signal to pick up retries and leftovers.
+      if (rows.some((d) => d.status === 'queued' || d.status === 'processing')) queue.kick?.();
       return { documents: rows };
     },
   );
