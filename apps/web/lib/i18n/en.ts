@@ -326,6 +326,7 @@ export const en = {
       'Ask questions about contracts, invoices and reports in Finnish, Swedish or English. Every answer cites the page or section it came from.',
     navHow: 'How it works',
     navDetails: 'Details',
+    navPrivacy: 'Privacy',
     signIn: 'Sign in',
     createAccount: 'Create an account',
     openApp: 'Open your documents',
@@ -388,6 +389,25 @@ export const en = {
         body: 'Strong password hashing, sessions you can end on every device, and optional two-factor sign-in.',
       },
     ],
+    privacyTitle: 'Private by design',
+    privacyIntro:
+      'FinSmartDoc is a personal project, not a business. Nobody behind it reads, uses, shares or sells your documents, questions or answers, and nothing here exists to collect data about you.',
+    privacyNeverTitle: 'Not collected',
+    privacyNever: [
+      'No ads, analytics or tracking scripts. The site loads nothing from third parties.',
+      'No tracking cookies: only the ones that keep you signed in and remember your language.',
+      'No profiles, no selling or sharing of data, and no training models on your documents.',
+    ],
+    privacyStoredTitle: 'Stored only to run the service',
+    privacyStored: [
+      'Your email, name and a hashed password, so you can sign in.',
+      'Your documents and their text, visible only to your account. Deleting a document removes its file, text and search index.',
+      'Your questions and answers, so answers can show their sources and quality can be measured.',
+      'IP address and browser with sign-ins and cloud-model use, for security and fair-use limits. Deleted after 30 days.',
+      'Guest accounts are deleted after 24 hours, with their uploads, questions and answers.',
+    ],
+    privacyThirdParty:
+      'What leaves the server: to make text searchable, document passages and questions are sent to Voyage AI. If you choose the cloud model, your question and the matching passages are sent to Anthropic. With a local model, answers are written on your own computer.',
     closingTitle: 'See it with your own questions',
     closingBody:
       'The demo comes with invented sample contracts, invoices and reports in Finnish and English. Upload a few of your own if you like.',

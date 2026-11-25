@@ -324,6 +324,7 @@ export const sv: Messages = {
       'Ställ frågor om avtal, fakturor och rapporter på svenska, finska eller engelska. Varje svar anger sidan eller avsnittet det kommer från.',
     navHow: 'Så fungerar det',
     navDetails: 'Funktioner',
+    navPrivacy: 'Integritet',
     signIn: 'Logga in',
     createAccount: 'Skapa ett konto',
     openApp: 'Öppna dina dokument',
@@ -387,6 +388,25 @@ export const sv: Messages = {
         body: 'Stark lösenordshashning, sessioner som du kan avsluta på alla enheter och valfri tvåstegsinloggning.',
       },
     ],
+    privacyTitle: 'Integritet från grunden',
+    privacyIntro:
+      'FinSmartDoc är ett personligt projekt, inte ett företag. Ingen bakom det läser, använder, delar eller säljer dina dokument, frågor eller svar, och tjänsten finns inte till för att samla in uppgifter om dig.',
+    privacyNeverTitle: 'Samlas inte in',
+    privacyNever: [
+      'Inga annonser, ingen analys och inga spårningsskript. Webbplatsen laddar ingenting från tredje part.',
+      'Inga spårningskakor: bara de som håller dig inloggad och kommer ihåg ditt språk.',
+      'Ingen profilering, ingen försäljning eller delning av uppgifter och ingen träning av modeller på dina dokument.',
+    ],
+    privacyStoredTitle: 'Sparas bara för att tjänsten ska fungera',
+    privacyStored: [
+      'Din e-postadress, ditt namn och ett hashat lösenord, så att du kan logga in.',
+      'Dina dokument och deras text, som bara syns för ditt konto. När du raderar ett dokument tas filen, texten och sökindexet bort.',
+      'Dina frågor och svaren, så att svaren kan visa sina källor och kvaliteten kan mätas.',
+      'IP-adress och webbläsare vid inloggningar och användning av molnmodellen, för säkerhet och rimliga användningsgränser. Raderas efter 30 dagar.',
+      'Gästkonton raderas efter 24 timmar, tillsammans med uppladdningar, frågor och svar.',
+    ],
+    privacyThirdParty:
+      'Det här lämnar servern: för att texten ska bli sökbar skickas textavsnitt ur dokumenten och frågorna till Voyage AI. Om du väljer molnmodellen skickas din fråga och de matchande avsnitten till Anthropic. Med en lokal modell skrivs svaren på din egen dator.',
     closingTitle: 'Prova med dina egna frågor',
     closingBody:
       'Demon innehåller påhittade exempelavtal, fakturor och rapporter på finska och engelska. Ladda gärna upp några egna.',
