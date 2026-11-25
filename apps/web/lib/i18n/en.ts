@@ -89,7 +89,7 @@ export const en = {
 
   dashboard: {
     intro:
-      'Ask questions about your documents in Finnish or English. Each answer links to the page or section it came from.',
+      'Ask questions about your documents in Finnish, English or Swedish. Each answer links to the page or section it came from.',
     guestBanner:
       'You are using a guest account. The sample documents are included, and you can upload a few of your own. All of it is deleted when the guest account expires.',
     recentDocuments: 'Recent documents',
@@ -206,7 +206,7 @@ export const en = {
       n === 1 ? 'Searching the 1 ticked document' : `Searching the ${String(n)} ticked documents`,
     searchingAll: 'Searching all indexed documents',
     intro:
-      "Ask in Finnish or English. Answers cite the page or section they come from, and say so plainly when the documents don't cover the question.",
+      "Ask in Finnish, English or Swedish. Answers cite the page or section they come from, and say so plainly when the documents don't cover the question.",
     forExample: 'For example:',
     examples: [
       'What is the notice period in the Northwind agreement?',

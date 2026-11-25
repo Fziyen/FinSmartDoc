@@ -90,7 +90,7 @@ export const fi: Messages = {
 
   dashboard: {
     intro:
-      'Kysy asiakirjoistasi suomeksi tai englanniksi. Jokainen vastaus linkittää sivulle tai osioon, josta se on peräisin.',
+      'Kysy asiakirjoistasi suomeksi, englanniksi tai ruotsiksi. Jokainen vastaus linkittää sivulle tai osioon, josta se on peräisin.',
     guestBanner:
       'Käytät vierastiliä. Esimerkkiasiakirjat ovat mukana, ja voit lisätä muutaman omankin. Kaikki poistetaan, kun vierastili vanhenee.',
     recentDocuments: 'Viimeisimmät asiakirjat',
@@ -207,7 +207,7 @@ export const fi: Messages = {
       n === 1 ? 'Haetaan 1 valitusta asiakirjasta' : `Haetaan ${String(n)} valitusta asiakirjasta`,
     searchingAll: 'Haetaan kaikista indeksoiduista asiakirjoista',
     intro:
-      'Kysy suomeksi tai englanniksi. Vastaukset viittaavat sivuun tai osioon, josta ne ovat peräisin, ja kertovat suoraan, jos asiakirjoista ei löydy vastausta.',
+      'Kysy suomeksi, englanniksi tai ruotsiksi. Vastaukset viittaavat sivuun tai osioon, josta ne ovat peräisin, ja kertovat suoraan, jos asiakirjoista ei löydy vastausta.',
     forExample: 'Esimerkiksi:',
     examples: [
       'Mikä on tammikuun 2026 laskun eräpäivä?',
