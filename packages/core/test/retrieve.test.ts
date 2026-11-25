@@ -12,11 +12,13 @@ import { FIXTURES, loadFixture, mimeFor } from './helpers.js';
  * Seeded through the real ingest path (parse → chunk → fake embeddings):
  *   alice: lasku_fi.pdf, contract_en.pdf, sopimus_fi.docx, and a document still processing
  *   bob:   tech_spec_en.docx
+ *   sven:  faktura_sv.pdf, avtal_sv.docx (kept apart so alice's rankings stay fixed)
  */
 let tdb: TestDatabase;
 const embedder = new FakeEmbeddingProvider({ dimensions: EMBEDDING_DIMENSIONS });
 const alice = userContextFor('alice');
 const bob = userContextFor('bob');
+const sven = userContextFor('sven');
 const ids: Record<string, string> = {};
 
 async function seed(owner: string, fixture: string, ingest = true): Promise<string> {
@@ -51,6 +53,8 @@ beforeAll(async () => {
   ids.contract = await seed('alice', FIXTURES.contractEnPdf);
   ids.sopimus = await seed('alice', FIXTURES.sopimusFiDocx);
   ids.techSpec = await seed('bob', FIXTURES.techSpecEnDocx);
+  ids.faktura = await seed('sven', FIXTURES.fakturaSvPdf);
+  ids.avtal = await seed('sven', FIXTURES.avtalSvDocx);
   // Uploaded but not processed yet: must never be retrieved.
   ids.pending = await seed('alice', FIXTURES.mixedPdf, false);
 });
@@ -91,6 +95,32 @@ describe('retrieve', () => {
     const { chunks } = await retrieve(deps(), 'What monthly availability is guaranteed?', alice);
     expect(chunks[0]).toMatchObject({ documentId: ids.contract, pageNumber: 2 });
     expect(chunks[0]?.content).toContain('99.5 percent');
+  });
+
+  it('finds Swedish content through Swedish stemming ("uppsägningstid" ↔ "Uppsägningstiden")', async () => {
+    // The simple config would not match: it keeps "uppsägningstiden" unstemmed.
+    const { chunks, queryLanguage } = await retrieve(
+      deps(),
+      'Vilken uppsägningstid gäller för avtalet?',
+      sven,
+    );
+    expect(queryLanguage).toBe('sv');
+    const textTop = chunks.find((c) => c.textRank === 1);
+    expect(textTop).toMatchObject({
+      documentId: ids.avtal,
+      language: 'sv',
+      sectionHeading: '3 Avtalstid och uppsägning',
+    });
+    expect(textTop?.content).toContain('Uppsägningstiden är tre månader');
+  });
+
+  it('matches Swedish inflections in a PDF ("förseningsavgiften" ↔ "förseningsavgift")', async () => {
+    const { chunks } = await retrieve(deps(), 'Hur stor är förseningsavgiften?', sven, {
+      documentIds: [ids.faktura ?? ''],
+    });
+    const textTop = chunks.find((c) => c.textRank === 1);
+    expect(textTop).toMatchObject({ documentId: ids.faktura, pageNumber: 2, language: 'sv' });
+    expect(textTop?.content).toContain('förseningsavgift på 7,00 euro');
   });
 
   it('returns DOCX citation metadata: heading path, section and paragraph range', async () => {

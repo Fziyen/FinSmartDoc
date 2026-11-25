@@ -68,6 +68,22 @@ const mixedEnFi: PdfPage[] = [
   [], // blank page: simulates a scanned page without a text layer
 ];
 
+const fakturaSv: PdfPage[] = [
+  [
+    'FAKTURA',
+    'Fakturanummer: 2026-0377. Fakturadatum: 20.11.2026. Förfallodatum: 20.12.2026.',
+    'Säljare: Exempel Programvara Ab, FO-nummer 2345678-9, Strandgatan 4, 65100 Vasa.',
+    'Köpare: Påhittad Handel Ab, FO-nummer 8765432-1, Storgatan 12, 10100 Mariehamn.',
+    'Fakturerade tjänster: Drift av molntjänst november 2026, 1 mån, 2 400,00 €. Användarstöd, 8 h à 95,00 €, 760,00 €.',
+    'Summa exklusive moms 3 160,00 €. Mervärdesskatt 25,5 % 805,80 €. Att betala 3 965,80 €.',
+  ],
+  [
+    'Betalningsvillkor',
+    'Betalningstiden är 21 dagar netto från fakturadatum. På försenade betalningar debiteras dröjsmålsränta enligt räntelagen. För den första betalningspåminnelsen debiteras en förseningsavgift på 7,00 euro.',
+    'Ange referensnumret 2026 0377 4 vid betalning. Anmärkningar mot fakturan ska göras inom fjorton dagar från att fakturan mottagits.',
+  ],
+];
+
 // ---------------------------------------------------------------------------
 // DOCX
 // ---------------------------------------------------------------------------
@@ -112,6 +128,31 @@ const sopimusFi: DocxBlock[] = [
   p('Ensimmäisestä maksumuistutuksesta veloitetaan 5 euron huomautusmaksu.'),
 ];
 
+const avtalSv: DocxBlock[] = [
+  p('SERVICEAVTAL – Exempel Programvara Ab och Påhittad Handel Ab'),
+  h(1, '1 Avtalsparter'),
+  p(
+    'Tjänsteleverantören är Exempel Programvara Ab (FO-nummer 2345678-9). Kunden är Påhittad Handel Ab (FO-nummer 8765432-1).',
+  ),
+  p('Avtalet träder i kraft när båda parterna har undertecknat det.'),
+  h(1, '2 Tjänstens omfattning'),
+  p(
+    'Tjänsteleverantören sköter driften av kundens ärendehanteringssystem och ansvarar för dess säkerhet.',
+  ),
+  h(2, '2.1 Drift'),
+  p('I driften ingår följande uppgifter:'),
+  bullet('dagliga säkerhetskopior som sparas i 30 dagar'),
+  bullet('installation av säkerhetsuppdateringar varje månad'),
+  h(2, '2.2 Användarstöd'),
+  p(
+    'Användarstödet är öppet vardagar klockan 9–17. Brådskande störningar behandlas inom två timmar.',
+  ),
+  h(1, '3 Avtalstid och uppsägning'),
+  p(
+    'Avtalet gäller i tolv månader från undertecknandet. Därefter fortsätter det att gälla tills vidare. Uppsägningstiden är tre månader och uppsägningen ska göras skriftligen.',
+  ),
+];
+
 const longParagraph = (topic: string, n: number) =>
   Array.from(
     { length: n },
@@ -148,6 +189,8 @@ async function main(): Promise<void> {
     ['mixed_en_fi.pdf', makePdf('Status report', mixedEnFi)],
     ['sopimus_fi.docx', makeDocx('Palvelusopimus', sopimusFi)],
     ['tech_spec_en.docx', makeDocx('Technical Specification', techSpecEn)],
+    ['faktura_sv.pdf', makePdf('Faktura 2026-0377', fakturaSv)],
+    ['avtal_sv.docx', makeDocx('Serviceavtal', avtalSv)],
   ];
   for (const [name, bytes] of outputs) {
     await writeFile(`${OUT_DIR}${name}`, await bytes);
