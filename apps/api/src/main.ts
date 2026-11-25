@@ -8,11 +8,19 @@ import { EMBEDDING_DIMENSIONS, createDb } from '@finsmartdoc/db';
 import { createStorage, toStorageConfig } from '@finsmartdoc/storage';
 import { pruneExpiredSessions } from './auth/sessions.js';
 import { pruneExpiredGuests } from './demo/guests.js';
-import { loadEnv, toAuthConfig, toDemoLimits, toRateLimits } from './env.js';
+import { loadEnv, productionProblems, toAuthConfig, toDemoLimits, toRateLimits } from './env.js';
 import { createPgBossIngestQueue } from './queue.js';
 import { buildServer } from './server.js';
 
 const env = loadEnv();
+if (env.NODE_ENV === 'production') {
+  const problems = productionProblems(env);
+  if (problems.length) {
+    throw new Error(
+      `Refusing to start in production:\n${problems.map((p) => `  - ${p}`).join('\n')}`,
+    );
+  }
+}
 if (env.EMBEDDING_DIMENSIONS !== EMBEDDING_DIMENSIONS) {
   throw new Error(
     `EMBEDDING_DIMENSIONS=${env.EMBEDDING_DIMENSIONS} does not match the database column vector(${EMBEDDING_DIMENSIONS})`,

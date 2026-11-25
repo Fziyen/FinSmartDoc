@@ -136,3 +136,39 @@ export function toDemoLimits(env: ApiEnv): DemoLimits {
 }
 
 const HOUR = 3_600_000;
+
+/** Development placeholders from .env.example and docker-compose.yml. */
+const DEV_SECRETS = new Set(['finsmartdoc', 'finsmartdoc-dev-secret']);
+
+/**
+ * Settings that are fine on a laptop but unsafe or wrong on a public server. Returns
+ * one message per problem; main.ts refuses to start in production if any are found.
+ */
+export function productionProblems(env: ApiEnv): string[] {
+  const problems: string[] = [];
+  if (!env.AUTH_ENCRYPTION_KEY)
+    problems.push('AUTH_ENCRYPTION_KEY is not set (openssl rand -base64 32).');
+  if (!env.AUTH_COOKIE_SECURE)
+    problems.push('AUTH_COOKIE_SECURE=false: session cookies would travel over plain HTTP.');
+  for (const origin of env.APP_ORIGINS) {
+    if (new URL(origin).protocol !== 'https:')
+      problems.push(`APP_ORIGINS entry ${origin} is not HTTPS.`);
+  }
+  if (DEV_SECRETS.has(env.S3_SECRET_KEY))
+    problems.push('S3_SECRET_KEY is the development placeholder.');
+  if (DEV_SECRETS.has(databasePassword(env.DATABASE_URL)))
+    problems.push('DATABASE_URL uses the development password.');
+  if (env.EMBEDDING_PROVIDER === 'fake')
+    problems.push('EMBEDDING_PROVIDER=fake: search results would be meaningless.');
+  if (env.LLM_PROVIDER === 'fake')
+    problems.push('LLM_PROVIDER=fake: cloud answers would be canned extracts.');
+  return problems;
+}
+
+function databasePassword(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).password);
+  } catch {
+    return '';
+  }
+}
