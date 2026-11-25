@@ -49,6 +49,17 @@ export function formatTime(date: Date, locale: Locale = 'en'): string {
   return date.toLocaleTimeString(INTL_LOCALE[locale], { hour: '2-digit', minute: '2-digit' });
 }
 
-export function fileKind(mimeType: string): 'PDF' | 'DOCX' {
-  return mimeType === 'application/pdf' ? 'PDF' : 'DOCX';
+export type FileKind = 'PDF' | 'DOCX' | 'XLSX' | 'CSV';
+
+const KIND_BY_MIME: Record<string, FileKind> = {
+  'application/pdf': 'PDF',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
+  'application/vnd.ms-excel': 'XLSX',
+  'text/csv': 'CSV',
+};
+
+/** The short format label shown on file tags. Unknown types fall back to DOCX. */
+export function fileKind(mimeType: string): FileKind {
+  return KIND_BY_MIME[mimeType] ?? 'DOCX';
 }

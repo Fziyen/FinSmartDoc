@@ -32,6 +32,16 @@
   --color-ok: #1d6b3a;
   --color-ok-soft: #e6f2ea;
 
+  /* File type tags: each format in the colour people associate with it. */
+  --color-tag-pdf: #b3261e;
+  --color-tag-pdf-soft: #fbeceb;
+  --color-tag-doc: #1f5fbf;
+  --color-tag-doc-soft: #e6eefa;
+  --color-tag-xls: #1d6b3a;
+  --color-tag-xls-soft: #e4f2e9;
+  --color-tag-csv: #0f6e68;
+  --color-tag-csv-soft: #e0f2f0;
+
   /* Citation highlight: a highlighter yellow, not the accent. */
   --color-mark: #fbe38e;
   --color-on-mark: #232830;
@@ -75,6 +85,15 @@
     --color-warn-soft: #342a19;
     --color-ok: #82c69a;
     --color-ok-soft: #1a2e21;
+
+    --color-tag-pdf: #f0948a;
+    --color-tag-pdf-soft: #3a2220;
+    --color-tag-doc: #8fb6ee;
+    --color-tag-doc-soft: #1e2a3d;
+    --color-tag-xls: #86cd9e;
+    --color-tag-xls-soft: #1b3124;
+    --color-tag-csv: #7fd1c7;
+    --color-tag-csv-soft: #17302d;
 
     --color-mark: #6a5717;
     --color-on-mark: #fdf6dc;
