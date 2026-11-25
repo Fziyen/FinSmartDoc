@@ -38,6 +38,17 @@ export function createS3Storage(config: S3StorageConfig): ObjectStorage {
       }
     },
 
+    async openStream(key) {
+      try {
+        const res = await client.send(new GetObjectCommand({ Bucket, Key: key }));
+        if (!res.Body) throw new ObjectNotFoundError(key);
+        return res.Body.transformToWebStream() as ReadableStream<Uint8Array>;
+      } catch (err) {
+        if (isNotFound(err)) throw new ObjectNotFoundError(key);
+        throw err;
+      }
+    },
+
     async delete(key) {
       await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
     },

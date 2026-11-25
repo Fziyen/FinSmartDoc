@@ -45,6 +45,13 @@ describe('S3 storage', () => {
     expect(new TextDecoder().decode(got)).toBe('Hyvää päivää – äöå');
   });
 
+  it('streams objects', async () => {
+    await storage.put('docs/s.txt', new TextEncoder().encode('virta'), 'text/plain');
+    const stream = await storage.openStream?.('docs/s.txt');
+    expect(await new Response(stream).text()).toBe('virta');
+    await expect(storage.openStream?.('missing/key')).rejects.toBeInstanceOf(ObjectNotFoundError);
+  });
+
   it('throws ObjectNotFoundError for missing keys', async () => {
     await expect(storage.get('missing/key')).rejects.toBeInstanceOf(ObjectNotFoundError);
   });

@@ -28,6 +28,8 @@ export interface ObjectStorage {
   readonly bucket: string;
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   get(key: string): Promise<Uint8Array>;
+  /** The object as a stream, for large responses; throws ObjectNotFoundError if missing. */
+  openStream?(key: string): Promise<ReadableStream<Uint8Array>>;
   delete(key: string): Promise<void>;
   /** Resolves when the bucket is reachable; throws otherwise. Used by /health. */
   ping(): Promise<void>;

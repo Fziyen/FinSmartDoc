@@ -67,6 +67,14 @@ describe('Vercel Blob storage', () => {
     expect(calls[1]?.options).toMatchObject({ access: 'private', token: 'rw' });
   });
 
+  it('streams blobs', async () => {
+    const { api } = fakeBlobApi();
+    const storage = createVercelBlobStorage({ provider: 'vercel-blob', token: 'rw' }, api);
+    await storage.put('s', new TextEncoder().encode('virta'), 'text/plain');
+    expect(await new Response(await storage.openStream?.('s')).text()).toBe('virta');
+    await expect(storage.openStream?.('missing')).rejects.toBeInstanceOf(ObjectNotFoundError);
+  });
+
   it('copies only the view when given a subarray', async () => {
     const { api } = fakeBlobApi();
     const storage = createVercelBlobStorage({ provider: 'vercel-blob', token: 'rw' }, api);
