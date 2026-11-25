@@ -2,7 +2,8 @@
 
 Ask questions about business documents (invoices, contracts, technical documents,
 reports) in **Finnish, English or Swedish**, and get answers with **citations** that point to the
-source document and its page (PDF) or section and paragraphs (DOCX). Clicking a citation
+source document and its page (PDF), section and paragraphs (DOCX), or sheet and rows
+(XLSX, CSV). Clicking a citation
 opens the source text with the cited passage highlighted. The interface is available in
 English, Finnish and Swedish.
 
@@ -30,8 +31,11 @@ flowchart LR
 ```
 
 **Ingestion (worker):** the PDF is extracted page by page with pdf.js; the DOCX is split
-into sections at headings with mammoth → normalized text → structure-aware chunks that
-never cross a page/section, each with exact character offsets and its own detected
+into sections at headings with mammoth; each XLSX sheet (read-excel-file) or CSV
+(csv-parse) becomes one unit whose rows repeat the column labels
+([ADR 0011](docs/adr/0011-spreadsheets-as-sheet-units.md)) → normalized text →
+structure-aware chunks that never cross a page/section/sheet, each with exact character
+offsets and its own detected
 language → embeddings → one transaction replaces everything derived from the document.
 
 **Answering (API):** hybrid retrieval in one SQL statement (pgvector cosine similarity +
@@ -71,7 +75,7 @@ pnpm dev
 ```
 
 Open http://localhost:3000 for the landing page, or go straight to the app at
-http://localhost:3000/app (it asks you to sign in first). Upload a PDF or DOCX and ask a
+http://localhost:3000/app (it asks you to sign in first). Upload a PDF, DOCX, XLSX or CSV and ask a
 question.
 Sample documents in all three languages are in
 [packages/core/test/fixtures](packages/core/test/fixtures).
@@ -112,14 +116,14 @@ platforms): [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## API
 
-| Method | Path             |                                                                                  |
-| ------ | ---------------- | -------------------------------------------------------------------------------- |
-| `POST` | `/documents`     | Multipart `file` (PDF/DOCX, ≤ 25 MB). Type detected from bytes; duplicates → 409 |
-| `GET`  | `/documents`     | Documents the user can read, with status                                         |
-| `GET`  | `/documents/:id` | Status (`queued` → `processing` → `ready` / `failed`), counts, error             |
-| `POST` | `/query`         | `{ question, topK?, documentIds? }` → `{ answer, found, citations[], timings }`  |
-| `GET`  | `/chunks/:id`    | A cited chunk with the full text of its page or section                          |
-| `GET`  | `/health`        | Postgres and S3 reachability                                                     |
+| Method | Path             |                                                                                           |
+| ------ | ---------------- | ----------------------------------------------------------------------------------------- |
+| `POST` | `/documents`     | Multipart `file` (PDF/DOCX/XLSX/CSV, ≤ 25 MB). Type detected from bytes; duplicates → 409 |
+| `GET`  | `/documents`     | Documents the user can read, with status                                                  |
+| `GET`  | `/documents/:id` | Status (`queued` → `processing` → `ready` / `failed`), counts, error                      |
+| `POST` | `/query`         | `{ question, topK?, documentIds? }` → `{ answer, found, citations[], timings }`           |
+| `GET`  | `/chunks/:id`    | A cited chunk with the full text of its page or section                                   |
+| `GET`  | `/health`        | Postgres and S3 reachability                                                              |
 
 Every route except `/health` and `/auth/*` needs a signed-in session (an `HttpOnly`
 `__Host-fsd_session` cookie), and state-changing requests must send an `Origin` listed

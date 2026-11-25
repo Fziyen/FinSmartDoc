@@ -15,3 +15,4 @@ consequences. A new ADR replaces an old one instead of editing it.
 | [0008](0008-password-auth-and-server-side-sessions.md) | Password accounts with server-side sessions | Accepted |
 | [0009](0009-demo-mode-guests-and-cloud-quotas.md) | Demo mode: guests, sample library and metered cloud answers | Accepted |
 | [0010](0010-local-models-run-in-the-browser.md) | Local models run on the user's computer, called from the browser | Accepted |
+| [0011](0011-spreadsheets-as-sheet-units.md) | Spreadsheets (XLSX, CSV) as sheet units cited by row range | Accepted |
