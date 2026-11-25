@@ -4,7 +4,7 @@ import type { DocumentStatus } from '../../lib/types';
 /** A flat white surface with a hairline border, the basic building block of each page. */
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-line bg-surface ${className}`}>
+    <section className={`rounded-xl border border-line bg-surface shadow-soft ${className}`}>
       {children}
     </section>
   );
@@ -74,18 +74,20 @@ export function IconButton({
 }
 
 const STATUS: Record<DocumentStatus, { label: string; className: string }> = {
-  queued: { label: 'Queued', className: 'text-fg-subtle' },
-  processing: { label: 'Processing', className: 'text-warn' },
-  ready: { label: 'Indexed', className: 'text-ok' },
-  failed: { label: 'Failed', className: 'text-danger' },
+  queued: { label: 'Queued', className: 'bg-subtle text-fg-subtle' },
+  processing: { label: 'Processing', className: 'bg-warn-soft text-warn' },
+  ready: { label: 'Indexed', className: 'bg-ok-soft text-ok' },
+  failed: { label: 'Failed', className: 'bg-danger-soft text-danger' },
 };
 
-/** Plain coloured text with a small square marker; no pill. */
+/** Status in a soft tinted pill. */
 export function StatusBadge({ status }: { status: DocumentStatus }) {
   const s = STATUS[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${s.className}`}>
-      <span className="h-1.5 w-1.5 rounded-[1px] bg-current" aria-hidden="true" />
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${s.className}`}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {s.label}
     </span>
   );

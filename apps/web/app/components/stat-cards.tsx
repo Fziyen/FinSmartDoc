@@ -40,7 +40,7 @@ export function StatCards({ documents }: { documents: DocumentSummary[] }) {
   }
 
   return (
-    <dl className="grid grid-cols-2 divide-line overflow-hidden rounded-lg border border-line bg-surface sm:flex sm:divide-x">
+    <dl className="grid grid-cols-2 divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-soft sm:flex sm:divide-x">
       {stats.map((s) => (
         <div key={s.label} className="px-4 py-3 sm:flex-1">
           <dt className="text-xs text-fg-subtle">{s.label}</dt>

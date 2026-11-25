@@ -24,7 +24,7 @@ export function Toasts({
         <div
           key={t.id}
           role={t.tone === 'error' ? 'alert' : 'status'}
-          className={`pointer-events-auto flex max-w-sm items-start gap-3 rounded-md border border-line-strong border-l-[3px] bg-surface py-2.5 pl-3 pr-2 text-sm text-fg shadow-md ${t.tone === 'error' ? 'border-l-danger' : 'border-l-ok'}`}
+          className={`pointer-events-auto flex max-w-sm items-start gap-3 rounded-lg border border-line border-l-[3px] bg-surface py-2.5 pl-3 pr-2 text-sm text-fg shadow-md ${t.tone === 'error' ? 'border-l-danger' : 'border-l-ok'}`}
         >
           <p className="flex-1">{t.message}</p>
           <button

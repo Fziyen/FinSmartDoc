@@ -289,13 +289,11 @@ export function ChatPanel({ scopeCount, documentIds, activeCitation, onCite, onC
 
         {turns.map((t) =>
           t.role === 'user' ? (
-            <div key={t.id}>
-              <p className="mb-1 text-xs text-fg-subtle">
+            <div key={t.id} className="ml-6 rounded-lg bg-accent-soft px-3 py-2">
+              <p className="mb-0.5 text-xs text-fg-subtle">
                 You <span className="text-fg-faint">{timeOf(t.at)}</span>
               </p>
-              <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-fg">
-                {t.text}
-              </p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">{t.text}</p>
             </div>
           ) : t.role === 'error' ? (
             <div

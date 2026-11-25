@@ -2,15 +2,9 @@
 
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Wordmark } from './logo';
 
-/** Plain wordmark; no icon tile. */
-export function Wordmark({ className = '' }: { className?: string }) {
-  return (
-    <span className={`font-semibold tracking-[-0.01em] text-fg ${className}`}>FinSmartDoc</span>
-  );
-}
-
-/** Narrow centred column used by the sign-in and sign-up pages. */
+/** Narrow centred card used by the sign-in and sign-up pages. */
 export function AuthShell({
   title,
   subtitle,
@@ -24,14 +18,16 @@ export function AuthShell({
 }) {
   return (
     <div className="flex min-h-full flex-col px-4 py-10 sm:py-16">
-      <main className="mx-auto w-full max-w-[22rem]">
+      <main className="mx-auto w-full max-w-[24rem]">
         <Wordmark className="text-base" />
 
-        <h1 className="mt-10 text-xl font-semibold text-fg">{title}</h1>
-        <p className="mt-1.5 text-sm text-fg-subtle">{subtitle}</p>
-        <div className="mt-6">{children}</div>
+        <div className="mt-8 rounded-xl border border-line bg-surface p-6 shadow-soft sm:p-7">
+          <h1 className="text-xl font-semibold text-fg">{title}</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg-subtle">{subtitle}</p>
+          <div className="mt-6">{children}</div>
+        </div>
 
-        <p className="mt-8 border-t border-line pt-5 text-sm text-fg-subtle">{footer}</p>
+        <p className="mt-5 px-1 text-sm text-fg-subtle">{footer}</p>
       </main>
     </div>
   );

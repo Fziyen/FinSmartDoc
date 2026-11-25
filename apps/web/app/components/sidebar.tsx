@@ -3,7 +3,7 @@
 import { FileText, Home, MessageSquare, Shield, X } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { AuthUser } from '../../lib/types';
-import { Wordmark } from './auth-shell';
+import { Wordmark } from './logo';
 
 export type View = 'dashboard' | 'documents' | 'security';
 
@@ -79,9 +79,11 @@ export function Sidebar({
                   onNavigate(item.id);
                   onCloseMobile();
                 }}
-                className={`${itemClass} ${active ? 'bg-subtle font-medium text-fg' : 'text-fg-muted hover:bg-subtle/70 hover:text-fg'}`}
+                className={`${itemClass} ${active ? 'bg-accent-soft font-medium text-accent' : 'text-fg-muted hover:bg-subtle hover:text-fg'}`}
               >
-                <item.icon className="h-4 w-4 shrink-0 text-fg-subtle" />
+                <item.icon
+                  className={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-fg-subtle'}`}
+                />
                 <span className="flex-1">{item.label}</span>
                 {item.id === 'documents' && (
                   <span className="text-xs tabular-nums text-fg-subtle">{documentCount}</span>
@@ -96,7 +98,7 @@ export function Sidebar({
               onToggleChat();
               onCloseMobile();
             }}
-            className={`${itemClass} mt-3 text-fg-muted hover:bg-subtle/70 hover:text-fg`}
+            className={`${itemClass} mt-3 text-fg-muted hover:bg-subtle hover:text-fg`}
           >
             <MessageSquare className="h-4 w-4 shrink-0 text-fg-subtle" />
             <span className="flex-1">{chatOpen ? 'Hide questions' : 'Ask a question'}</span>
