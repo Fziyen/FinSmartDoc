@@ -62,8 +62,10 @@ engineering quality, tests and decisions you can explain matter as much as featu
    `query_logs`.
 
 ## Conventions
-- **Modules**: ESM everywhere (`"type": "module"`). Internal packages export TS source
-  (`exports: "./src/index.ts"`).
+- **Modules**: ESM everywhere (`"type": "module"`). Internal packages export TS source:
+  `types` is `./src/index.ts`, and the runtime entry is `./src/entry.js`, a one-line
+  re-export of `./index.js`. tsx and Vitest resolve it to `index.ts`; Vercel ships
+  compiled `.js` and never rewrites `package.json` (ADR 0012).
 - **tsconfig**: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
   `verbatimModuleSyntax`. No `any` (lint-enforced). Use `unknown` and narrow it.
 - **Config**: each app parses its env once with zod in `src/env.ts` and passes typed

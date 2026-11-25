@@ -115,3 +115,24 @@ Each step is one or more commits that pass typecheck and tests.
    this ADR marked Accepted.
 7. **Check against a real Vercel preview deployment.** The project owner creates the
    Vercel, Neon and Blob resources; signing up and accepting terms is theirs to do.
+
+## Notes from the first deployment
+
+Running `vercel build` locally (Vercel CLI 66.6, `@vercel/fastify` 27, `@vercel/node` 32)
+turned up four problems that local type checks and tests did not catch:
+
+- **Type errors fail the build.** The Fastify builder type-checks, and its module
+  resolution ignores ESM conditions, so `@anthropic-ai/sdk` and zod get their CommonJS
+  types. The fixes: a named `{ Anthropic }` import, and the sign-up email checked with
+  `.regex(z.regexes.email)` instead of `.pipe(z.email())`.
+- **Entry detection** takes the first candidate file that imports from `'fastify'`, which
+  was `src/server.ts`. `src/index.ts` now imports a type from `'fastify'`.
+- **Workspace packages.** Vercel compiles each `.ts` it ships to `.js` but leaves
+  `package.json` as it is, so `exports: "./src/index.ts"` pointed at a missing file.
+  `core`, `db` and `storage` now have a `src/entry.js` runtime entry.
+- **pdf.js** imports its worker by a runtime path that file tracing can't follow.
+  `parsing/pdf.ts` imports the worker module statically, which registers it.
+
+`apps/api/test/vercel-build.test.ts` checks the first two layout rules. The bundled
+function was then run against Postgres and S3: sign-up, PDF, DOCX and XLSX ingestion,
+the file route and the cron route all worked.

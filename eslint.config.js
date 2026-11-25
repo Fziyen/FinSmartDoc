@@ -7,7 +7,14 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: ['**/node_modules/', '**/dist/', '**/.next/', '**/coverage/', '**/drizzle/'],
+    ignores: [
+      '**/node_modules/',
+      '**/dist/',
+      '**/.next/',
+      '**/coverage/',
+      '**/drizzle/',
+      '**/.vercel/',
+    ],
   },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,

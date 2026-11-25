@@ -29,3 +29,6 @@ coverage/
 
 # eval run output
 packages/eval/runs/
+
+# Vercel CLI (vercel link / vercel build)
+.vercel/
