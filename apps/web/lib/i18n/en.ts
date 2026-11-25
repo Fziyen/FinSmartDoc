@@ -447,6 +447,7 @@ export const en = {
   /** Messages for API error codes; anything else shows the server's own message. */
   errors: {
     network_error: 'Cannot reach the server. Check your connection and try again.',
+    upload_failed: 'The file could not be uploaded. Check your connection and try again.',
     unauthorized: 'Your session has ended. Sign in again.',
     invalid_credentials: 'Wrong email or password.',
     invalid_password: 'Wrong password.',

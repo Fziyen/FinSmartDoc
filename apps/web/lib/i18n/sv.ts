@@ -461,6 +461,7 @@ export const sv: Messages = {
     rate_limited: 'För många förfrågningar. Vänta en stund och försök igen.',
     quota_exceeded: 'Dagsgränsen är nådd. Försök igen i morgon eller använd en lokal modell.',
     payload_too_large: 'Filen är större än den tillåtna storleken.',
+    upload_failed: 'Filen kunde inte laddas upp. Kontrollera anslutningen och försök igen.',
     unsupported_media_type: 'Bara PDF-, Word- (.docx), Excel- (.xlsx) och CSV-filer stöds.',
     not_found: 'Hittades inte. Det kan ha raderats.',
     forbidden: 'Du har inte åtkomst till det här.',

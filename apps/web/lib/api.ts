@@ -73,7 +73,61 @@ export function getDocument(id: string): Promise<DocumentDetail> {
   return request(`/documents/${id}`);
 }
 
-export function uploadDocument(file: File): Promise<{ id: string; status: 'queued' }> {
+interface UploadTicket {
+  documentId: string;
+  pathname: string;
+  contentType: string;
+  token: string;
+}
+
+/** Files above this go to the store in parts, uploaded in parallel and retried. */
+const MULTIPART_FROM_BYTES = 8 * 1024 * 1024;
+
+/** Whether the API offers direct uploads; learned from the first upload. */
+let directUploads: boolean | null = null;
+
+/**
+ * Uploads a file. On a serverless deployment (Vercel Blob, ADR 0012) the browser
+ * sends it straight to the store with a one-time token, then registers it; elsewhere
+ * it goes to the API as multipart form data.
+ */
+export async function uploadDocument(file: File): Promise<{ id: string; status: 'queued' }> {
+  if (directUploads !== false) {
+    let ticket: UploadTicket;
+    try {
+      ticket = await request<UploadTicket>('/documents/uploads', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, sizeBytes: file.size }),
+      });
+      directUploads = true;
+    } catch (err) {
+      // 404: this API stores files itself.
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+      directUploads = false;
+      return uploadMultipart(file);
+    }
+    try {
+      const { put } = await import('@vercel/blob/client');
+      await put(ticket.pathname, file, {
+        access: 'private',
+        token: ticket.token,
+        contentType: ticket.contentType,
+        multipart: file.size > MULTIPART_FROM_BYTES,
+      });
+    } catch {
+      throw new ApiError(0, 'upload_failed', 'The file could not be uploaded. Try again.');
+    }
+    return request(`/documents/uploads/${ticket.documentId}/complete`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ filename: file.name }),
+    });
+  }
+  return uploadMultipart(file);
+}
+
+function uploadMultipart(file: File): Promise<{ id: string; status: 'queued' }> {
   const form = new FormData();
   form.append('file', file);
   return request('/documents', { method: 'POST', body: form });
