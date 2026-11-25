@@ -34,7 +34,7 @@ You need a Vercel account and this repository on GitHub, GitLab or Bitbucket.
 
 1. **API project.** In Vercel, choose *Add New → Project* and import the repository.
    Set **Root Directory** to `apps/api`. Vercel detects Fastify and uses
-   `src/index.ts` as the function. Leave "Include files outside the root directory in
+   `src/index.ts` as the function (it is the first candidate that imports `fastify`). Leave "Include files outside the root directory in
    the Build Step" on (the default), because the API imports `packages/*`. Don't
    deploy yet.
 2. **Web project.** Import the same repository again, with **Root Directory**

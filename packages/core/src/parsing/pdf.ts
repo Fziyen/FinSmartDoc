@@ -1,4 +1,7 @@
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
+// Sets globalThis.pdfjsWorker, which pdf.js uses instead of importing the worker by
+// path at run time. A static import lets Vercel's file tracing include it (ADR 0012).
+import 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import type { TextItem, TextMarkedContent } from 'pdfjs-dist/types/src/display/api.js';
 import { joinLines, joinParagraphs } from './normalize.js';
 import { DocumentParseError, type ParsedDocument, type ParsedUnit } from './types.js';

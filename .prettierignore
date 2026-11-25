@@ -6,3 +6,4 @@ coverage/
 docs/
 AGENTS.md
 packages/eval/golden/REVIEW.md
+.vercel/

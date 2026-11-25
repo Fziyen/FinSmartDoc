@@ -30,7 +30,8 @@ const PasswordInput = z.string().min(1).max(1024);
 const EmailInput = z.string().trim().max(254);
 
 const SignUpBody = z.object({
-  email: z.string().trim().max(254).pipe(z.email()),
+  // Same pattern as z.email(), checked after trimming. A .pipe() here gets mistyped by Vercel's build-time type check.
+  email: EmailInput.regex(z.regexes.email, 'Invalid email address'),
   password: PasswordInput,
   displayName: z
     .string()

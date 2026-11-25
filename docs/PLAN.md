@@ -115,6 +115,9 @@ to do with `db`. It will stay around 60 lines.
 **Internal packages are TS-source packages:** `exports` points to `src/index.ts`. The
 API and the worker run with `tsx`, and Next uses `transpilePackages`. This avoids a
 build step for each package in phase 1. Production builds come in phase 7.
+For Vercel (ADR 0012) `core`, `db` and `storage` have a runtime entry, `src/entry.js`,
+that re-exports `./index.js`. Vercel compiles each `.ts` it ships to `.js`, and in
+development tsx and Vitest resolve `./index.js` to `index.ts`.
 
 ---
 
