@@ -14,7 +14,7 @@ export interface HybridSearchParams {
   topK: number;
 }
 
-const TS_CONFIGS: readonly TsConfigName[] = ['finnish', 'english', 'simple'];
+const TS_CONFIGS: readonly TsConfigName[] = ['finnish', 'english', 'swedish', 'simple'];
 
 /**
  * One SQL statement for hybrid retrieval (design rules 2 and 4):

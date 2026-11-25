@@ -18,10 +18,20 @@ describe('language detection', () => {
     });
   });
 
+  it('detects Swedish sentences and questions reliably', () => {
+    expect(detectLanguage('Fakturan förfaller till betalning inom trettio dagar.')).toEqual({
+      language: 'sv',
+      reliable: true,
+    });
+    expect(detectLanguage('Hur lång är uppsägningstiden i avtalet?')).toEqual({
+      language: 'sv',
+      reliable: true,
+    });
+  });
+
   it('maps other languages to "other"', () => {
-    expect(detectLanguage('Fakturan förfaller till betalning inom trettio dagar.').language).toBe(
-      'other',
-    );
+    // Danish is close to Swedish but has no text search config of its own here.
+    expect(detectLanguage('Hvornår forfalder fakturaen til betaling?').language).toBe('other');
   });
 
   it('falls back to the document language for short, unreliable text', () => {
@@ -36,10 +46,21 @@ describe('language detection', () => {
         'Maksuaika on 30 päivää.',
       ]),
     ).toBe('fi');
+    expect(
+      detectDocumentLanguage([
+        'Avtalet träder i kraft när det har undertecknats av båda parter.',
+        'Betalningsvillkoret är 30 dagar netto.',
+      ]),
+    ).toBe('sv');
     expect(detectDocumentLanguage(['', '   '])).toBe('other');
   });
 
   it('maps languages to Postgres text search configs', () => {
-    expect(TS_CONFIG_BY_LANGUAGE).toEqual({ fi: 'finnish', en: 'english', other: 'simple' });
+    expect(TS_CONFIG_BY_LANGUAGE).toEqual({
+      fi: 'finnish',
+      en: 'english',
+      sv: 'swedish',
+      other: 'simple',
+    });
   });
 });
