@@ -9,17 +9,31 @@ const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
  * prompts never leave the user's machine for a third party. Also what the web app's
  * Content-Security-Policy allows.
  */
-export function checkLocalUrl(baseUrl: string): string | null {
+export type LocalUrlProblem = 'invalid' | 'protocol' | 'not_local';
+
+/** Why a server URL is not allowed, as a code the UI can translate; null if fine. */
+export function localUrlProblem(baseUrl: string): LocalUrlProblem | null {
   let url: URL;
   try {
     url = new URL(baseUrl);
   } catch {
-    return 'Enter a full URL, for example http://localhost:1234/v1';
+    return 'invalid';
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:')
-    return 'Use an http:// or https:// URL';
-  if (!LOOPBACK.has(url.hostname)) return 'Only servers on this computer (localhost) are allowed';
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return 'protocol';
+  if (!LOOPBACK.has(url.hostname)) return 'not_local';
   return null;
+}
+
+const URL_PROBLEMS: Record<LocalUrlProblem, string> = {
+  invalid: 'Enter a full URL, for example http://localhost:1234/v1',
+  protocol: 'Use an http:// or https:// URL',
+  not_local: 'Only servers on this computer (localhost) are allowed',
+};
+
+/** The same check, as an English message (null if fine). */
+export function checkLocalUrl(baseUrl: string): string | null {
+  const problem = localUrlProblem(baseUrl);
+  return problem ? URL_PROBLEMS[problem] : null;
 }
 
 export async function request(
@@ -28,13 +42,13 @@ export async function request(
 ): Promise<Response> {
   const { corsHint, ...rest } = init;
   const problem = checkLocalUrl(url);
-  if (problem) throw new LocalAiError(problem);
+  if (problem) throw new LocalAiError(problem, undefined, 'bad_url');
   let res: Response;
   try {
     res = await fetch(url, rest);
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
-    throw new LocalAiError(`Couldn't reach ${new URL(url).origin}.`, corsHint);
+    throw new LocalAiError(`Couldn't reach ${new URL(url).origin}.`, corsHint, 'unreachable');
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
