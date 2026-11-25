@@ -128,6 +128,8 @@ export const en = {
   },
 
   table: {
+    quickLook: (title: string) => `Quick Look: ${title}`,
+    sideBySide: (n: number) => `View side by side (${String(n)})`,
     limitedTo: (n: number) =>
       n === 1
         ? 'Questions are limited to the 1 ticked document'
@@ -156,6 +158,23 @@ export const en = {
     sampleCannotDelete: (title: string) => `${title} is a shared sample and cannot be deleted`,
     ownerOnly: (title: string) => `Only the owner can delete ${title}`,
     noMatch: 'No documents match the filter.',
+  },
+
+  quickLook: {
+    label: 'Quick Look',
+    open: 'Open',
+    previous: 'Previous document',
+    next: 'Next document',
+    position: (i: number, n: number) => `${String(i)} of ${String(n)}`,
+    hint: 'Space or Esc closes · ← → moves between documents',
+  },
+
+  compare: {
+    title: 'Side by side',
+    subtitle: (n: number) => `${String(n)} documents, each scrolls on its own`,
+    add: 'Add a document…',
+    close: (title: string) => `Close ${title}`,
+    openSingle: (title: string) => `Open ${title} on its own`,
   },
 
   document: {

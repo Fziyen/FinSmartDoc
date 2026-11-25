@@ -1,6 +1,6 @@
 'use client';
 
-import { Trash2, Upload } from 'lucide-react';
+import { Columns2, Eye, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type DragEvent } from 'react';
 import { fileKind, formatBytes, formatRelativeTime } from '../../lib/format';
 import type { Messages } from '../../lib/i18n';
@@ -43,6 +43,10 @@ interface Props {
   onDelete: (doc: DocumentSummary) => void;
   onToggleScope: (id: string) => void;
   onShowAll?: () => void;
+  /** Floating preview of one document; the list is what arrow keys flip through. */
+  onQuickLook: (doc: DocumentSummary, list: DocumentSummary[]) => void;
+  /** Open the ticked documents next to each other. */
+  onCompare: (ids: string[]) => void;
 }
 
 export function DocumentsTable({
@@ -59,6 +63,8 @@ export function DocumentsTable({
   onDelete,
   onToggleScope,
   onShowAll,
+  onQuickLook,
+  onCompare,
 }: Props) {
   const [filter, setFilter] = useState<Filter>('all');
   const [dragging, setDragging] = useState(false);
@@ -87,6 +93,21 @@ export function DocumentsTable({
         subtitle={subtitle ?? (scope.size ? t.table.limitedTo(scope.size) : t.table.tickToLimit)}
         actions={
           <>
+            {scope.size >= 2 && (
+              <Button
+                onClick={() => {
+                  onCompare(
+                    documents
+                      .filter((d) => scope.has(d.id))
+                      .map((d) => d.id)
+                      .slice(0, 3),
+                  );
+                }}
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                {t.table.sideBySide(Math.min(scope.size, 3))}
+              </Button>
+            )}
             {onShowAll && documents.length > (limit ?? Infinity) && (
               <Button variant="ghost" onClick={onShowAll}>
                 {t.table.viewAll(documents.length)}
@@ -193,7 +214,7 @@ export function DocumentsTable({
                   <th scope="col" className="hidden w-28 py-2 pr-3 font-medium xl:table-cell">
                     {t.table.uploadedAt}
                   </th>
-                  <th scope="col" className="w-12 py-2 pr-3">
+                  <th scope="col" className="w-20 py-2 pr-3">
                     <span className="sr-only">{t.table.actions}</span>
                   </th>
                 </tr>
@@ -218,6 +239,13 @@ export function DocumentsTable({
                         type="button"
                         onClick={() => {
                           onOpen(d);
+                        }}
+                        onKeyDown={(e) => {
+                          // Space previews, as in a desktop file browser; Enter opens.
+                          if (e.key === ' ') {
+                            e.preventDefault();
+                            onQuickLook(d, visible);
+                          }
                         }}
                         className="focus-ring group flex w-full min-w-0 items-center gap-3 rounded text-left"
                       >
@@ -262,6 +290,14 @@ export function DocumentsTable({
                     </td>
                     <td className="py-2.5 pr-3">
                       <div className="flex justify-end">
+                        <IconButton
+                          aria-label={t.table.quickLook(d.title)}
+                          onClick={() => {
+                            onQuickLook(d, visible);
+                          }}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </IconButton>
                         <IconButton
                           aria-label={
                             d.isOwner

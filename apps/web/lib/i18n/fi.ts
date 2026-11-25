@@ -129,6 +129,8 @@ export const fi: Messages = {
   },
 
   table: {
+    quickLook: (title) => `Pikakatselu: ${title}`,
+    sideBySide: (n) => `Näytä rinnakkain (${String(n)})`,
     limitedTo: (n) =>
       n === 1
         ? 'Kysymykset rajataan 1 valittuun asiakirjaan'
@@ -157,6 +159,23 @@ export const fi: Messages = {
     sampleCannotDelete: (title) => `${title} on jaettu esimerkki, eikä sitä voi poistaa`,
     ownerOnly: (title) => `Vain omistaja voi poistaa asiakirjan ${title}`,
     noMatch: 'Suodatinta vastaavia asiakirjoja ei löytynyt.',
+  },
+
+  quickLook: {
+    label: 'Pikakatselu',
+    open: 'Avaa',
+    previous: 'Edellinen asiakirja',
+    next: 'Seuraava asiakirja',
+    position: (i, n) => `${String(i)}/${String(n)}`,
+    hint: 'Välilyönti tai Esc sulkee · ← → siirtyy asiakirjasta toiseen',
+  },
+
+  compare: {
+    title: 'Rinnakkain',
+    subtitle: (n) => `${String(n)} asiakirjaa, kukin vierii erikseen`,
+    add: 'Lisää asiakirja…',
+    close: (title) => `Sulje ${title}`,
+    openSingle: (title) => `Avaa ${title} yksinään`,
   },
 
   document: {
