@@ -90,7 +90,7 @@ export const sv: Messages = {
 
   dashboard: {
     intro:
-      'Ställ frågor om dina dokument på finska eller engelska. Svenska dokument och frågor stöds inte ännu. Varje svar länkar till sidan eller avsnittet det kommer från.',
+      'Ställ frågor om dina dokument på svenska, finska eller engelska. Varje svar länkar till sidan eller avsnittet det kommer från.',
     guestBanner:
       'Du använder ett gästkonto. Exempeldokumenten ingår, och du kan ladda upp några egna. Allt raderas när gästkontot går ut.',
     recentDocuments: 'Senaste dokument',
@@ -207,7 +207,7 @@ export const sv: Messages = {
       n === 1 ? 'Söker i 1 markerat dokument' : `Söker i ${String(n)} markerade dokument`,
     searchingAll: 'Söker i alla indexerade dokument',
     intro:
-      'Fråga på finska eller engelska. Svaren hänvisar till sidan eller avsnittet de kommer från och säger tydligt till när dokumenten inte besvarar frågan.',
+      'Fråga på svenska, finska eller engelska. Svaren hänvisar till sidan eller avsnittet de kommer från och säger tydligt till när dokumenten inte besvarar frågan.',
     forExample: 'Till exempel:',
     examples: [
       'What is the notice period in the Northwind agreement?',
