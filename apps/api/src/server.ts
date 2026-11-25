@@ -19,10 +19,11 @@ import type { AuthConfig } from './auth/config.js';
 import type { DemoLimits } from './demo/config.js';
 import { installAuthGuard } from './auth/guard.js';
 import { AppError } from './errors.js';
-import type { IngestQueue } from './queue.js';
+import type { IngestQueue, RunInBackground } from './queue.js';
 import { authRoutes } from './routes/auth.js';
 import { documentRoutes } from './routes/documents.js';
 import { healthRoutes } from './routes/health.js';
+import { internalRoutes } from './routes/internal.js';
 import { modelRoutes } from './routes/models.js';
 import { queryRoutes } from './routes/query.js';
 
@@ -35,12 +36,19 @@ export interface ServerDeps {
   cloudLlm: LlmProvider | null;
   /** Injected clock, so session expiry and lockout are testable. */
   now: () => Date;
+  /**
+   * Serverless only: keeps work running after the response is sent (waitUntil). Used
+   * for cleanup that the Docker deployment does on a timer.
+   */
+  runInBackground?: RunInBackground;
   config: {
     maxUploadBytes: number;
     retrieval: { topK: number; candidates: number; rrfK: number };
     auth: AuthConfig;
     rateLimits: RateLimits;
     demo: DemoLimits;
+    /** Enables /internal/cron (serverless maintenance). */
+    cronSecret?: string;
   };
 }
 
@@ -135,6 +143,7 @@ export async function buildServer(
   await app.register(documentRoutes, { deps });
   await app.register(queryRoutes, { deps });
   await app.register(modelRoutes, { deps });
+  await app.register(internalRoutes, { deps });
 
   return app;
 }

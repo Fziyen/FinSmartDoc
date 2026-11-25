@@ -1,5 +1,11 @@
-import { embeddingEnvSchema, llmEnvSchema, parseEnv, retrievalEnvSchema } from '@finsmartdoc/core';
-import { storageEnvSchema } from '@finsmartdoc/storage';
+import {
+  chunkingEnvSchema,
+  embeddingEnvSchema,
+  llmEnvSchema,
+  parseEnv,
+  retrievalEnvSchema,
+} from '@finsmartdoc/core';
+import { missingStorageEnv, storageEnvSchema } from '@finsmartdoc/storage';
 import { z } from 'zod';
 import type { AuthConfig } from './auth/config.js';
 import { deriveAuthKeys, parseMasterKey } from './auth/crypto.js';
@@ -12,6 +18,15 @@ const EnvSchema = z.object({
   API_HOST: z.string().default('127.0.0.1'),
   API_PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().min(1),
+  /** Connections per API instance. Keep it small on serverless (each instance has a pool). */
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
+  /**
+   * worker: the always-on worker app processes uploads (Docker). inline: the API
+   * processes them itself after responding, with no worker (Vercel, ADR 0012).
+   */
+  INGEST_MODE: z.enum(['worker', 'inline']).default('worker'),
+  /** Bearer token Vercel Cron sends to /internal/cron. The route is off without it. */
+  CRON_SECRET: z.string().min(16).optional(),
   MAX_UPLOAD_BYTES: z.coerce
     .number()
     .int()
@@ -75,6 +90,7 @@ const EnvSchema = z.object({
   TRUST_PROXY: z.string().default('loopback'),
   ...storageEnvSchema.shape,
   ...embeddingEnvSchema.shape,
+  ...chunkingEnvSchema.shape,
   ...llmEnvSchema.shape,
   ...retrievalEnvSchema.shape,
 });
@@ -160,6 +176,9 @@ export function productionProblems(env: ApiEnv): string[] {
     problems.push('DATABASE_URL uses the development password.');
   if (env.EMBEDDING_PROVIDER === 'fake')
     problems.push('EMBEDDING_PROVIDER=fake: search results would be meaningless.');
+  if (env.INGEST_MODE === 'inline' && !env.CRON_SECRET)
+    problems.push('INGEST_MODE=inline needs CRON_SECRET for the daily maintenance job.');
+  for (const name of missingStorageEnv(env)) problems.push(`${name} is not set.`);
   if (env.LLM_PROVIDER === 'fake')
     problems.push('LLM_PROVIDER=fake: cloud answers would be canned extracts.');
   return problems;
