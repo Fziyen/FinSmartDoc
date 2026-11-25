@@ -3,7 +3,8 @@
 Ask questions about business documents (invoices, contracts, technical documents,
 reports) in **Finnish or English**, and get answers with **citations** that point to the
 source document and its page (PDF) or section and paragraphs (DOCX). Clicking a citation
-opens the source text with the cited passage highlighted.
+opens the source text with the cited passage highlighted. The interface is available in
+English, Finnish and Swedish.
 
 A portfolio project built like a production system: TypeScript end to end, one
 PostgreSQL for everything, tested retrieval, and decisions written down as ADRs.

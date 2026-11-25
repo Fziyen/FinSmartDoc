@@ -2,7 +2,10 @@
 
 import { FileText, Home, MessageSquare, Shield, X } from 'lucide-react';
 import type { ComponentType } from 'react';
+import type { Messages } from '../../lib/i18n';
 import type { AuthUser } from '../../lib/types';
+import { useI18n } from './i18n';
+import { LanguagePicker } from './language-picker';
 import { Wordmark } from './logo';
 
 export type View = 'dashboard' | 'documents' | 'security';
@@ -21,10 +24,14 @@ interface Props {
   onLogoutEverywhere: () => void;
 }
 
-const NAV: { id: View; label: string; icon: ComponentType<{ className?: string }> }[] = [
-  { id: 'dashboard', label: 'Overview', icon: Home },
-  { id: 'documents', label: 'Documents', icon: FileText },
-  { id: 'security', label: 'Account security', icon: Shield },
+const NAV: {
+  id: View;
+  label: 'overview' | 'documents' | 'security';
+  icon: ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'dashboard', label: 'overview', icon: Home },
+  { id: 'documents', label: 'documents', icon: FileText },
+  { id: 'security', label: 'security', icon: Shield },
 ];
 
 const itemClass =
@@ -42,12 +49,13 @@ export function Sidebar({
   onLogout,
   onLogoutEverywhere,
 }: Props) {
+  const { t } = useI18n();
   return (
     <>
       {mobileOpen && (
         <button
           type="button"
-          aria-label="Close menu"
+          aria-label={t.nav.closeMenu}
           onClick={onCloseMobile}
           className="fixed inset-0 z-40 bg-black/40 md:hidden"
         />
@@ -59,7 +67,7 @@ export function Sidebar({
           <Wordmark className="text-[15px]" />
           <button
             type="button"
-            aria-label="Close menu"
+            aria-label={t.nav.closeMenu}
             onClick={onCloseMobile}
             className="focus-ring rounded p-1 text-fg-subtle hover:text-fg md:hidden"
           >
@@ -67,7 +75,7 @@ export function Sidebar({
           </button>
         </div>
 
-        <nav aria-label="Main" className="mt-2 flex flex-1 flex-col gap-px px-2">
+        <nav aria-label={t.nav.main} className="mt-2 flex flex-1 flex-col gap-px px-2">
           {NAV.map((item) => {
             const active = view === item.id;
             return (
@@ -84,7 +92,7 @@ export function Sidebar({
                 <item.icon
                   className={`h-4 w-4 shrink-0 ${active ? 'text-accent' : 'text-fg-subtle'}`}
                 />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1">{t.nav[item.label]}</span>
                 {item.id === 'documents' && (
                   <span className="text-xs tabular-nums text-fg-subtle">{documentCount}</span>
                 )}
@@ -101,14 +109,14 @@ export function Sidebar({
             className={`${itemClass} mt-3 text-fg-muted hover:bg-subtle hover:text-fg`}
           >
             <MessageSquare className="h-4 w-4 shrink-0 text-fg-subtle" />
-            <span className="flex-1">{chatOpen ? 'Hide questions' : 'Ask a question'}</span>
+            <span className="flex-1">{chatOpen ? t.nav.hideQuestions : t.nav.askQuestion}</span>
           </button>
         </nav>
 
         <div className="border-t border-line px-4 py-3 text-sm">
           <p className="truncate font-medium text-fg">{user?.displayName ?? '…'}</p>
           <p className="truncate text-xs text-fg-subtle" title={user?.email}>
-            {user?.kind === 'guest' ? guestExpiry(user.expiresAt) : (user?.email ?? '')}
+            {user?.kind === 'guest' ? guestExpiry(t, user.expiresAt) : (user?.email ?? '')}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
             <button
@@ -116,34 +124,35 @@ export function Sidebar({
               onClick={onLogout}
               className="focus-ring rounded text-fg-muted hover:text-fg hover:underline"
             >
-              Sign out
+              {t.nav.signOut}
             </button>
             {user?.kind === 'guest' ? (
               <a
                 href="/signup"
                 className="focus-ring rounded font-medium text-accent hover:underline"
               >
-                Create an account
+                {t.auth.createAccountLink}
               </a>
             ) : (
               <button
                 type="button"
                 onClick={onLogoutEverywhere}
-                title="End your sessions on every device"
+                title={t.nav.signOutEverywhereTitle}
                 className="focus-ring rounded text-fg-muted hover:text-fg hover:underline"
               >
-                Sign out everywhere
+                {t.nav.signOutEverywhere}
               </button>
             )}
           </div>
+          <LanguagePicker className="mt-3" />
         </div>
       </aside>
     </>
   );
 }
 
-function guestExpiry(expiresAt: string | null): string {
-  if (!expiresAt) return 'Guest account';
+function guestExpiry(t: Messages, expiresAt: string | null): string {
+  if (!expiresAt) return t.nav.guestAccount;
   const hours = Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 3_600_000));
-  return `Guest, deleted in ${hours <= 1 ? 'under an hour' : `${String(hours)} hours`}`;
+  return t.nav.guestDeletedIn(hours);
 }

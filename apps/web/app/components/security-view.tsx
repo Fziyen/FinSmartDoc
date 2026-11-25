@@ -10,7 +10,9 @@ import {
   startMfaSetup,
   type MfaStatus,
 } from '../../lib/api';
+import { errorMessage } from '../../lib/i18n';
 import type { AuthUser } from '../../lib/types';
+import { useI18n } from './i18n';
 import { Field, FormError, PasswordField, field } from './auth-shell';
 import { Button, Panel, PanelHeader } from './ui';
 
@@ -34,14 +36,15 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
   const [mode, setMode] = useState<Mode>({ kind: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useI18n();
 
   const load = useCallback(async () => {
     try {
       setStatus(await getMfaStatus());
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(t, err));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!isGuest) void load();
@@ -53,7 +56,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(t, err));
     } finally {
       setBusy(false);
     }
@@ -74,7 +77,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
     void run(async () => {
       const { recoveryCodes } = await enableMfa(code);
       setMode({ kind: 'codes', codes: recoveryCodes });
-      notify('success', 'Two-factor sign-in is on');
+      notify('success', t.security.enabledToast);
       await load();
     });
   };
@@ -89,11 +92,11 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
       if (regenerate) {
         const { recoveryCodes } = await regenerateRecoveryCodes(password, code);
         setMode({ kind: 'codes', codes: recoveryCodes });
-        notify('success', 'New recovery codes created; the old ones no longer work');
+        notify('success', t.security.regeneratedToast);
       } else {
         await disableMfa(password, code);
         setMode({ kind: 'idle' });
-        notify('success', 'Two-factor sign-in is off');
+        notify('success', t.security.disabledToast);
       }
       await load();
     });
@@ -108,21 +111,19 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
     <div className="space-y-4">
       <div>
         <p className="text-sm text-fg-muted">
-          {isGuest
-            ? 'You are using a temporary guest account.'
-            : `Signed in as ${user?.email ?? '…'}.`}
+          {isGuest ? t.security.guestIntro : t.security.signedInAs(user?.email ?? '…')}
         </p>
       </div>
 
       <Panel>
         <PanelHeader
-          title="Two-factor sign-in (2FA)"
-          subtitle="A code from an authenticator app, in addition to your password."
+          title={t.security.twoFactor}
+          subtitle={t.security.twoFactorSubtitle}
           actions={
             status?.enabled ? (
-              <span className="text-xs font-medium text-ok">On</span>
+              <span className="text-xs font-medium text-ok">{t.security.on}</span>
             ) : status ? (
-              <span className="text-xs font-medium text-fg-subtle">Off</span>
+              <span className="text-xs font-medium text-fg-subtle">{t.security.off}</span>
             ) : null
           }
         />
@@ -130,46 +131,40 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
           <FormError message={error} />
 
           {isGuest ? (
-            <p className="text-sm text-fg-subtle">
-              Create an account to turn on two-factor sign-in. Guest accounts are deleted after 24
-              hours.
-            </p>
+            <p className="text-sm text-fg-subtle">{t.security.guestNo2fa}</p>
           ) : status && !status.available ? (
-            <p className="text-sm text-fg-subtle">
-              2FA is not configured on this server. An administrator needs to set
-              AUTH_ENCRYPTION_KEY.
-            </p>
+            <p className="text-sm text-fg-subtle">{t.security.notConfigured}</p>
           ) : mode.kind === 'confirm-password' ? (
             <form onSubmit={onPassword} className="max-w-sm space-y-3">
               <PasswordField
                 id="mfa-password"
                 name="password"
-                label="Confirm your password"
+                label={t.security.confirmPassword}
                 autoComplete="current-password"
                 required
                 autoFocus
               />
               <div className="flex gap-2">
                 <Button type="submit" variant="primary" disabled={busy}>
-                  Continue
+                  {t.security.continue}
                 </Button>
-                <Button onClick={cancel}>Cancel</Button>
+                <Button onClick={cancel}>{t.common.cancel}</Button>
               </div>
             </form>
           ) : mode.kind === 'scan' ? (
             <div className="grid gap-5 sm:grid-cols-[auto,1fr]">
               <img
                 src={mode.qrDataUrl}
-                alt="QR code for your authenticator app"
+                alt={t.security.qrAlt}
                 className="h-44 w-44 rounded-md border border-line bg-white p-2"
               />
               <form onSubmit={onEnable} className="max-w-sm space-y-3">
                 <ol className="list-decimal space-y-1 pl-4 text-sm text-fg-muted">
-                  <li>Scan the QR code with an authenticator app.</li>
-                  <li>Enter the 6-digit code it shows.</li>
+                  <li>{t.security.step1}</li>
+                  <li>{t.security.step2}</li>
                 </ol>
                 <p className="text-xs text-fg-subtle">
-                  Can&apos;t scan? Enter this key manually:
+                  {t.security.cantScan}
                   <code className="mt-1 block break-all rounded border border-line bg-subtle px-2 py-1 font-mono text-xs text-fg">
                     {mode.secret.replace(/(.{4})/g, '$1 ').trim()}
                   </code>
@@ -177,7 +172,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                 <Field
                   id="mfa-code"
                   name="code"
-                  label="Code"
+                  label={t.security.code}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   pattern="\d{3}\s?\d{3}"
@@ -188,9 +183,9 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                 />
                 <div className="flex gap-2">
                   <Button type="submit" variant="primary" disabled={busy}>
-                    Turn on
+                    {t.security.turnOn}
                   </Button>
-                  <Button onClick={cancel}>Cancel</Button>
+                  <Button onClick={cancel}>{t.common.cancel}</Button>
                 </div>
               </form>
             </div>
@@ -199,14 +194,12 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
           ) : mode.kind === 'disable' || mode.kind === 'regenerate' ? (
             <form onSubmit={onDisableOrRegenerate} className="max-w-sm space-y-3">
               <p className="text-sm text-fg-muted">
-                {mode.kind === 'disable'
-                  ? 'Turning 2FA off makes your account protected by the password alone.'
-                  : 'New codes replace all existing ones.'}
+                {mode.kind === 'disable' ? t.security.disableWarning : t.security.regenerateWarning}
               </p>
               <PasswordField
                 id="mfa-password"
                 name="password"
-                label="Password"
+                label={t.auth.password}
                 autoComplete="current-password"
                 required
                 autoFocus
@@ -214,7 +207,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
               <Field
                 id="mfa-code"
                 name="code"
-                label="Authenticator code or recovery code"
+                label={t.security.codeOrRecovery}
                 autoComplete="one-time-code"
                 required
                 maxLength={32}
@@ -225,15 +218,15 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                   variant={mode.kind === 'disable' ? 'danger' : 'primary'}
                   disabled={busy}
                 >
-                  {mode.kind === 'disable' ? 'Turn off 2FA' : 'Create new codes'}
+                  {mode.kind === 'disable' ? t.security.turnOff2fa : t.security.createCodes}
                 </Button>
-                <Button onClick={cancel}>Cancel</Button>
+                <Button onClick={cancel}>{t.common.cancel}</Button>
               </div>
             </form>
           ) : status?.enabled ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-fg-muted">
-                {status.recoveryCodesRemaining} of 10 recovery codes left.
+                {t.security.codesLeft(status.recoveryCodesRemaining)}
               </p>
               <div className="flex gap-2">
                 <Button
@@ -241,7 +234,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                     setMode({ kind: 'regenerate' });
                   }}
                 >
-                  New recovery codes
+                  {t.security.newCodes}
                 </Button>
                 <Button
                   variant="ghost"
@@ -250,22 +243,20 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
                     setMode({ kind: 'disable' });
                   }}
                 >
-                  Turn off
+                  {t.security.turnOff}
                 </Button>
               </div>
             </div>
           ) : status ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-fg-muted">
-                Protect your account even if your password leaks.
-              </p>
+              <p className="text-sm text-fg-muted">{t.security.protect}</p>
               <Button
                 variant="primary"
                 onClick={() => {
                   setMode({ kind: 'confirm-password' });
                 }}
               >
-                Turn on 2FA
+                {t.security.turnOn2fa}
               </Button>
             </div>
           ) : null}
@@ -274,9 +265,9 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
 
       <Panel>
         <PanelHeader
-          title="Sessions"
-          subtitle="Sessions end after 12 idle hours, and always 7 days after sign-in."
-          actions={<Button onClick={onLogoutEverywhere}>Sign out everywhere</Button>}
+          title={t.security.sessions}
+          subtitle={t.security.sessionsSubtitle}
+          actions={<Button onClick={onLogoutEverywhere}>{t.nav.signOutEverywhere}</Button>}
         />
       </Panel>
     </div>
@@ -293,7 +284,8 @@ function RecoveryCodes({
   onDone: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const text = `FinSmartDoc recovery codes for ${email}\nEach code works once.\n\n${codes.join('\n')}\n`;
+  const { t } = useI18n();
+  const text = `${t.security.codesFileHeader(email)}\n\n${codes.join('\n')}\n`;
 
   function download() {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
@@ -307,8 +299,7 @@ function RecoveryCodes({
   return (
     <div className="space-y-4">
       <p className="rounded-md border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
-        Save these recovery codes somewhere safe. They are shown only once, and each one lets you
-        sign in if you lose your phone.
+        {t.security.saveCodes}
       </p>
       <ul className="grid max-w-md grid-cols-2 gap-2 rounded-md border border-line bg-subtle p-4 font-mono text-sm text-fg">
         {codes.map((c) => (
@@ -324,13 +315,13 @@ function RecoveryCodes({
           }}
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t.security.copied : t.security.copy}
         </Button>
         <Button onClick={download}>
-          <Download className="h-4 w-4" /> Download
+          <Download className="h-4 w-4" /> {t.document.download}
         </Button>
         <Button variant="primary" onClick={onDone}>
-          I saved them
+          {t.security.saved}
         </Button>
       </div>
     </div>

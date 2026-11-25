@@ -1,4 +1,8 @@
+'use client';
+
+import { INTL_LOCALE } from '../../lib/i18n';
 import type { DocumentSummary } from '../../lib/types';
+import { useI18n } from './i18n';
 
 /**
  * Library summary as one row of plain figures, separated by hairlines. Only the
@@ -6,6 +10,7 @@ import type { DocumentSummary } from '../../lib/types';
  * any.
  */
 export function StatCards({ documents }: { documents: DocumentSummary[] }) {
+  const { t, locale } = useI18n();
   const count = (pred: (d: DocumentSummary) => boolean) => documents.filter(pred).length;
   const ready = count((d) => d.status === 'ready');
   const inProgress = count((d) => d.status === 'queued' || d.status === 'processing');
@@ -15,26 +20,26 @@ export function StatCards({ documents }: { documents: DocumentSummary[] }) {
 
   const stats: { label: string; value: string; note: string; tone?: string }[] = [
     {
-      label: 'Documents',
+      label: t.stats.documents,
       value: String(documents.length),
-      note: `${String(pdf)} PDF, ${String(documents.length - pdf)} Word`,
+      note: t.stats.documentsNote(pdf, documents.length - pdf),
     },
     {
-      label: 'Searchable',
+      label: t.stats.searchable,
       value: String(ready),
-      note: inProgress ? `${String(inProgress)} still processing` : 'All processed',
+      note: inProgress ? t.stats.stillProcessing(inProgress) : t.stats.allProcessed,
     },
     {
-      label: 'Passages indexed',
-      value: chunks.toLocaleString('en-US'),
-      note: 'Vector and keyword search',
+      label: t.stats.passages,
+      value: chunks.toLocaleString(INTL_LOCALE[locale]),
+      note: t.stats.passagesNote,
     },
   ];
   if (failed) {
     stats.push({
-      label: 'Failed',
+      label: t.stats.failed,
       value: String(failed),
-      note: 'Open a document to see why',
+      note: t.stats.failedNote,
       tone: 'text-danger',
     });
   }
