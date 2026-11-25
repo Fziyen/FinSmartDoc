@@ -117,6 +117,19 @@ describe('answerQuestion', () => {
     expect(row).toMatchObject({ abstained: true, llmModel: null, generateMs: null });
   });
 
+  it('abstains in Swedish for a Swedish question', async () => {
+    const llm = new FakeLlmProvider();
+    const result = await answerQuestion(
+      { db: tdb.db, embedder, llm },
+      'När förfaller fakturan till betalning?',
+      userContextFor('stranger'),
+    );
+
+    expect(result).toMatchObject({ found: false, answer: NOT_FOUND_MESSAGES.sv, citations: [] });
+    expect(llm.calls).toHaveLength(0);
+    expect(await logRow(result.queryId)).toMatchObject({ queryLanguage: 'sv', abstained: true });
+  });
+
   it('passes through the model abstaining and logs it', async () => {
     const llm = new FakeLlmProvider({
       respond: () => ({ found: false, answer: NOT_FOUND_MESSAGES.en, citations: [] }),
