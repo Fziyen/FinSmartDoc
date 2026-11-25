@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useState, type SyntheticEvent } from 'react';
 import { ApiError, signUp } from '../../lib/api';
+import { errorMessage } from '../../lib/i18n';
+import { useI18n } from '../components/i18n';
 import {
   AuthShell,
   Field,
@@ -18,13 +20,14 @@ export default function SignUpPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useI18n();
   const length = Array.from(password.normalize('NFKC')).length;
 
   async function onSubmit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     if (field(form, 'password') !== field(form, 'confirm')) {
-      setError('The passwords do not match.');
+      setError(t.auth.passwordsDiffer);
       return;
     }
     setBusy(true);
@@ -39,12 +42,10 @@ export default function SignUpPage() {
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === 'rate_limited'
-          ? 'Too many sign-ups from this network. Try again later.'
+          ? t.auth.tooManySignups
           : err instanceof ApiError && err.code === 'validation_error'
-            ? 'Check the form: a valid email and a name of up to 80 characters are required.'
-            : err instanceof Error
-              ? err.message
-              : String(err),
+            ? t.auth.checkForm
+            : errorMessage(t, err),
       );
       setBusy(false);
     }
@@ -52,13 +53,13 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="Your documents stay private to your account."
+      title={t.auth.signUpTitle}
+      subtitle={t.auth.signUpSubtitle}
       footer={
         <>
-          Already have an account?{' '}
+          {t.auth.haveAccount}{' '}
           <Link href="/login" className="font-medium text-accent hover:underline">
-            Sign in
+            {t.auth.signIn}
           </Link>
         </>
       }
@@ -68,7 +69,7 @@ export default function SignUpPage() {
         <Field
           id="displayName"
           name="displayName"
-          label="Name"
+          label={t.auth.name}
           autoComplete="name"
           required
           maxLength={80}
@@ -78,7 +79,7 @@ export default function SignUpPage() {
           id="email"
           name="email"
           type="email"
-          label="Email"
+          label={t.auth.email}
           autoComplete="email"
           required
           maxLength={254}
@@ -86,7 +87,7 @@ export default function SignUpPage() {
         <PasswordField
           id="password"
           name="password"
-          label="Password"
+          label={t.auth.password}
           autoComplete="new-password"
           required
           minLength={MIN}
@@ -97,19 +98,21 @@ export default function SignUpPage() {
           }}
           hint={
             <span className={length >= MIN ? 'text-ok' : undefined}>
-              At least {MIN} characters ({length}/{MIN}). A few unrelated words work well.
+              {t.auth.passwordHint(length, MIN)}
             </span>
           }
         />
         <PasswordField
           id="confirm"
           name="confirm"
-          label="Confirm password"
+          label={t.auth.confirmPassword}
           autoComplete="new-password"
           required
           maxLength={128}
         />
-        <SubmitButton busy={busy}>{busy ? 'Creating account…' : 'Create account'}</SubmitButton>
+        <SubmitButton busy={busy}>
+          {busy ? t.auth.creatingAccount : t.auth.createAccount}
+        </SubmitButton>
       </form>
     </AuthShell>
   );

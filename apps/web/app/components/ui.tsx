@@ -1,5 +1,8 @@
+'use client';
+
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type { DocumentStatus } from '../../lib/types';
+import { useI18n } from './i18n';
 
 /** A flat white surface with a hairline border, the basic building block of each page. */
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -73,22 +76,22 @@ export function IconButton({
   );
 }
 
-const STATUS: Record<DocumentStatus, { label: string; className: string }> = {
-  queued: { label: 'Queued', className: 'bg-subtle text-fg-subtle' },
-  processing: { label: 'Processing', className: 'bg-warn-soft text-warn' },
-  ready: { label: 'Indexed', className: 'bg-ok-soft text-ok' },
-  failed: { label: 'Failed', className: 'bg-danger-soft text-danger' },
+const STATUS_CLASS: Record<DocumentStatus, string> = {
+  queued: 'bg-subtle text-fg-subtle',
+  processing: 'bg-warn-soft text-warn',
+  ready: 'bg-ok-soft text-ok',
+  failed: 'bg-danger-soft text-danger',
 };
 
 /** Status in a soft tinted pill. */
 export function StatusBadge({ status }: { status: DocumentStatus }) {
-  const s = STATUS[status];
+  const { t } = useI18n();
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${s.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status]}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-      {s.label}
+      {t.status[status]}
     </span>
   );
 }

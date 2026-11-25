@@ -3,9 +3,11 @@
 import { ChevronDown, Download, ExternalLink, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { documentFileUrl, getChunk, getDocument, listUnits } from '../../lib/api';
-import { fileKind, formatBytes } from '../../lib/format';
+import { fileKind, formatBytes, formatDate } from '../../lib/format';
+import { INTL_LOCALE, citationLocation } from '../../lib/i18n';
 import { segmentSource } from '../../lib/highlight';
 import type { Citation, DocumentDetail, DocumentSummary, DocumentUnit } from '../../lib/types';
+import { useI18n } from './i18n';
 import { Button, IconButton, Panel, Segmented, StatusBadge } from './ui';
 
 type Mode = 'original' | 'text';
@@ -108,9 +110,15 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
     }
   }, [previewOn, mode, range, units]);
 
+  const { t, locale } = useI18n();
   const pages = doc.pageCount ?? detail?.unitCount ?? null;
-  const location =
-    citation?.location ?? (pages ? `${pages} ${kind === 'PDF' ? 'pages' : 'sections'}` : null);
+  const location = citation
+    ? citationLocation(t, citation)
+    : pages
+      ? kind === 'PDF'
+        ? t.document.pages(pages)
+        : t.document.sections(pages)
+      : null;
 
   return (
     <div className="space-y-4">
@@ -121,10 +129,10 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
         <p className="mt-1 text-sm text-fg-subtle">
           {[
             citation?.pageNumber && pages
-              ? `Page ${String(citation.pageNumber)} of ${String(pages)}`
+              ? t.document.pageOf(citation.pageNumber, pages)
               : location,
-            kind === 'PDF' ? 'PDF' : 'Word document',
-            `uploaded ${doc.createdAt.slice(0, 10)}`,
+            kind === 'PDF' ? t.document.pdf : t.document.word,
+            t.document.uploadedOn(formatDate(doc.createdAt, locale)),
           ]
             .filter(Boolean)
             .join(', ')}
@@ -135,17 +143,18 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
           <div className="flex min-w-0 items-center gap-3">
             <Segmented
-              label="Viewer mode"
+              label={t.document.viewerMode}
               value={mode}
               onChange={setMode}
               options={[
-                { id: 'original', label: 'Original' },
-                { id: 'text', label: 'Extracted text' },
+                { id: 'original', label: t.document.original },
+                { id: 'text', label: t.document.extractedText },
               ]}
             />
             {citation && (
               <span className="truncate text-xs text-fg-subtle">
-                Showing source: <span className="text-fg">{citation.location}</span>
+                {t.document.showingSource}{' '}
+                <span className="text-fg">{citationLocation(t, citation)}</span>
               </span>
             )}
           </div>
@@ -154,8 +163,8 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
               href={documentFileUrl(doc.id)}
               target="_blank"
               rel="noreferrer"
-              aria-label="Open in a new tab"
-              title="Open in a new tab"
+              aria-label={t.document.openNewTab}
+              title={t.document.openNewTab}
               className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg"
             >
               <ExternalLink className="h-4 w-4" />
@@ -163,14 +172,14 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
             <a
               href={documentFileUrl(doc.id)}
               download={doc.filename}
-              aria-label="Download"
-              title="Download"
+              aria-label={t.document.download}
+              title={t.document.download}
               className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg"
             >
               <Download className="h-4 w-4" />
             </a>
             <IconButton
-              aria-label={doc.isOwner ? 'Delete document' : 'Only the owner can delete'}
+              aria-label={doc.isOwner ? t.document.delete : t.document.ownerOnly}
               className="hover:text-danger"
               disabled={!doc.isOwner}
               onClick={() => {
@@ -188,19 +197,19 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
               kind === 'PDF' ? (
                 <iframe
                   key={`${doc.id}-${citation?.chunkId ?? ''}`}
-                  title={`Preview of ${doc.title}`}
+                  title={doc.title}
                   src={documentFileUrl(doc.id, citation?.pageNumber)}
                   className="h-full w-full"
                 />
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center text-sm text-fg-subtle">
-                  <p>Browsers cannot display Word documents directly.</p>
+                  <p>{t.document.wordNoPreview}</p>
                   <Button
                     onClick={() => {
                       setMode('text');
                     }}
                   >
-                    Show extracted text
+                    {t.document.showText}
                   </Button>
                 </div>
               )
@@ -210,13 +219,13 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm text-fg-subtle">
-            <span>Preview is off.</span>
+            <span>{t.document.previewOff}</span>
             <Button
               onClick={() => {
                 onPreview(true);
               }}
             >
-              Turn preview on
+              {t.document.previewOn}
             </Button>
           </div>
         )}
@@ -224,7 +233,7 @@ export function DocumentView({ document: doc, citation, previewOn, onPreview, on
 
       {doc.error && (
         <p className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
-          Processing failed: {doc.error}
+          {t.document.processingFailed(doc.error)}
         </p>
       )}
 
@@ -247,33 +256,40 @@ function Details({
   pages: number | null;
 }) {
   const [open, setOpen] = useState(false);
+  const { t, locale } = useI18n();
   const kind = fileKind(doc.mimeType);
   const run = detail?.latestRun ?? null;
+  const num = (v: number) => v.toLocaleString(INTL_LOCALE[locale]);
   const ms = (v: number | null | undefined) =>
-    v === null || v === undefined ? '–' : `${v.toLocaleString('en-US')} ms`;
+    v === null || v === undefined ? '–' : `${num(v)} ms`;
 
   const rows: [string, ReactNode][] = [
-    ['File name', doc.filename],
-    ['Size', formatBytes(doc.sizeBytes)],
-    [kind === 'PDF' ? 'Pages' : 'Sections', pages ?? '–'],
-    ['Language', doc.language?.toUpperCase() ?? '–'],
-    ['Status', <StatusBadge key="s" status={doc.status} />],
-    ['Indexed passages', doc.status === 'ready' ? doc.chunkCount : '–'],
-    ['Embedding model', run?.embeddingModel ?? '–'],
+    [t.document.fileName, doc.filename],
+    [t.document.size, formatBytes(doc.sizeBytes, locale)],
+    [kind === 'PDF' ? t.document.pagesLabel : t.document.sectionsLabel, pages ?? '–'],
+    [t.document.language, doc.language?.toUpperCase() ?? '–'],
+    [t.document.status, <StatusBadge key="s" status={doc.status} />],
+    [t.document.indexedPassages, doc.status === 'ready' ? doc.chunkCount : '–'],
+    [t.document.embeddingModel, run?.embeddingModel ?? '–'],
     [
-      'Embedding tokens',
+      t.document.embeddingTokens,
       run?.embeddingTokens !== null && run?.embeddingTokens !== undefined
-        ? run.embeddingTokens.toLocaleString('en-US')
+        ? num(run.embeddingTokens)
         : '–',
     ],
     [
-      'Processing time',
+      t.document.processingTime,
       run
-        ? `${ms(run.totalMs)} (parse ${ms(run.parseMs)}, chunk ${ms(run.chunkMs)}, embed ${ms(run.embedMs)})`
+        ? t.document.processingBreakdown(
+            ms(run.totalMs),
+            ms(run.parseMs),
+            ms(run.chunkMs),
+            ms(run.embedMs),
+          )
         : '–',
     ],
     [
-      'Document ID',
+      t.document.documentId,
       <span key="id" className="font-mono text-xs">
         {doc.id}
       </span>,
@@ -290,7 +306,7 @@ function Details({
         }}
         className="focus-ring flex w-full items-center justify-between rounded-lg px-4 py-3 text-left"
       >
-        <span className="text-sm font-semibold text-fg">Details</span>
+        <span className="text-sm font-semibold text-fg">{t.document.details}</span>
         <ChevronDown className={`h-4 w-4 text-fg-subtle transition ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
@@ -318,15 +334,12 @@ function TextView({
   range: { unitId: string; charStart: number; charEnd: number } | null;
   markRef: React.RefObject<HTMLElement | null>;
 }) {
+  const { t } = useI18n();
   if (units.status === 'idle') {
-    return (
-      <p className="p-6 text-sm text-fg-subtle">
-        Text is available once the document has been processed.
-      </p>
-    );
+    return <p className="p-6 text-sm text-fg-subtle">{t.document.textLater}</p>;
   }
   if (units.status === 'loading')
-    return <p className="p-6 text-sm text-fg-subtle">Loading text…</p>;
+    return <p className="p-6 text-sm text-fg-subtle">{t.document.loadingText}</p>;
   if (units.status === 'error') {
     return (
       <p role="alert" className="p-6 text-sm text-danger">
@@ -340,10 +353,10 @@ function TextView({
         const cited = citation && range?.unitId === u.id ? { citation, range } : null;
         const label =
           u.kind === 'page'
-            ? `Page ${String(u.pageNumber ?? '')}`
+            ? t.document.page(u.pageNumber ?? '')
             : u.headingPath && u.headingPath.length > 0
               ? u.headingPath.join(' › ')
-              : 'Introduction';
+              : t.document.introduction;
         return (
           <section key={u.id} className="border-b border-line py-5 last:border-b-0">
             <h3 className="mb-2 text-xs font-medium text-fg-subtle">{label}</h3>

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { ApiError, completeLogin, getMe, logIn, startGuestSession } from '../../lib/api';
 import { safeNextPath } from '../../lib/auth-redirect';
+import { errorMessage, type Messages } from '../../lib/i18n';
+import { useI18n } from '../components/i18n';
 import {
   AuthShell,
   Field,
@@ -17,10 +19,9 @@ function nextPath(): string {
   return safeNextPath(new URLSearchParams(window.location.search).get('next'));
 }
 
-function message(err: unknown): string {
-  if (err instanceof ApiError && err.code === 'rate_limited')
-    return 'Too many attempts. Wait a minute and try again.';
-  return err instanceof Error ? err.message : String(err);
+function message(t: Messages, err: unknown): string {
+  if (err instanceof ApiError && err.code === 'rate_limited') return t.auth.tooManyAttempts;
+  return errorMessage(t, err);
 }
 
 export default function LoginPage() {
@@ -28,6 +29,7 @@ export default function LoginPage() {
   const [useRecovery, setUseRecovery] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useI18n();
 
   // Already signed in (for example a second tab): skip the form.
   useEffect(() => {
@@ -56,7 +58,7 @@ export default function LoginPage() {
         setBusy(false);
       } else done();
     } catch (err) {
-      setError(message(err));
+      setError(message(t, err));
       setBusy(false);
     }
   }
@@ -78,7 +80,7 @@ export default function LoginPage() {
         setStep('password');
         setUseRecovery(false);
       }
-      setError(message(err));
+      setError(message(t, err));
       setBusy(false);
     }
   }
@@ -90,7 +92,7 @@ export default function LoginPage() {
       await startGuestSession();
       window.location.replace('/');
     } catch (err) {
-      setError(message(err));
+      setError(message(t, err));
       setBusy(false);
     }
   }
@@ -98,12 +100,8 @@ export default function LoginPage() {
   if (step === 'code') {
     return (
       <AuthShell
-        title="Two-factor sign-in"
-        subtitle={
-          useRecovery
-            ? 'Enter one of the recovery codes you saved when you turned on 2FA. Each works once.'
-            : 'Enter the 6-digit code from your authenticator app.'
-        }
+        title={t.auth.twoFactorTitle}
+        subtitle={useRecovery ? t.auth.recoverySubtitle : t.auth.twoFactorSubtitle}
         footer={
           <button
             type="button"
@@ -113,7 +111,7 @@ export default function LoginPage() {
               setError(null);
             }}
           >
-            Back to sign in
+            {t.auth.backToSignIn}
           </button>
         }
       >
@@ -124,7 +122,7 @@ export default function LoginPage() {
               key="recovery"
               id="recoveryCode"
               name="recoveryCode"
-              label="Recovery code"
+              label={t.auth.recoveryCode}
               autoComplete="off"
               spellCheck={false}
               placeholder="xxxxx-xxxxx"
@@ -137,7 +135,7 @@ export default function LoginPage() {
               key="code"
               id="code"
               name="code"
-              label="Authentication code"
+              label={t.auth.authCode}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="\d{3}\s?\d{3}"
@@ -148,7 +146,7 @@ export default function LoginPage() {
               className="tracking-widest"
             />
           )}
-          <SubmitButton busy={busy}>{busy ? 'Checking…' : 'Verify'}</SubmitButton>
+          <SubmitButton busy={busy}>{busy ? t.auth.checking : t.auth.verify}</SubmitButton>
           <button
             type="button"
             onClick={() => {
@@ -157,9 +155,7 @@ export default function LoginPage() {
             }}
             className="focus-ring w-full rounded text-center text-sm text-accent hover:underline"
           >
-            {useRecovery
-              ? 'Use the authenticator app instead'
-              : 'Lost your phone? Use a recovery code'}
+            {useRecovery ? t.auth.useAuthenticator : t.auth.useRecovery}
           </button>
         </form>
       </AuthShell>
@@ -168,13 +164,13 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Sign in"
-      subtitle="Use the email and password for your account."
+      title={t.auth.signInTitle}
+      subtitle={t.auth.signInSubtitle}
       footer={
         <>
-          New here?{' '}
+          {t.auth.newHere}{' '}
           <Link href="/signup" className="font-medium text-accent hover:underline">
-            Create an account
+            {t.auth.createAccountLink}
           </Link>
         </>
       }
@@ -185,7 +181,7 @@ export default function LoginPage() {
           id="email"
           name="email"
           type="email"
-          label="Email"
+          label={t.auth.email}
           autoComplete="username"
           required
           maxLength={254}
@@ -194,27 +190,24 @@ export default function LoginPage() {
         <PasswordField
           id="password"
           name="password"
-          label="Password"
+          label={t.auth.password}
           autoComplete="current-password"
           required
           maxLength={1024}
         />
-        <SubmitButton busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</SubmitButton>
+        <SubmitButton busy={busy}>{busy ? t.auth.signingIn : t.auth.signIn}</SubmitButton>
       </form>
 
       <div className="mt-6 rounded-lg bg-subtle p-4">
-        <p className="text-sm font-medium text-fg">Try it without an account</p>
-        <p className="mt-1 text-sm text-fg-subtle">
-          A guest account comes with the sample documents. It is deleted, with anything you upload,
-          after 24 hours.
-        </p>
+        <p className="text-sm font-medium text-fg">{t.auth.guestTitle}</p>
+        <p className="mt-1 text-sm text-fg-subtle">{t.auth.guestBody}</p>
         <button
           type="button"
           disabled={busy}
           onClick={() => void onGuest()}
           className="focus-ring mt-3 inline-flex h-8 items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-fg hover:bg-subtle disabled:opacity-50"
         >
-          Continue as guest
+          {t.auth.continueAsGuest}
         </button>
       </div>
     </AuthShell>

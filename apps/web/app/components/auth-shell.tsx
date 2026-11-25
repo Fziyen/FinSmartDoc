@@ -2,6 +2,8 @@
 
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useI18n } from './i18n';
+import { LanguagePicker } from './language-picker';
 import { Wordmark } from './logo';
 
 /** Narrow centred card used by the sign-in and sign-up pages. */
@@ -19,7 +21,10 @@ export function AuthShell({
   return (
     <div className="flex min-h-full flex-col px-4 py-10 sm:py-16">
       <main className="mx-auto w-full max-w-[24rem]">
-        <Wordmark className="text-base" />
+        <div className="flex items-center justify-between gap-3">
+          <Wordmark className="text-base" />
+          <LanguagePicker />
+        </div>
 
         <div className="mt-8 rounded-xl border border-line bg-surface p-6 shadow-soft sm:p-7">
           <h1 className="text-xl font-semibold text-fg">{title}</h1>
@@ -59,6 +64,7 @@ export function PasswordField({
   ...input
 }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; id: string }) {
   const [visible, setVisible] = useState(false);
+  const { t } = useI18n();
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
@@ -67,7 +73,7 @@ export function PasswordField({
         </label>
         <button
           type="button"
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? t.auth.hidePassword : t.auth.showPassword}
           aria-pressed={visible}
           onClick={() => {
             setVisible(!visible);
@@ -75,7 +81,7 @@ export function PasswordField({
           className="focus-ring flex items-center gap-1 rounded text-xs text-fg-subtle hover:text-fg"
         >
           {visible ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-          {visible ? 'Hide' : 'Show'}
+          {visible ? t.auth.hide : t.auth.show}
         </button>
       </div>
       <input {...input} type={visible ? 'text' : 'password'} className={fieldClass} />

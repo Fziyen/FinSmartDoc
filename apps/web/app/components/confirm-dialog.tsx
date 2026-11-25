@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useI18n } from './i18n';
 import { Button } from './ui';
 
 interface Props {
@@ -24,6 +25,7 @@ export function ConfirmDialog({
   onCancel,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -50,10 +52,10 @@ export function ConfirmDialog({
       </div>
       <div className="flex justify-end gap-2 px-5 pb-5">
         <Button onClick={onCancel} disabled={busy} autoFocus>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button variant="danger" onClick={onConfirm} disabled={busy}>
-          {busy ? 'Deleting…' : confirmLabel}
+          {busy ? t.dashboard.deleting : confirmLabel}
         </Button>
       </div>
     </dialog>

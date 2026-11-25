@@ -1,21 +1,30 @@
 'use client';
 
 import {
-  checkLocalUrl,
   getLocalProvider,
   localProviders,
+  localUrlProblem,
   LocalAiError,
   type LocalAiSettings,
   type LocalProviderId,
+  type LocalUrlProblem,
 } from '@finsmartdoc/local-ai';
 import { CircleAlert, Loader2, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { providerHint, type Messages } from '../../lib/i18n';
+import { useI18n } from './i18n';
 
 type Status =
   | { kind: 'idle' }
   | { kind: 'checking' }
   | { kind: 'ok'; models: string[] }
-  | { kind: 'error'; message: string; hint: string | null };
+  | { kind: 'error'; message: string; hint: string | null; unreachable: boolean };
+
+const URL_MESSAGE: Record<LocalUrlProblem, (t: Messages) => string> = {
+  invalid: (t) => t.localAi.urlInvalid,
+  protocol: (t) => t.localAi.urlProtocol,
+  not_local: (t) => t.localAi.urlNotLocal,
+};
 
 interface Props {
   settings: LocalAiSettings;
@@ -33,7 +42,10 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
   const provider = getLocalProvider(settings.providerId);
   const current = settings.byProvider[provider.id];
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const urlProblem = checkLocalUrl(current.baseUrl);
+  const { t } = useI18n();
+  const problem = localUrlProblem(current.baseUrl);
+  const urlProblem = problem ? URL_MESSAGE[problem](t) : null;
+  const hint = providerHint(t, provider.id, window.location.origin);
 
   const update = (patch: Partial<typeof current>) => {
     onChange({
@@ -44,7 +56,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
 
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
-      if (checkLocalUrl(current.baseUrl)) return;
+      if (localUrlProblem(current.baseUrl)) return;
       setStatus({ kind: 'checking' });
       try {
         const models = await provider.listModels(current, signal);
@@ -55,6 +67,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
           kind: 'error',
           message: err instanceof Error ? err.message : String(err),
           hint: err instanceof LocalAiError ? (err.hint ?? null) : null,
+          unreachable: err instanceof LocalAiError && err.code === 'unreachable',
         });
       }
     },
@@ -64,9 +77,9 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
   // Re-check when the provider or URL changes (debounced while typing).
   useEffect(() => {
     const ctrl = new AbortController();
-    const t = setTimeout(() => void refresh(ctrl.signal), 400);
+    const timer = setTimeout(() => void refresh(ctrl.signal), 400);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       ctrl.abort();
     };
   }, [provider.id, current.baseUrl]);
@@ -83,7 +96,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
     <div className="space-y-2.5 rounded-md border border-line bg-subtle/50 p-3">
       <div className="grid grid-cols-[5.5rem,1fr] items-center gap-x-2 gap-y-2">
         <label htmlFor="local-provider" className="text-xs text-fg-subtle">
-          Provider
+          {t.localAi.provider}
         </label>
         <select
           id="local-provider"
@@ -101,7 +114,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
         </select>
 
         <label htmlFor="local-url" className="text-xs text-fg-subtle">
-          Server URL
+          {t.localAi.serverUrl}
         </label>
         <div className="flex gap-1.5">
           <input
@@ -121,13 +134,13 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
               }}
               className="focus-ring shrink-0 rounded-md px-2 text-xs text-fg-subtle hover:text-fg hover:underline"
             >
-              Reset
+              {t.localAi.reset}
             </button>
           )}
         </div>
 
         <label htmlFor="local-model" className="text-xs text-fg-subtle">
-          Model
+          {t.localAi.model}
         </label>
         <div className="flex gap-1.5">
           {models.length > 0 ? (
@@ -149,7 +162,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
             <input
               id="local-model"
               value={current.model}
-              placeholder="Model name"
+              placeholder={t.localAi.modelName}
               spellCheck={false}
               onChange={(e) => {
                 update({ model: e.target.value.trim() });
@@ -159,8 +172,8 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
           )}
           <button
             type="button"
-            aria-label="Refresh model list"
-            title="Refresh model list"
+            aria-label={t.localAi.refresh}
+            title={t.localAi.refresh}
             onClick={() => void refresh()}
             className="focus-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-subtle hover:text-fg"
           >
@@ -179,29 +192,32 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
           </p>
         ) : status.kind === 'checking' ? (
           <p className="flex items-center gap-1.5 text-fg-subtle">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Connecting to {provider.label}…
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t.localAi.connecting(provider.label)}
           </p>
         ) : status.kind === 'ok' ? (
           <p className="text-ok">
-            Connected, {status.models.length} model{status.models.length === 1 ? '' : 's'} available
-            {status.models.length === 0 && ' (load or pull one first)'}
+            {t.localAi.connected(status.models.length)}
+            {status.models.length === 0 && t.localAi.loadOne}
           </p>
         ) : status.kind === 'error' ? (
           <div className="space-y-1">
             <p className="flex items-start gap-1.5 text-danger">
               <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              {status.message}
+              {status.unreachable
+                ? t.localAi.unreachable(
+                    URL.canParse(current.baseUrl)
+                      ? new URL(current.baseUrl).origin
+                      : current.baseUrl,
+                  )
+                : status.message}
             </p>
-            <p className="text-fg-subtle">{status.hint ?? provider.hint}</p>
+            <p className="text-fg-subtle">{status.unreachable ? hint : (status.hint ?? hint)}</p>
           </div>
         ) : (
-          <p className="text-fg-subtle">{provider.hint}</p>
+          <p className="text-fg-subtle">{hint}</p>
         )}
       </div>
-      <p className="text-xs text-fg-subtle">
-        The model runs on your computer. Your browser sends the question and the matching excerpts
-        straight to this server, so there is no daily limit.
-      </p>
+      <p className="text-xs text-fg-subtle">{t.localAi.privacy}</p>
     </div>
   );
 }

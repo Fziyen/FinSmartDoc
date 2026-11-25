@@ -10,11 +10,13 @@ import {
   logOutEverywhere,
   uploadDocument,
 } from '../lib/api';
+import { errorMessage } from '../lib/i18n';
 import type { AuthUser, Citation, DocumentSummary } from '../lib/types';
 import { ChatPanel } from './components/chat-panel';
 import { ConfirmDialog } from './components/confirm-dialog';
 import { DocumentView } from './components/document-view';
 import { DocumentsTable } from './components/documents-table';
+import { useI18n } from './components/i18n';
 import { SecurityView } from './components/security-view';
 import { Sidebar, type View } from './components/sidebar';
 import { StatCards } from './components/stat-cards';
@@ -59,12 +61,13 @@ export default function DashboardPage() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [user, setUser] = useState<AuthUser | null>(null);
   const toastId = useRef(0);
+  const { t } = useI18n();
 
   const notify = useCallback((tone: Toast['tone'], message: string) => {
     const id = ++toastId.current;
-    setToasts((t) => [...t, { id, tone, message }]);
+    setToasts((list) => [...list, { id, tone, message }]);
     setTimeout(() => {
-      setToasts((t) => t.filter((x) => x.id !== id));
+      setToasts((list) => list.filter((x) => x.id !== id));
     }, 5000);
   }, []);
 
@@ -73,11 +76,11 @@ export default function DashboardPage() {
       const { documents: docs } = await listDocuments();
       setDocuments(docs);
     } catch (err) {
-      notify('error', err instanceof Error ? err.message : String(err));
+      notify('error', errorMessage(t, err));
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     setPreviewOn(readFlag(PREVIEW_KEY, true));
@@ -147,14 +150,13 @@ export default function DashboardPage() {
         notify(
           'error',
           err instanceof ApiError && err.code === 'conflict'
-            ? `${file.name} is already in your library`
-            : `${file.name}: ${err instanceof Error ? err.message : String(err)}`,
+            ? t.dashboard.alreadyInLibrary(file.name)
+            : `${file.name}: ${errorMessage(t, err)}`,
         );
       }
     }
     setUploading(false);
-    if (ok)
-      notify('success', `${ok} document${ok > 1 ? 's' : ''} uploaded and queued for processing`);
+    if (ok) notify('success', t.dashboard.uploaded(ok));
     await refresh();
   }
 
@@ -174,12 +176,9 @@ export default function DashboardPage() {
         setOpenId(null);
         setCitation(null);
       }
-      notify('success', `Deleted ${target.title}`);
+      notify('success', t.dashboard.deleted(target.title));
     } catch (err) {
-      notify(
-        'error',
-        `Could not delete ${target.title}: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      notify('error', t.dashboard.deleteFailed(target.title, errorMessage(t, err)));
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -188,12 +187,12 @@ export default function DashboardPage() {
 
   const openDoc = documents.find((d) => d.id === openId) ?? null;
   const title = openDoc
-    ? 'Document'
+    ? t.nav.pageDocument
     : view === 'dashboard'
-      ? 'Overview'
+      ? t.nav.overview
       : view === 'security'
-        ? 'Account security'
-        : 'Documents';
+        ? t.nav.security
+        : t.nav.documents;
   const isGuest = user?.kind === 'guest';
   const tableProps = {
     documents,
@@ -268,15 +267,12 @@ export default function DashboardPage() {
             <div className="mx-auto max-w-5xl space-y-4">
               {isGuest && (
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-accent/15 bg-accent-soft px-4 py-2.5 text-sm text-fg-muted">
-                  <p>
-                    You are using a guest account. The sample documents are included, and you can
-                    upload a few of your own. All of it is deleted when the guest account expires.
-                  </p>
+                  <p>{t.dashboard.guestBanner}</p>
                   <a
                     href="/signup"
                     className="focus-ring shrink-0 rounded font-medium text-accent hover:underline"
                   >
-                    Create an account
+                    {t.auth.createAccountLink}
                   </a>
                 </div>
               )}
@@ -297,14 +293,11 @@ export default function DashboardPage() {
                 />
               ) : view === 'dashboard' ? (
                 <>
-                  <p className="text-sm text-fg-muted">
-                    Ask questions about your documents in Finnish or English. Each answer links to
-                    the page or section it came from.
-                  </p>
+                  <p className="text-sm text-fg-muted">{t.dashboard.intro}</p>
                   <StatCards documents={documents} />
                   <DocumentsTable
                     {...tableProps}
-                    title="Recent documents"
+                    title={t.dashboard.recentDocuments}
                     limit={6}
                     onShowAll={() => {
                       setView('documents');
@@ -312,7 +305,7 @@ export default function DashboardPage() {
                   />
                 </>
               ) : (
-                <DocumentsTable {...tableProps} title="All documents" />
+                <DocumentsTable {...tableProps} title={t.dashboard.allDocuments} />
               )}
             </div>
           </main>
@@ -321,7 +314,7 @@ export default function DashboardPage() {
             <>
               <button
                 type="button"
-                aria-label="Close questions panel"
+                aria-label={t.nav.closeQuestionsPanel}
                 onClick={() => {
                   setChat(false);
                 }}
@@ -352,9 +345,9 @@ export default function DashboardPage() {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title={`Delete ${deleteTarget?.title ?? 'document'}?`}
-        description="The file, its extracted text and its search index are removed permanently. This cannot be undone."
-        confirmLabel="Delete document"
+        title={t.dashboard.deleteTitle(deleteTarget?.title ?? '')}
+        description={t.dashboard.deleteBody}
+        confirmLabel={t.dashboard.deleteConfirm}
         busy={deleting}
         onConfirm={() => void confirmDelete()}
         onCancel={() => {
@@ -364,7 +357,7 @@ export default function DashboardPage() {
       <Toasts
         toasts={toasts}
         onDismiss={(id) => {
-          setToasts((t) => t.filter((x) => x.id !== id));
+          setToasts((list) => list.filter((x) => x.id !== id));
         }}
       />
     </div>
