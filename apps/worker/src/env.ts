@@ -23,7 +23,7 @@ export function productionProblems(env: WorkerEnv): string[] {
   const problems: string[] = [];
   if (env.EMBEDDING_PROVIDER === 'fake')
     problems.push('EMBEDDING_PROVIDER=fake: search results would be meaningless.');
-  if (env.S3_SECRET_KEY === 'finsmartdoc-dev-secret')
+  if (env.STORAGE_PROVIDER === 's3' && env.S3_SECRET_KEY === 'finsmartdoc-dev-secret')
     problems.push('S3_SECRET_KEY is the development placeholder.');
   return problems;
 }

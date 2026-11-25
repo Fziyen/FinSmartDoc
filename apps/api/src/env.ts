@@ -154,7 +154,7 @@ export function productionProblems(env: ApiEnv): string[] {
     if (new URL(origin).protocol !== 'https:')
       problems.push(`APP_ORIGINS entry ${origin} is not HTTPS.`);
   }
-  if (DEV_SECRETS.has(env.S3_SECRET_KEY))
+  if (env.STORAGE_PROVIDER === 's3' && DEV_SECRETS.has(env.S3_SECRET_KEY ?? ''))
     problems.push('S3_SECRET_KEY is the development placeholder.');
   if (DEV_SECRETS.has(databasePassword(env.DATABASE_URL)))
     problems.push('DATABASE_URL uses the development password.');
