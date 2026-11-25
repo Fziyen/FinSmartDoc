@@ -1,365 +1,219 @@
-'use client';
+import type { Metadata } from 'next';
+import { cookies, headers } from 'next/headers';
+import Link from 'next/link';
+import { APP_HOME } from '../lib/auth-redirect';
+import { LOCALE_COOKIE, messages, negotiateLocale, type Messages } from '../lib/i18n';
+import { GuestButton } from './components/guest-button';
+import { LanguagePicker } from './components/language-picker';
+import { Wordmark } from './components/logo';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ApiError,
-  deleteDocument,
-  getMe,
-  listDocuments,
-  logOut,
-  logOutEverywhere,
-  uploadDocument,
-} from '../lib/api';
-import { errorMessage } from '../lib/i18n';
-import type { AuthUser, Citation, DocumentSummary } from '../lib/types';
-import { ChatPanel } from './components/chat-panel';
-import { ConfirmDialog } from './components/confirm-dialog';
-import { DocumentView } from './components/document-view';
-import { DocumentsTable } from './components/documents-table';
-import { useI18n } from './components/i18n';
-import { SecurityView } from './components/security-view';
-import { Sidebar, type View } from './components/sidebar';
-import { StatCards } from './components/stat-cards';
-import { Toasts, type Toast } from './components/toasts';
-import { Topbar } from './components/topbar';
+/** Same cookie names the proxy checks: presence only, the API decides validity. */
+const SESSION_COOKIES = ['__Host-fsd_session', 'fsd_session'];
 
-const POLL_MS = 1500;
-const PREVIEW_KEY = 'finsmartdoc.preview';
-const CHAT_KEY = 'finsmartdoc.chat';
-
-function readFlag(key: string, fallback: boolean): boolean {
-  try {
-    const v = localStorage.getItem(key);
-    return v === null ? fallback : v === 'on';
-  } catch {
-    return fallback;
-  }
+async function landingContext(): Promise<{ t: Messages; signedIn: boolean }> {
+  const jar = await cookies();
+  const locale = negotiateLocale(
+    jar.get(LOCALE_COOKIE)?.value,
+    (await headers()).get('accept-language'),
+  );
+  return { t: messages[locale], signedIn: SESSION_COOKIES.some((name) => jar.has(name)) };
 }
 
-function writeFlag(key: string, value: boolean): void {
-  try {
-    localStorage.setItem(key, value ? 'on' : 'off');
-  } catch {
-    // Storage can be unavailable (private mode); the setting still applies to this visit.
-  }
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await landingContext();
+  return { title: t.landing.metaTitle, description: t.landing.metaDescription };
 }
 
-export default function DashboardPage() {
-  const [documents, setDocuments] = useState<DocumentSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [view, setView] = useState<View>('dashboard');
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [citation, setCitation] = useState<Citation | null>(null);
-  const [previewOn, setPreviewOn] = useState(true);
-  const [chatOpen, setChatOpen] = useState(true);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [scope, setScope] = useState<Set<string>>(new Set());
-  const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const toastId = useRef(0);
-  const { t } = useI18n();
+const container = 'mx-auto w-full max-w-6xl px-4 sm:px-6';
+const secondaryButton =
+  'focus-ring inline-flex h-10 items-center rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-fg hover:bg-subtle';
 
-  const notify = useCallback((tone: Toast['tone'], message: string) => {
-    const id = ++toastId.current;
-    setToasts((list) => [...list, { id, tone, message }]);
-    setTimeout(() => {
-      setToasts((list) => list.filter((x) => x.id !== id));
-    }, 5000);
-  }, []);
-
-  const refresh = useCallback(async () => {
-    try {
-      const { documents: docs } = await listDocuments();
-      setDocuments(docs);
-    } catch (err) {
-      notify('error', errorMessage(t, err));
-    } finally {
-      setLoading(false);
-    }
-  }, [notify, t]);
-
-  useEffect(() => {
-    setPreviewOn(readFlag(PREVIEW_KEY, true));
-    // The chat starts closed on small screens, where it covers the page.
-    setChatOpen(readFlag(CHAT_KEY, window.matchMedia('(min-width: 1280px)').matches));
-    void refresh();
-    void getMe().then(
-      (me) => {
-        if (me) setUser(me);
-        else window.location.replace('/login');
-      },
-      (err: unknown) => {
-        notify('error', err instanceof Error ? err.message : String(err));
-      },
-    );
-  }, [refresh, notify]);
-
-  async function signOut(everywhere: boolean) {
-    try {
-      await (everywhere ? logOutEverywhere() : logOut());
-    } finally {
-      // Full navigation drops every document and answer held in memory.
-      window.location.replace('/login');
-    }
-  }
-
-  const pending = documents.some((d) => d.status === 'queued' || d.status === 'processing');
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setInterval(() => void refresh(), POLL_MS);
-    return () => {
-      clearInterval(timer);
-    };
-  }, [pending, refresh]);
-
-  useEffect(() => {
-    const onFocus = () => void refresh();
-    window.addEventListener('focus', onFocus);
-    return () => {
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [refresh]);
-
-  function setPreview(on: boolean) {
-    setPreviewOn(on);
-    writeFlag(PREVIEW_KEY, on);
-  }
-
-  function setChat(open: boolean) {
-    setChatOpen(open);
-    writeFlag(CHAT_KEY, open);
-  }
-
-  function openDocument(doc: DocumentSummary, cite: Citation | null = null) {
-    setOpenId(doc.id);
-    setCitation(cite);
-  }
-
-  async function upload(files: File[]) {
-    setUploading(true);
-    let ok = 0;
-    for (const file of files) {
-      try {
-        await uploadDocument(file);
-        ok++;
-      } catch (err) {
-        notify(
-          'error',
-          err instanceof ApiError && err.code === 'conflict'
-            ? t.dashboard.alreadyInLibrary(file.name)
-            : `${file.name}: ${errorMessage(t, err)}`,
-        );
-      }
-    }
-    setUploading(false);
-    if (ok) notify('success', t.dashboard.uploaded(ok));
-    await refresh();
-  }
-
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    const target = deleteTarget;
-    setDeleting(true);
-    try {
-      await deleteDocument(target.id);
-      setDocuments((docs) => docs.filter((d) => d.id !== target.id));
-      setScope((s) => {
-        const next = new Set(s);
-        next.delete(target.id);
-        return next;
-      });
-      if (openId === target.id) {
-        setOpenId(null);
-        setCitation(null);
-      }
-      notify('success', t.dashboard.deleted(target.title));
-    } catch (err) {
-      notify('error', t.dashboard.deleteFailed(target.title, errorMessage(t, err)));
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
-    }
-  }
-
-  const openDoc = documents.find((d) => d.id === openId) ?? null;
-  const title = openDoc
-    ? t.nav.pageDocument
-    : view === 'dashboard'
-      ? t.nav.overview
-      : view === 'security'
-        ? t.nav.security
-        : t.nav.documents;
-  const isGuest = user?.kind === 'guest';
-  const tableProps = {
-    documents,
-    query,
-    loading,
-    uploading,
-    scope,
-    onUpload: (files: File[]) => void upload(files),
-    onOpen: (doc: DocumentSummary) => {
-      openDocument(doc);
-    },
-    onDelete: setDeleteTarget,
-    onToggleScope: (id: string) => {
-      setScope((s) => {
-        const next = new Set(s);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
-      });
-    },
-  };
+/** Public landing page. The signed-in app lives at /app. */
+export default async function LandingPage() {
+  const { t, signedIn } = await landingContext();
+  const l = t.landing;
 
   return (
-    <div className="flex h-full overflow-hidden">
-      <Sidebar
-        view={view}
-        onNavigate={(v) => {
-          setView(v);
-          setOpenId(null);
-          setCitation(null);
-        }}
-        chatOpen={chatOpen}
-        onToggleChat={() => {
-          setChat(!chatOpen);
-        }}
-        documentCount={documents.length}
-        mobileOpen={menuOpen}
-        onCloseMobile={() => {
-          setMenuOpen(false);
-        }}
-        user={user}
-        onLogout={() => void signOut(false)}
-        onLogoutEverywhere={() => void signOut(true)}
-      />
+    <div className="min-h-full bg-canvas">
+      <header className="border-b border-line bg-surface">
+        <div className={`${container} flex h-14 items-center gap-6`}>
+          <Wordmark className="text-[15px]" />
+          <nav aria-label={t.nav.main} className="hidden gap-5 text-sm text-fg-muted md:flex">
+            <a href="#how" className="focus-ring rounded hover:text-fg">
+              {l.navHow}
+            </a>
+            <a href="#details" className="focus-ring rounded hover:text-fg">
+              {l.navDetails}
+            </a>
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <LanguagePicker />
+            {signedIn ? (
+              <Link
+                href={APP_HOME}
+                className="focus-ring inline-flex h-8 items-center rounded-md bg-accent px-3 text-sm font-medium text-on-accent hover:bg-accent-hover"
+              >
+                {l.openApp}
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="focus-ring hidden rounded text-sm text-fg-muted hover:text-fg sm:inline"
+                >
+                  {l.signIn}
+                </Link>
+                <Link
+                  href="/signup"
+                  className="focus-ring inline-flex h-8 items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium text-fg hover:bg-subtle"
+                >
+                  {l.createAccount}
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          title={title}
-          onBack={
-            openDoc
-              ? () => {
-                  setOpenId(null);
-                  setCitation(null);
-                }
-              : null
-          }
-          query={query}
-          onQuery={setQuery}
-          previewOn={previewOn}
-          onPreview={setPreview}
-          chatOpen={chatOpen}
-          onToggleChat={() => {
-            setChat(!chatOpen);
-          }}
-          onOpenMenu={() => {
-            setMenuOpen(true);
-          }}
-        />
-
-        <div className="flex min-h-0 flex-1">
-          <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-            <div className="mx-auto max-w-5xl space-y-4">
-              {isGuest && (
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-accent/15 bg-accent-soft px-4 py-2.5 text-sm text-fg-muted">
-                  <p>{t.dashboard.guestBanner}</p>
-                  <a
-                    href="/signup"
-                    className="focus-ring shrink-0 rounded font-medium text-accent hover:underline"
-                  >
-                    {t.auth.createAccountLink}
-                  </a>
-                </div>
-              )}
-              {view === 'security' && !openDoc ? (
-                <SecurityView
-                  user={user}
-                  isGuest={isGuest}
-                  onLogoutEverywhere={() => void signOut(true)}
-                  notify={notify}
-                />
-              ) : openDoc ? (
-                <DocumentView
-                  document={openDoc}
-                  citation={citation?.documentId === openDoc.id ? citation : null}
-                  previewOn={previewOn}
-                  onPreview={setPreview}
-                  onDelete={setDeleteTarget}
-                />
-              ) : view === 'dashboard' ? (
-                <>
-                  <p className="text-sm text-fg-muted">{t.dashboard.intro}</p>
-                  <StatCards documents={documents} />
-                  <DocumentsTable
-                    {...tableProps}
-                    title={t.dashboard.recentDocuments}
-                    limit={6}
-                    onShowAll={() => {
-                      setView('documents');
-                    }}
-                  />
-                </>
+      <main>
+        <section
+          className={`${container} grid gap-12 py-14 sm:py-20 lg:grid-cols-[1fr_30rem] lg:items-center`}
+        >
+          <div>
+            <h1 className="max-w-xl text-3xl font-semibold leading-tight tracking-[-0.02em] text-fg sm:text-[2.6rem]">
+              {l.heroTitle}
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">
+              {l.heroBody}
+            </p>
+            <div className="mt-8 flex flex-wrap items-start gap-3">
+              {signedIn ? (
+                <Link
+                  href={APP_HOME}
+                  className="focus-ring inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover"
+                >
+                  {l.openApp}
+                </Link>
               ) : (
-                <DocumentsTable {...tableProps} title={t.dashboard.allDocuments} />
+                <>
+                  <GuestButton />
+                  <Link href="/signup" className={secondaryButton}>
+                    {l.createAccount}
+                  </Link>
+                </>
               )}
             </div>
-          </main>
+            {!signedIn && <p className="mt-3 text-sm text-fg-subtle">{l.demoNote}</p>}
+          </div>
 
-          {chatOpen && (
-            <>
-              <button
-                type="button"
-                aria-label={t.nav.closeQuestionsPanel}
-                onClick={() => {
-                  setChat(false);
-                }}
-                className="fixed inset-0 z-30 bg-black/40 xl:hidden"
-              />
-              <aside
-                aria-labelledby="chat-heading"
-                className="fixed inset-y-0 right-0 z-40 w-[min(26rem,100vw)] border-l border-line xl:static xl:z-auto xl:w-[24rem] 2xl:w-[26rem]"
-              >
-                <ChatPanel
-                  scopeCount={scope.size}
-                  documentIds={[...scope]}
-                  activeCitation={citation}
-                  onCite={(c) => {
-                    const doc = documents.find((d) => d.id === c.documentId);
-                    if (doc) openDocument(doc, c);
-                    if (!window.matchMedia('(min-width: 1280px)').matches) setChat(false);
-                  }}
-                  onClose={() => {
-                    setChat(false);
-                  }}
-                />
-              </aside>
-            </>
-          )}
+          <Preview l={l} t={t} />
+        </section>
+
+        <section id="how" className="scroll-mt-6 border-t border-line bg-surface">
+          <div className={`${container} py-14 sm:py-16`}>
+            <h2 className="text-xl font-semibold text-fg">{l.howTitle}</h2>
+            <ol className="mt-8 grid gap-8 sm:grid-cols-3 sm:gap-10">
+              {l.steps.map((step, i) => (
+                <li key={step.title} className="border-t-2 border-accent pt-4">
+                  <p className="text-sm font-medium tabular-nums text-accent">{i + 1}</p>
+                  <h3 className="mt-1 text-base font-semibold text-fg">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-fg-muted">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="details" className="scroll-mt-6 border-t border-line">
+          <div className={`${container} py-14 sm:py-16`}>
+            <h2 className="text-xl font-semibold text-fg">{l.detailsTitle}</h2>
+            <dl className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {l.details.map((d) => (
+                <div key={d.term} className="border-t border-line pt-4">
+                  <dt className="text-base font-semibold text-fg">{d.term}</dt>
+                  <dd className="mt-2 text-sm leading-relaxed text-fg-muted">{d.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {!signedIn && (
+          <section className={`${container} pb-16`}>
+            <div className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-6 shadow-soft sm:p-8 md:flex-row md:items-center md:justify-between">
+              <div className="max-w-xl">
+                <h2 className="text-xl font-semibold text-fg">{l.closingTitle}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-fg-muted">{l.closingBody}</p>
+              </div>
+              <GuestButton className="shrink-0" />
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="border-t border-line">
+        <div
+          className={`${container} flex flex-col gap-3 py-6 text-sm text-fg-subtle sm:flex-row sm:items-center sm:justify-between`}
+        >
+          <p>{l.footer}</p>
+          <div className="flex gap-4">
+            <Link href="/login" className="focus-ring rounded hover:text-fg">
+              {l.signIn}
+            </Link>
+            <Link href="/signup" className="focus-ring rounded hover:text-fg">
+              {l.createAccount}
+            </Link>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+/**
+ * A static picture of the product, built from the same styles as the app rather than
+ * a screenshot, so it follows the theme and language. The excerpt is the real sample
+ * agreement's text, which is in English.
+ */
+function Preview({ l, t }: { l: Messages['landing']; t: Messages }) {
+  return (
+    <figure aria-label={l.previewLabel} className="relative">
+      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-soft">
+        <div className="flex h-10 items-center border-b border-line px-4 text-sm font-medium text-fg">
+          {t.chat.title}
+        </div>
+        <div className="space-y-4 p-4 pb-7">
+          <div className="ml-8 rounded-lg bg-accent-soft px-3 py-2">
+            <p className="mb-0.5 text-xs text-fg-subtle">{t.chat.you}</p>
+            <p className="text-sm leading-relaxed text-fg">{l.previewQuestion}</p>
+          </div>
+          <div>
+            <p className="mb-1 text-xs text-fg-subtle">{t.chat.answer}</p>
+            <p className="text-sm leading-relaxed text-fg">
+              {l.previewAnswerA}
+              <sup className="mx-px text-[10px] font-semibold text-accent">1</sup>
+              {l.previewAnswerB}
+              <sup className="mx-px text-[10px] font-semibold text-accent">1</sup>.
+            </p>
+            <p className="mt-3 border-l-2 border-line pl-3 text-xs text-fg-muted">
+              <span className="text-fg-subtle">1.</span> {l.previewSourceTitle},{' '}
+              <span className="text-accent">{l.previewSourceLocation}</span>
+            </p>
+          </div>
         </div>
       </div>
 
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        title={t.dashboard.deleteTitle(deleteTarget?.title ?? '')}
-        description={t.dashboard.deleteBody}
-        confirmLabel={t.dashboard.deleteConfirm}
-        busy={deleting}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => {
-          setDeleteTarget(null);
-        }}
-      />
-      <Toasts
-        toasts={toasts}
-        onDismiss={(id) => {
-          setToasts((list) => list.filter((x) => x.id !== id));
-        }}
-      />
-    </div>
+      <div className="relative -mt-3 ml-6 overflow-hidden rounded-xl border border-line bg-surface shadow-soft sm:ml-12">
+        <div className="flex h-9 items-center justify-between border-b border-line px-4 text-xs text-fg-subtle">
+          <span className="truncate">{l.previewSourceTitle}</span>
+          <span>{t.document.page(1)}</span>
+        </div>
+        <p className="p-4 text-[13px] leading-[1.7] text-fg-muted">
+          {l.previewExcerptBefore}
+          <mark className="bg-mark px-0.5 text-on-mark">{l.previewExcerptMark}</mark>
+          {l.previewExcerptAfter}
+        </p>
+      </div>
+    </figure>
   );
 }

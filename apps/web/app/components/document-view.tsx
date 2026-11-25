@@ -312,7 +312,7 @@ function Details({
       {open && (
         <dl className="divide-y divide-line border-t border-line text-sm">
           {rows.map(([label, value]) => (
-            <div key={label} className="grid grid-cols-[10rem,1fr] gap-4 px-4 py-2">
+            <div key={label} className="grid grid-cols-[10rem_1fr] gap-4 px-4 py-2">
               <dt className="text-fg-subtle">{label}</dt>
               <dd className="min-w-0 break-words text-fg">{value}</dd>
             </div>

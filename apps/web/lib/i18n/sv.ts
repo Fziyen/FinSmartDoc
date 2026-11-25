@@ -318,6 +318,81 @@ export const sv: Messages = {
     codesFileHeader: (email) => `FinSmartDoc-reservkoder för ${email}\nVarje kod fungerar en gång.`,
   },
 
+  landing: {
+    metaTitle: 'FinSmartDoc: svar ur dina dokument, med källor',
+    metaDescription:
+      'Ställ frågor om avtal, fakturor och rapporter på svenska, finska eller engelska. Varje svar anger sidan eller avsnittet det kommer från.',
+    navHow: 'Så fungerar det',
+    navDetails: 'Funktioner',
+    signIn: 'Logga in',
+    createAccount: 'Skapa ett konto',
+    openApp: 'Öppna dina dokument',
+    heroTitle: 'Svar ur företagets dokument, med sidan där de står.',
+    heroBody:
+      'Ladda upp avtal, fakturor och rapporter på svenska, finska eller engelska och fråga med vanliga ord. Varje svar hänvisar till exakt sida eller avsnitt och säger tydligt till när dokumenten inte innehåller svaret.',
+    tryDemo: 'Prova med exempeldokument',
+    startingDemo: 'Öppnar demon…',
+    demoNote:
+      'Ingen registrering behövs. Gästkonton och det som laddats upp raderas efter 24 timmar.',
+    previewLabel: 'Exempel på fråga och svar',
+    previewQuestion: 'Hur lång uppsägningstid krävs för att Northwind-avtalet inte ska förnyas?',
+    previewAnswerA: 'Skriftligt meddelande minst 90 dagar innan den löpande avtalsperioden går ut',
+    previewAnswerB: '. Annars förnyas avtalet med ytterligare 12 månader',
+    previewSourceTitle: 'Northwind master services agreement',
+    previewSourceLocation: 's. 1',
+    previewExcerptBefore:
+      '2. Term and renewal. The agreement starts on 1 January 2026 and has an initial term of 36 months. It renews automatically for successive 12-month periods ',
+    previewExcerptMark:
+      'unless either party gives written notice of non-renewal at least 90 days before the end of the current term',
+    previewExcerptAfter: '.',
+    howTitle: 'Så fungerar det',
+    steps: [
+      {
+        title: 'Ladda upp',
+        body: 'Lägg till PDF- och Word-filer. Texten extraheras sida för sida (eller avsnitt för avsnitt), delas upp i textavsnitt och indexeras både efter betydelse och nyckelord.',
+      },
+      {
+        title: 'Fråga',
+        body: 'Fråga på svenska, finska eller engelska. Sökningen hittar de mest relevanta avsnitten i hela biblioteket, eller bara i de dokument du väljer.',
+      },
+      {
+        title: 'Kontrollera',
+        body: 'Varje påstående länkar till sin källa. Klicka för att öppna sidan med avsnittet markerat. Om dokumenten inte säger något gissar inte svaret heller.',
+      },
+    ],
+    detailsTitle: 'Det här får du',
+    details: [
+      {
+        term: 'Källor som går att kontrollera',
+        body: 'Källorna kontrolleras mot de avsnitt som faktiskt hämtades, så ett svar kan inte hänvisa till en sida det aldrig sett.',
+      },
+      {
+        term: 'Ett ärligt ”hittades inte”',
+        body: 'När dokumenten inte täcker frågan får du veta det i stället för en säker gissning.',
+      },
+      {
+        term: 'Svenska, finska och engelska',
+        body: 'Dokument, frågor och det här gränssnittet fungerar på alla tre. Varje språk har egna regler för nyckelordssökningen.',
+      },
+      {
+        term: 'Du väljer modell',
+        body: 'Kör svaren på en modell på din egen dator (LM Studio, Ollama med flera) utan gränser, eller använd molnmodellen inom dagliga gränser.',
+      },
+      {
+        term: 'Privat som standard',
+        body: 'Dokumenten syns bara för ditt konto. Behörigheten kontrolleras i själva databassökningen, inte genom filtrering efteråt.',
+      },
+      {
+        term: 'Säkra konton',
+        body: 'Stark lösenordshashning, sessioner som du kan avsluta på alla enheter och valfri tvåstegsinloggning.',
+      },
+    ],
+    closingTitle: 'Prova med dina egna frågor',
+    closingBody:
+      'Demon innehåller påhittade exempelavtal, fakturor och rapporter på finska och engelska. Ladda gärna upp några egna.',
+    footer: 'FinSmartDoc är ett portfolioprojekt. Exempeldokumenten är påhittade.',
+  },
+
   errors: {
     network_error: 'Servern går inte att nå. Kontrollera anslutningen och försök igen.',
     unauthorized: 'Din session har upphört. Logga in igen.',

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { ApiError, completeLogin, getMe, logIn, startGuestSession } from '../../lib/api';
-import { safeNextPath } from '../../lib/auth-redirect';
+import { APP_HOME, safeNextPath } from '../../lib/auth-redirect';
 import { errorMessage, type Messages } from '../../lib/i18n';
 import { useI18n } from '../components/i18n';
 import {
@@ -90,7 +90,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await startGuestSession();
-      window.location.replace('/');
+      window.location.replace(APP_HOME);
     } catch (err) {
       setError(message(t, err));
       setBusy(false);

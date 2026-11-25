@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, type SyntheticEvent } from 'react';
 import { ApiError, signUp } from '../../lib/api';
+import { APP_HOME } from '../../lib/auth-redirect';
 import { errorMessage } from '../../lib/i18n';
 import { useI18n } from '../components/i18n';
 import {
@@ -38,7 +39,7 @@ export default function SignUpPage() {
         email: field(form, 'email'),
         password: field(form, 'password'),
       });
-      window.location.replace('/');
+      window.location.replace(APP_HOME);
     } catch (err) {
       setError(
         err instanceof ApiError && err.code === 'rate_limited'

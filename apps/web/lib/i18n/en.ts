@@ -320,6 +320,80 @@ export const en = {
       `FinSmartDoc recovery codes for ${email}\nEach code works once.`,
   },
 
+  landing: {
+    metaTitle: 'FinSmartDoc: answers from your documents, with sources',
+    metaDescription:
+      'Ask questions about contracts, invoices and reports in Finnish, Swedish or English. Every answer cites the page or section it came from.',
+    navHow: 'How it works',
+    navDetails: 'Details',
+    signIn: 'Sign in',
+    createAccount: 'Create an account',
+    openApp: 'Open your documents',
+    heroTitle: 'Answers from your business documents, with the page they came from.',
+    heroBody:
+      'Upload contracts, invoices and reports in Finnish, Swedish or English, then ask in plain language. Each answer cites the exact page or section, and says so when your documents don’t contain the answer.',
+    tryDemo: 'Try it with sample documents',
+    startingDemo: 'Opening the demo…',
+    demoNote: 'No sign-up needed. Guest accounts and their uploads are deleted after 24 hours.',
+    previewLabel: 'Example question and answer',
+    previewQuestion: 'How much notice is needed to stop the Northwind agreement from renewing?',
+    previewAnswerA: 'Written notice of non-renewal at least 90 days before the current term ends',
+    previewAnswerB: '. Without it, the agreement renews for another 12 months',
+    previewSourceTitle: 'Northwind master services agreement',
+    previewSourceLocation: 'p. 1',
+    previewExcerptBefore:
+      '2. Term and renewal. The agreement starts on 1 January 2026 and has an initial term of 36 months. It renews automatically for successive 12-month periods ',
+    previewExcerptMark:
+      'unless either party gives written notice of non-renewal at least 90 days before the end of the current term',
+    previewExcerptAfter: '.',
+    howTitle: 'How it works',
+    steps: [
+      {
+        title: 'Upload',
+        body: 'Add PDF and Word files. Text is extracted page by page (or section by section), split into passages and indexed for both meaning and keywords.',
+      },
+      {
+        title: 'Ask',
+        body: 'Ask in Finnish, Swedish or English. Search finds the most relevant passages across your library, or only in the documents you choose.',
+      },
+      {
+        title: 'Check',
+        body: 'Every claim links to its source. Click it to open the page with the passage highlighted. If the documents don’t say, neither does the answer.',
+      },
+    ],
+    detailsTitle: 'What you get',
+    details: [
+      {
+        term: 'Citations you can verify',
+        body: 'Sources are checked against the passages actually retrieved, so an answer can’t point to a page it never saw.',
+      },
+      {
+        term: 'An honest “not found”',
+        body: 'When the documents don’t cover a question, you are told so instead of getting a confident guess.',
+      },
+      {
+        term: 'Finnish, Swedish and English',
+        body: 'Documents, questions and this interface work in all three. Each language gets its own keyword search rules.',
+      },
+      {
+        term: 'Your choice of model',
+        body: 'Run answers on a model on your own computer (LM Studio, Ollama and others) with no limits, or use the cloud model within daily limits.',
+      },
+      {
+        term: 'Private by default',
+        body: 'Documents are visible only to your account. Access is checked inside the database search itself, not filtered afterwards.',
+      },
+      {
+        term: 'Secure accounts',
+        body: 'Strong password hashing, sessions you can end on every device, and optional two-factor sign-in.',
+      },
+    ],
+    closingTitle: 'See it with your own questions',
+    closingBody:
+      'The demo comes with invented sample contracts, invoices and reports in Finnish and English. Upload a few of your own if you like.',
+    footer: 'FinSmartDoc is a portfolio project. The sample documents are invented.',
+  },
+
   /** Messages for API error codes; anything else shows the server's own message. */
   errors: {
     network_error: 'Cannot reach the server. Check your connection and try again.',
