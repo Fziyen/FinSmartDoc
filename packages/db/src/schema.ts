@@ -75,10 +75,13 @@ export const documents = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// document_units: the citable source text (a PDF page or a DOCX section)
+// document_units: the citable source text (a PDF page, a DOCX section or a sheet)
 // ---------------------------------------------------------------------------
 
-export const unitKind = pgEnum('unit_kind', ['page', 'section']);
+export const unitKind = pgEnum('unit_kind', ['page', 'section', 'sheet']);
+
+/** Cell values of a sheet unit's rows, aligned with `sheet_columns` (table viewer). */
+export type SheetCells = string[][];
 
 export const documentUnits = pgTable(
   'document_units',
@@ -96,14 +99,24 @@ export const documentUnits = pgTable(
     headingPath: text('heading_path').array(),
     /** Normalized text; all chunk offsets point into this. */
     text: text('text').notNull(),
-    /** DOCX: start offset of each paragraph in `text`. */
+    /** DOCX: start offset of each paragraph in `text`. Sheets: of each row line. */
     paragraphOffsets: integer('paragraph_offsets').array(),
+    /** XLSX sheet name; null for CSV and for PDF/DOCX units. */
+    sheetName: text('sheet_name'),
+    /** Sheets: column labels (header row, or column letters without one). */
+    sheetColumns: text('sheet_columns').array(),
+    /** Sheets: 1-based spreadsheet row number of each row line. */
+    rowNumbers: integer('row_numbers').array(),
+    /** Sheets: cell values per row line. */
+    sheetCells: jsonb('sheet_cells').$type<SheetCells>(),
   },
   (t) => [
     uniqueIndex('document_units_document_ordinal_uq').on(t.documentId, t.ordinal),
     check(
       'document_units_kind_location_ck',
-      sql`(${t.kind} = 'page' AND ${t.pageNumber} IS NOT NULL) OR (${t.kind} = 'section' AND ${t.pageNumber} IS NULL)`,
+      // Compared as text: a new enum value cannot be used as an enum literal in the
+      // transaction that adds it, and migrations run in one transaction.
+      sql`(${t.kind}::text = 'page' AND ${t.pageNumber} IS NOT NULL) OR (${t.kind}::text = 'section' AND ${t.pageNumber} IS NULL) OR (${t.kind}::text = 'sheet' AND ${t.pageNumber} IS NULL AND ${t.rowNumbers} IS NOT NULL)`,
     ),
   ],
 );
@@ -130,6 +143,11 @@ export const chunks = pgTable(
     /** DOCX paragraph index range within the section, inclusive. */
     paragraphStart: integer('paragraph_start'),
     paragraphEnd: integer('paragraph_end'),
+    /** Copied from the unit (XLSX). */
+    sheetName: text('sheet_name'),
+    /** Sheets: spreadsheet row range, 1-based and inclusive. */
+    rowStart: integer('row_start'),
+    rowEnd: integer('row_end'),
     /** Half-open [char_start, char_end) into document_units.text. */
     charStart: integer('char_start').notNull(),
     charEnd: integer('char_end').notNull(),
@@ -148,6 +166,7 @@ export const chunks = pgTable(
     index('chunks_content_tsv_idx').using('gin', t.contentTsv),
     index('chunks_ts_config_idx').on(t.tsConfig),
     check('chunks_offsets_ck', sql`${t.charStart} >= 0 AND ${t.charEnd} > ${t.charStart}`),
+    check('chunks_rows_ck', sql`${t.rowStart} IS NULL OR ${t.rowEnd} >= ${t.rowStart}`),
     check('chunks_language_ck', sql`${t.language} IN ('fi', 'en', 'sv', 'other')`),
     check(
       'chunks_ts_config_ck',
