@@ -130,6 +130,15 @@ describe('chunkDocument on fixtures (both languages)', () => {
     const { chunks } = chunkDocument(doc(FIXTURES.sopimusFiDocx).units);
     expect(new Set(chunks.map((c) => c.tsConfig))).toEqual(new Set(['finnish']));
   });
+
+  it.each([FIXTURES.fakturaSvPdf, FIXTURES.avtalSvDocx])(
+    '%s: uses Swedish text search for a Swedish document',
+    (name) => {
+      const { chunks, documentLanguage } = chunkDocument(doc(name).units);
+      expect(documentLanguage).toBe('sv');
+      expect(new Set(chunks.map((c) => c.tsConfig))).toEqual(new Set(['swedish']));
+    },
+  );
 });
 
 describe('chunkSpans', () => {

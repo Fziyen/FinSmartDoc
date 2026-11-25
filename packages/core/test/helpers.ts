@@ -8,6 +8,8 @@ export const FIXTURES = {
   mixedPdf: 'mixed_en_fi.pdf',
   sopimusFiDocx: 'sopimus_fi.docx',
   techSpecEnDocx: 'tech_spec_en.docx',
+  fakturaSvPdf: 'faktura_sv.pdf',
+  avtalSvDocx: 'avtal_sv.docx',
 } as const;
 
 export const ALL_FIXTURES = Object.values(FIXTURES);
