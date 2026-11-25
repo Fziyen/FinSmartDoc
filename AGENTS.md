@@ -4,9 +4,9 @@ Guidance for anyone, human or AI, working in this repository. Read this first, t
 `docs/PLAN.md` for the current phase and the reasoning behind each decision.
 
 ## What this is
-FinSmartDoc is a document Q&A platform. Users upload PDF and DOCX business documents in
+FinSmartDoc is a document Q&A platform. Users upload PDF, DOCX, XLSX and CSV business documents in
 Finnish, English or Swedish and ask questions. Answers cite the source document and the page
-(PDF) or section and paragraph range (DOCX). This is a portfolio project, so
+(PDF), section and paragraph range (DOCX), or sheet and row range (XLSX, CSV). This is a portfolio project, so
 engineering quality, tests and decisions you can explain matter as much as features.
 
 ## Hard constraints
@@ -35,7 +35,10 @@ engineering quality, tests and decisions you can explain matter as much as featu
 1. **Every chunk stores** `document_id`, page number (PDF), character offsets
    (`char_start`, `char_end` into its unit's text) and `language`. PDFs are extracted
    page by page with pdf.js. DOCX is parsed with mammoth and cited by section heading
-   plus paragraph index, because DOCX has no reliable page numbers.
+   plus paragraph index, because DOCX has no reliable page numbers. Each XLSX sheet
+   (read-excel-file) or CSV (csv-parse) is one unit; every data row is one line that
+   repeats the column labels, and chunks are cited by sheet name and spreadsheet row range
+   (ADR 0011).
    Invariant: `unit.text.slice(char_start, char_end) === chunk.content`.
 2. **Hybrid retrieval**: pgvector cosine similarity plus Postgres full-text search with
    the `finnish`, `english` or `swedish` text search config of each chunk (`simple`

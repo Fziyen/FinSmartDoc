@@ -92,7 +92,7 @@ finsmartdoc/
 ├── packages/
 │   ├── core/                   # no HTTP server / framework deps
 │   │   └── src/
-│   │       ├── parsing/{pdf.ts,docx.ts,normalize.ts,types.ts}
+│   │       ├── parsing/{pdf.ts,docx.ts,sheet.ts,normalize.ts,types.ts}
 │   │       ├── language/detect.ts
 │   │       ├── chunking/{chunker.ts,sentences.ts}
 │   │       ├── embedding/{provider.ts,voyage.ts,fake.ts}
@@ -105,7 +105,7 @@ finsmartdoc/
 │   │   └── src/{schema.ts,client.ts,custom-types.ts}  drizzle/  (generated SQL)
 │   └── storage/                # thin S3 wrapper (put/get/presign) – see note
 └── scripts/
-    └── make-fixtures.ts        # regenerates test PDFs/DOCX deterministically
+    └── make-fixtures.ts        # regenerates test PDF/DOCX/XLSX/CSV fixtures
 ```
 
 **One addition to your package list:** `packages/storage`. The worker and the API both
@@ -141,7 +141,7 @@ All IDs are `uuid` (`gen_random_uuid()`), and all timestamps are `timestamptz`.
 | created_at / updated_at / processed_at | timestamptz | |
 
 ### `document_units`: the citable source text
-A **unit** is a PDF page or a DOCX section. Units hold the normalized text that all
+A **unit** is a PDF page, a DOCX section or a spreadsheet sheet (XLSX sheet or CSV file, see ADR 0011). Units hold the normalized text that all
 offsets refer to. Because of this, clicking a citation can show the exact source text
 and highlight the cited passage.
 
@@ -154,7 +154,11 @@ and highlight the cited passage.
 | page_number | int null | 1-based. PDF only |
 | heading_path | text[] null | DOCX only, e.g. `{'3 Maksuehdot','3.2 Viivästyskorko'}` |
 | text | text not null | normalized text |
-| paragraph_offsets | int[] null | DOCX: start offset of each paragraph in `text` |
+| paragraph_offsets | int[] null | DOCX: start offset of each paragraph in `text`; sheets: of each row line |
+| sheet_name | text null | XLSX sheet name (null for CSV) |
+| sheet_columns | text[] null | sheets: column labels (header row, or A, B, …) |
+| row_numbers | int[] null | sheets: 1-based spreadsheet row number of each row line |
+| sheet_cells | jsonb null | sheets: cell values per row line, for the table viewer |
 
 ### `chunks`
 | column | type | notes |
@@ -166,6 +170,7 @@ and highlight the cited passage.
 | page_number | int null | copied from the unit (PDF) |
 | section_heading | text null | last element of `heading_path` (DOCX) |
 | paragraph_start / paragraph_end | int null | DOCX paragraph index range (inclusive), relative to the section |
+| sheet_name / row_start / row_end | text / int null | sheets: sheet name and spreadsheet row range (inclusive) |
 | char_start / char_end | int not null | offsets into `document_units.text`, half-open interval |
 | language | text not null | `fi` \| `en` \| `sv` \| `other` |
 | ts_config | regconfig not null | `finnish` \| `english` \| `swedish` \| `simple` |
@@ -385,7 +390,7 @@ ORDER BY score DESC LIMIT $top_k;
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/health` | DB + S3 reachability |
-| POST | `/documents` | multipart `file`; PDF/DOCX only; `MAX_UPLOAD_BYTES` (default 25 MB). 201 `{ id, status }` (409 for an existing upload) |
+| POST | `/documents` | multipart `file`; PDF/DOCX/XLSX/CSV; `MAX_UPLOAD_BYTES` (default 25 MB). 201 `{ id, status }` (409 for an existing upload) |
 | GET | `/documents` | user's documents with status |
 | GET | `/documents/:id` | status, error, counts |
 | GET | `/chunks/:id` | chunk + its unit text + offsets (for the citation viewer) |
