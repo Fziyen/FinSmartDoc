@@ -7,7 +7,8 @@ import type { ChunkDraft } from './chunker.js';
  * Controlled by CHUNK_CONTEXT_HEADER so phase 3 can measure its effect.
  */
 export function embeddingInput(
-  chunk: Pick<ChunkDraft, 'content' | 'pageNumber' | 'sectionHeading'>,
+  chunk: Pick<ChunkDraft, 'content' | 'pageNumber' | 'sectionHeading'> &
+    Partial<Pick<ChunkDraft, 'sheetName' | 'rowStart' | 'rowEnd'>>,
   documentTitle: string,
   withHeader: boolean,
 ): string {
@@ -15,11 +16,18 @@ export function embeddingInput(
   const location =
     chunk.pageNumber !== null
       ? `Page ${chunk.pageNumber}`
-      : chunk.sectionHeading
-        ? `Section: ${chunk.sectionHeading}`
-        : null;
+      : chunk.rowStart !== null && chunk.rowStart !== undefined
+        ? sheetLocation(chunk.sheetName ?? null, chunk.rowStart, chunk.rowEnd ?? chunk.rowStart)
+        : chunk.sectionHeading
+          ? `Section: ${chunk.sectionHeading}`
+          : null;
   const header = location
     ? `Document: ${documentTitle} · ${location}`
     : `Document: ${documentTitle}`;
   return `${header}\n\n${chunk.content}`;
+}
+
+function sheetLocation(sheetName: string | null, rowStart: number, rowEnd: number): string {
+  const rows = rowStart === rowEnd ? `Row ${rowStart}` : `Rows ${rowStart}–${rowEnd}`;
+  return sheetName ? `Sheet: ${sheetName} · ${rows}` : rows;
 }

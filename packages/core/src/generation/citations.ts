@@ -15,7 +15,10 @@ export interface Citation {
   sectionHeading: string | null;
   paragraphStart: number | null;
   paragraphEnd: number | null;
-  /** "p. 2" or "§ 3.2 Viivästyskorko, ¶ 1–2". */
+  sheetName: string | null;
+  rowStart: number | null;
+  rowEnd: number | null;
+  /** "p. 2", "§ 3.2 Viivästyskorko, ¶ 1–2" or "Myynti, rows 2–14". */
   location: string;
   /** Supporting text shown to the user. */
   snippet: string;
@@ -100,6 +103,9 @@ function buildCitation(alias: string, chunk: RankedChunk, quote: string): Citati
     sectionHeading: chunk.sectionHeading,
     paragraphStart: chunk.paragraphStart,
     paragraphEnd: chunk.paragraphEnd,
+    sheetName: chunk.sheetName,
+    rowStart: chunk.rowStart,
+    rowEnd: chunk.rowEnd,
     location: locationLabel(chunk),
     snippet,
     quoteVerified: match !== null,

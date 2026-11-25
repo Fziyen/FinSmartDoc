@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { DOCX_MIME, PDF_MIME } from '../src/parsing/types.js';
+import { CSV_MIME, DOCX_MIME, PDF_MIME, XLSX_MIME } from '../src/parsing/types.js';
 
 export const FIXTURES = {
   laskuFiPdf: 'lasku_fi.pdf',
@@ -10,6 +10,9 @@ export const FIXTURES = {
   techSpecEnDocx: 'tech_spec_en.docx',
   fakturaSvPdf: 'faktura_sv.pdf',
   avtalSvDocx: 'avtal_sv.docx',
+  laskutFiXlsx: 'laskut_fi.xlsx',
+  budgetEnCsv: 'budget_en.csv',
+  kostnaderSvCsv: 'kostnader_sv.csv',
 } as const;
 
 export const ALL_FIXTURES = Object.values(FIXTURES);
@@ -20,5 +23,8 @@ export async function loadFixture(name: string): Promise<Uint8Array> {
 }
 
 export function mimeFor(name: string): string {
-  return name.endsWith('.pdf') ? PDF_MIME : DOCX_MIME;
+  if (name.endsWith('.pdf')) return PDF_MIME;
+  if (name.endsWith('.xlsx')) return XLSX_MIME;
+  if (name.endsWith('.csv')) return CSV_MIME;
+  return DOCX_MIME;
 }
