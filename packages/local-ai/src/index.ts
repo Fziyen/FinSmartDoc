@@ -3,7 +3,7 @@ import { lmStudio, openAiCompatible } from './openai-compatible';
 import type { LocalProvider, LocalProviderId, LocalSettings } from './types';
 
 export * from './types';
-export { checkLocalUrl } from './http';
+export { checkLocalUrl, localUrlProblem, type LocalUrlProblem } from './http';
 export { createOpenAiCompatible, lmStudio, openAiCompatible } from './openai-compatible';
 export { ollama } from './ollama';
 

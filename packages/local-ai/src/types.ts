@@ -46,6 +46,8 @@ export class LocalAiError extends Error {
     message: string,
     /** What the user can do about it. */
     readonly hint?: string,
+    /** Machine-readable reason, so the UI can show its own wording. */
+    readonly code?: 'unreachable' | 'bad_url',
   ) {
     super(message);
     this.name = 'LocalAiError';
