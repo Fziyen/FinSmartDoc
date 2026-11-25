@@ -2,7 +2,7 @@
 
 Every setting is an environment variable, parsed once with zod in each app's
 `src/env.ts`. Only a few must be set (see `.env.example` for development and
-`.env.production.example` for a server); everything below is optional and shows its
+`.env.production.example` for a server, `.env.vercel.example` for Vercel); everything below is optional and shows its
 default.
 
 ## Required
@@ -10,7 +10,8 @@ default.
 | Variable | Used by | Notes |
 |---|---|---|
 | `DATABASE_URL` | api, worker | Postgres with pgvector |
-| `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | api, worker | Any S3-compatible store |
+| `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | api, worker | With `STORAGE_PROVIDER=s3` (the default) |
+| `BLOB_READ_WRITE_TOKEN` | api | With `STORAGE_PROVIDER=vercel-blob`; set by Vercel when a Blob store is connected |
 | `VOYAGE_API_KEY` | api, worker | Unless `EMBEDDING_PROVIDER=fake` |
 | `AUTH_ENCRYPTION_KEY` | api | Required in production; 2FA is off without it |
 
@@ -25,11 +26,15 @@ default.
 | `MAX_UPLOAD_BYTES` | `26214400` (25 MB) | Read by the API and the Next build |
 | `TRUST_PROXY` | `loopback` | Fastify `trustProxy`, for the client IP in rate limits |
 | `WORKER_CONCURRENCY` | `2` | Documents processed in parallel |
+| `DATABASE_POOL_MAX` | `10` | API connections per instance; use about 3 on serverless |
+| `INGEST_MODE` | `worker` | `inline`: the API processes uploads itself, with no worker (Vercel, ADR 0012) |
+| `CRON_SECRET` | none | Enables `/internal/cron` (daily maintenance on serverless); required with `INGEST_MODE=inline` in production |
 
 ## Storage
 
 | Variable | Default | |
 |---|---|---|
+| `STORAGE_PROVIDER` | `s3` | `vercel-blob`: a private Vercel Blob store; browsers then upload directly |
 | `S3_ENDPOINT` | AWS | Set for RustFS, MinIO, R2 … |
 | `S3_REGION` | `us-east-1` | |
 | `S3_FORCE_PATH_STYLE` | `true` | `false` for AWS S3 |

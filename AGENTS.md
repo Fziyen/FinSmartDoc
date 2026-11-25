@@ -22,9 +22,13 @@ engineering quality, tests and decisions you can explain matter as much as featu
   - `packages/storage`: S3 wrapper
 - **PostgreSQL + pgvector holds everything**: relational data, vectors, full-text search
   and the job queue (pg-boss). No Redis and no separate vector database.
-- **S3-compatible storage** for original files (RustFS locally; the code uses only the
-  plain S3 API).
-- **Docker Compose** for local infrastructure.
+- **Two deployment targets** (ADR 0012): Docker Compose on one server (the worker app
+  processes jobs), and Vercel (`INGEST_MODE=inline`: the API processes jobs after
+  responding; `/internal/cron` does maintenance). Keep both working.
+- **Object storage behind `ObjectStorage`** in `packages/storage`: S3-compatible
+  (RustFS locally; only the plain S3 API) or a private Vercel Blob store
+  (`STORAGE_PROVIDER`).
+- **Docker Compose** for local infrastructure and the self-hosted deployment.
 - **Providers sit behind interfaces** in `packages/core` (`LlmProvider`,
   `EmbeddingProvider`). Model names come from env vars. Defaults: LLM Anthropic
   `claude-haiku-5-5`; embeddings Voyage `voyage-4` at 1024 dimensions.
@@ -139,4 +143,5 @@ pnpm eval:calibrate           # agreement between your labels and the judge
    sessions and optional TOTP, ADR 0008; demo mode, ADR 0009; next: OIDC)
 5. Conversation history
 6. Admin dashboard and usage analytics
-7. CI/CD and cloud deployment (single-server Docker deployment done, docs/DEPLOY.md; next: CI)
+7. CI/CD and cloud deployment (single-server Docker deployment, docs/DEPLOY.md, and
+   Vercel, docs/DEPLOY-VERCEL.md, done; next: CI)

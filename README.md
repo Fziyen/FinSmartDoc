@@ -114,6 +114,9 @@ built from the `Dockerfile`. The API refuses to start in production with unsafe
 settings. Step-by-step guide, backups and variations (managed S3 or Postgres, other
 platforms): [docs/DEPLOY.md](docs/DEPLOY.md).
 
+For a free demo with no server, the API and web app also deploy to Vercel, with Neon
+Postgres and Vercel Blob: [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md) (ADR 0012).
+
 ## API
 
 | Method | Path             |                                                                                           |
