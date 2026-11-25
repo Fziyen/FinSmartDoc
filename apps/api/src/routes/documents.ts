@@ -28,6 +28,7 @@ import {
 } from '../errors.js';
 import { detectFileType } from '../file-type.js';
 import type { ServerDeps } from '../server.js';
+import { SheetSchema, sheetColumns, toSheet } from './sheet.js';
 
 const DocumentSummary = z.object({
   id: z.uuid(),
@@ -67,11 +68,13 @@ const DocumentDetail = DocumentSummary.extend({
 
 const UnitSchema = z.object({
   id: z.uuid(),
-  kind: z.enum(['page', 'section']),
+  kind: z.enum(['page', 'section', 'sheet']),
   ordinal: z.number(),
   pageNumber: z.number().nullable(),
   headingPath: z.array(z.string()).nullable(),
   text: z.string(),
+  /** Sheet units only: the table to render. */
+  sheet: SheetSchema.nullable(),
 });
 
 const summaryColumns = {
@@ -127,7 +130,9 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
 
       const filename = file.filename || 'upload';
       const mimeType = detectFileType(bytes, filename, file.mimetype);
-      if (!mimeType) throw unsupportedMediaType('Only PDF and DOCX files are supported');
+      if (!mimeType) {
+        throw unsupportedMediaType('Only PDF, DOCX, XLSX and CSV files are supported');
+      }
 
       const sha256 = createHash('sha256').update(bytes).digest('hex');
       const existing = await findBySha(db, user, sha256);
@@ -285,7 +290,7 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
     },
   );
 
-  /** Extracted text per page (PDF) or section (DOCX), for the text preview. */
+  /** Extracted text per page (PDF), section (DOCX) or sheet (XLSX/CSV), for the preview. */
   app.get(
     '/documents/:id/units',
     {
@@ -301,10 +306,10 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         .from(documents)
         .where(and(eq(documents.id, request.params.id), canReadDocument(user)));
       if (!doc) throw notFound('Document');
-      const units = await db
+      const rows = await db
         .select({
+          ...sheetColumns,
           id: documentUnits.id,
-          kind: documentUnits.kind,
           ordinal: documentUnits.ordinal,
           pageNumber: documentUnits.pageNumber,
           headingPath: documentUnits.headingPath,
@@ -313,7 +318,17 @@ export const documentRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         .from(documentUnits)
         .where(eq(documentUnits.documentId, doc.id))
         .orderBy(asc(documentUnits.ordinal));
-      return { units };
+      return {
+        units: rows.map((u) => ({
+          id: u.id,
+          kind: u.kind,
+          ordinal: u.ordinal,
+          pageNumber: u.pageNumber,
+          headingPath: u.headingPath,
+          text: u.text,
+          sheet: toSheet(u),
+        })),
+      };
     },
   );
 

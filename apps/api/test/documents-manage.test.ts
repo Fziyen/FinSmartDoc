@@ -159,6 +159,32 @@ describe('GET /documents/:id/file and /units', () => {
     });
   });
 
+  it('returns sheet units with their table', async () => {
+    const { id } = await uploadAndIngest('budget_en.csv', 'text/csv');
+    const res = await alice.inject({ method: 'GET', url: `/documents/${id}/units` });
+    const { units } = res.json<{
+      units: { kind: string; text: string; sheet: unknown; headingPath: unknown }[];
+    }>();
+    expect(units).toHaveLength(1);
+    expect(units[0]).toMatchObject({
+      kind: 'sheet',
+      headingPath: null,
+      sheet: {
+        name: null,
+        columns: ['Department', 'Cost centre', 'Budget 2026 (EUR)', 'Notes'],
+        rowNumbers: [2, 3, 4, 5, 6],
+        rows: expect.arrayContaining([['Finance', 'CC-100', '143000', '']]) as unknown,
+      },
+    });
+  });
+
+  it('returns no sheet for pages', async () => {
+    const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
+    const res = await alice.inject({ method: 'GET', url: `/documents/${id}/units` });
+    const { units } = res.json<{ units: { sheet: unknown }[] }>();
+    expect(units.every((u) => u.sheet === null)).toBe(true);
+  });
+
   it('hides files and units from users who cannot read the document', async () => {
     const { id } = await uploadAndIngest('lasku_fi.pdf', 'application/pdf');
     for (const url of [`/documents/${id}/file`, `/documents/${id}/units`]) {
