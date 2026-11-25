@@ -83,7 +83,7 @@ export function chunkDocument(
 ): ChunkDocumentResult {
   validateChunkingOptions(options);
   const documentLanguage = detectDocumentLanguage(units.map((u) => u.text));
-  const segmenter = new Intl.Segmenter(documentLanguage === 'fi' ? 'fi' : 'en', {
+  const segmenter = new Intl.Segmenter(documentLanguage === 'other' ? 'en' : documentLanguage, {
     granularity: 'sentence',
   });
 

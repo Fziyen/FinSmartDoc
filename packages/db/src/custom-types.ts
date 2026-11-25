@@ -1,7 +1,7 @@
 import { customType } from 'drizzle-orm/pg-core';
 
 /** Postgres text search configurations we use. Maps 1:1 to chunk languages. */
-export const TS_CONFIGS = ['finnish', 'english', 'simple'] as const;
+export const TS_CONFIGS = ['finnish', 'english', 'swedish', 'simple'] as const;
 export type TsConfig = (typeof TS_CONFIGS)[number];
 
 /**

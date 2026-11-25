@@ -1,12 +1,13 @@
 import { eld as baseEld } from 'eld/small';
 
 /** Languages we have Postgres text search configs for; everything else is 'other'. */
-export type Language = 'fi' | 'en' | 'other';
-export type TsConfigName = 'finnish' | 'english' | 'simple';
+export type Language = 'fi' | 'en' | 'sv' | 'other';
+export type TsConfigName = 'finnish' | 'english' | 'swedish' | 'simple';
 
 export const TS_CONFIG_BY_LANGUAGE: Record<Language, TsConfigName> = {
   fi: 'finnish',
   en: 'english',
+  sv: 'swedish',
   other: 'simple',
 };
 
@@ -19,12 +20,17 @@ export interface DetectionResult {
   reliable: boolean;
 }
 
-/** Detects fi / en / other. Short or ambiguous strings come back unreliable. */
+/** Detects fi / en / sv / other. Short or ambiguous strings come back unreliable. */
 export function detectLanguage(text: string): DetectionResult {
   const result = eld.detect(text);
-  const language: Language =
-    result.language === 'fi' ? 'fi' : result.language === 'en' ? 'en' : 'other';
+  const language: Language = isSupported(result.language) ? result.language : 'other';
   return { language, reliable: result.language !== '' && result.isReliable() };
+}
+
+const SUPPORTED: ReadonlySet<string> = new Set<Language>(['fi', 'en', 'sv']);
+
+function isSupported(code: string): code is Exclude<Language, 'other'> {
+  return SUPPORTED.has(code);
 }
 
 /**

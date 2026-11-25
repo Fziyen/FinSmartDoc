@@ -61,7 +61,7 @@ export const documents = pgTable(
     storageKey: text('storage_key').notNull(),
     status: documentStatus('status').notNull().default('queued'),
     error: text('error'),
-    /** Dominant language: 'fi' | 'en' | 'other'. */
+    /** Dominant language: 'fi' | 'en' | 'sv' | 'other'. */
     language: text('language'),
     pageCount: integer('page_count'),
     processedAt: timestamp('processed_at', { withTimezone: true }),
@@ -133,7 +133,7 @@ export const chunks = pgTable(
     /** Half-open [char_start, char_end) into document_units.text. */
     charStart: integer('char_start').notNull(),
     charEnd: integer('char_end').notNull(),
-    /** 'fi' | 'en' | 'other'. */
+    /** 'fi' | 'en' | 'sv' | 'other'. */
     language: text('language').notNull(),
     tsConfig: regconfig('ts_config').notNull(),
     content: text('content').notNull(),
@@ -148,10 +148,10 @@ export const chunks = pgTable(
     index('chunks_content_tsv_idx').using('gin', t.contentTsv),
     index('chunks_ts_config_idx').on(t.tsConfig),
     check('chunks_offsets_ck', sql`${t.charStart} >= 0 AND ${t.charEnd} > ${t.charStart}`),
-    check('chunks_language_ck', sql`${t.language} IN ('fi', 'en', 'other')`),
+    check('chunks_language_ck', sql`${t.language} IN ('fi', 'en', 'sv', 'other')`),
     check(
       'chunks_ts_config_ck',
-      sql`${t.tsConfig} IN ('finnish'::regconfig, 'english'::regconfig, 'simple'::regconfig)`,
+      sql`${t.tsConfig} IN ('finnish'::regconfig, 'english'::regconfig, 'swedish'::regconfig, 'simple'::regconfig)`,
     ),
   ],
 );
