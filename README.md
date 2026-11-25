@@ -70,7 +70,9 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open http://localhost:3000, upload a PDF or DOCX, and ask a question.
+Open http://localhost:3000 for the landing page, or go straight to the app at
+http://localhost:3000/app (it asks you to sign in first). Upload a PDF or DOCX and ask a
+question.
 Sample documents in all three languages are in
 [packages/core/test/fixtures](packages/core/test/fixtures).
 

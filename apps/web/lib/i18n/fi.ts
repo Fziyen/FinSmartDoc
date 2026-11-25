@@ -320,6 +320,81 @@ export const fi: Messages = {
       `FinSmartDocin varakoodit tilille ${email}\nKukin koodi toimii kerran.`,
   },
 
+  landing: {
+    metaTitle: 'FinSmartDoc: vastauksia asiakirjoistasi lähteineen',
+    metaDescription:
+      'Kysy sopimuksista, laskuista ja raporteista suomeksi, ruotsiksi tai englanniksi. Jokainen vastaus kertoo sivun tai osion, josta se on peräisin.',
+    navHow: 'Näin se toimii',
+    navDetails: 'Ominaisuudet',
+    signIn: 'Kirjaudu',
+    createAccount: 'Luo tili',
+    openApp: 'Avaa asiakirjasi',
+    heroTitle: 'Vastauksia yrityksesi asiakirjoista ja sivu, josta ne löytyvät.',
+    heroBody:
+      'Lisää sopimukset, laskut ja raportit suomeksi, ruotsiksi tai englanniksi ja kysy tavallisella kielellä. Jokainen vastaus viittaa tarkkaan sivuun tai osioon ja kertoo suoraan, jos asiakirjoista ei löydy vastausta.',
+    tryDemo: 'Kokeile esimerkkiasiakirjoilla',
+    startingDemo: 'Avataan demoa…',
+    demoNote:
+      'Rekisteröitymistä ei tarvita. Vierastilit ja niihin lisätyt tiedostot poistetaan 24 tunnin kuluttua.',
+    previewLabel: 'Esimerkkikysymys ja -vastaus',
+    previewQuestion: 'Miten aikaisin Northwind-sopimuksen jatkuminen pitää irtisanoa?',
+    previewAnswerA: 'Kirjallisesti vähintään 90 päivää ennen kuluvan sopimuskauden päättymistä',
+    previewAnswerB: '. Muuten sopimus jatkuu seuraavat 12 kuukautta',
+    previewSourceTitle: 'Northwind master services agreement',
+    previewSourceLocation: 's. 1',
+    previewExcerptBefore:
+      '2. Term and renewal. The agreement starts on 1 January 2026 and has an initial term of 36 months. It renews automatically for successive 12-month periods ',
+    previewExcerptMark:
+      'unless either party gives written notice of non-renewal at least 90 days before the end of the current term',
+    previewExcerptAfter: '.',
+    howTitle: 'Näin se toimii',
+    steps: [
+      {
+        title: 'Lisää',
+        body: 'Lisää PDF- ja Word-tiedostoja. Teksti poimitaan sivu (tai osio) kerrallaan, pilkotaan tekstikohdiksi ja indeksoidaan sekä merkityksen että avainsanojen mukaan.',
+      },
+      {
+        title: 'Kysy',
+        body: 'Kysy suomeksi, ruotsiksi tai englanniksi. Haku löytää osuvimmat kohdat koko kirjastostasi tai vain valitsemistasi asiakirjoista.',
+      },
+      {
+        title: 'Tarkista',
+        body: 'Jokainen väite linkittää lähteeseensä. Napsauttamalla avautuu sivu, jolla kohta on korostettuna. Jos asiakirjat eivät kerro, ei vastauskaan arvaa.',
+      },
+    ],
+    detailsTitle: 'Mitä saat',
+    details: [
+      {
+        term: 'Tarkistettavat lähdeviitteet',
+        body: 'Lähteet tarkistetaan haussa löytyneitä tekstikohtia vasten, joten vastaus ei voi viitata sivuun, jota se ei ole nähnyt.',
+      },
+      {
+        term: 'Rehellinen ”ei löytynyt”',
+        body: 'Kun asiakirjat eivät kata kysymystä, saat tiedon siitä varman kuuloisen arvauksen sijaan.',
+      },
+      {
+        term: 'Suomi, ruotsi ja englanti',
+        body: 'Asiakirjat, kysymykset ja tämä käyttöliittymä toimivat kaikilla kolmella. Jokaisella kielellä on omat avainsanahaun sääntönsä.',
+      },
+      {
+        term: 'Valitse malli itse',
+        body: 'Aja vastaukset omalla tietokoneellasi toimivalla mallilla (LM Studio, Ollama ja muut) ilman rajoja tai käytä pilvimallia päivittäisten rajojen puitteissa.',
+      },
+      {
+        term: 'Yksityinen oletuksena',
+        body: 'Asiakirjasi näkyvät vain sinun tilillesi. Käyttöoikeus tarkistetaan itse tietokantahaussa, ei jälkikäteen suodattamalla.',
+      },
+      {
+        term: 'Turvalliset tilit',
+        body: 'Vahva salasanojen tiivistys, istunnot, jotka voit päättää kaikilla laitteilla, ja valinnainen kaksivaiheinen kirjautuminen.',
+      },
+    ],
+    closingTitle: 'Kokeile omilla kysymyksilläsi',
+    closingBody:
+      'Demossa on keksittyjä esimerkkisopimuksia, -laskuja ja -raportteja suomeksi ja englanniksi. Voit myös lisätä muutaman omasi.',
+    footer: 'FinSmartDoc on portfolioprojekti. Esimerkkiasiakirjat ovat keksittyjä.',
+  },
+
   errors: {
     network_error: 'Palvelimeen ei saada yhteyttä. Tarkista yhteys ja yritä uudelleen.',
     unauthorized: 'Istuntosi on päättynyt. Kirjaudu uudelleen.',

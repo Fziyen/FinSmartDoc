@@ -16,6 +16,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except the auth pages, the API proxy and static assets.
-  matcher: ['/((?!login|signup|api|_next/static|_next/image|favicon.ico|icon.svg).*)'],
+  // Only the signed-in app; the landing page, auth pages and assets are public.
+  matcher: ['/app', '/app/:path*'],
 };

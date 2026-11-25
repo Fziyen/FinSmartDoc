@@ -152,7 +152,7 @@ export function SecurityView({ user, isGuest, onLogoutEverywhere, notify }: Prop
               </div>
             </form>
           ) : mode.kind === 'scan' ? (
-            <div className="grid gap-5 sm:grid-cols-[auto,1fr]">
+            <div className="grid gap-5 sm:grid-cols-[auto_1fr]">
               <img
                 src={mode.qrDataUrl}
                 alt={t.security.qrAlt}

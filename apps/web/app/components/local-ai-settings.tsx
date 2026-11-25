@@ -94,7 +94,7 @@ export function LocalAiSettingsPanel({ settings, onChange }: Props) {
 
   return (
     <div className="space-y-2.5 rounded-md border border-line bg-subtle/50 p-3">
-      <div className="grid grid-cols-[5.5rem,1fr] items-center gap-x-2 gap-y-2">
+      <div className="grid grid-cols-[5.5rem_1fr] items-center gap-x-2 gap-y-2">
         <label htmlFor="local-provider" className="text-xs text-fg-subtle">
           {t.localAi.provider}
         </label>
