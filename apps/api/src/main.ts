@@ -7,7 +7,7 @@ import {
 import { EMBEDDING_DIMENSIONS, createDb } from '@finsmartdoc/db';
 import { createStorage, toStorageConfig } from '@finsmartdoc/storage';
 import { pruneExpiredSessions } from './auth/sessions.js';
-import { pruneExpiredGuests } from './demo/guests.js';
+import { pruneExpiredGuests, pruneOldEvents } from './demo/guests.js';
 import { loadEnv, productionProblems, toAuthConfig, toDemoLimits, toRateLimits } from './env.js';
 import { createPgBossIngestQueue } from './queue.js';
 import { buildServer } from './server.js';
@@ -98,6 +98,15 @@ const pruneTimer = setInterval(() => {
     },
     (err: unknown) => {
       app.log.error({ err }, 'guest pruning failed');
+    },
+  );
+  // Sign-in and usage records hold IP addresses: keep them only as long as needed.
+  pruneOldEvents(dbHandle.db, new Date()).then(
+    (r) => {
+      if (r.authEvents || r.usageEvents) app.log.info(r, 'pruned old events');
+    },
+    (err: unknown) => {
+      app.log.error({ err }, 'event pruning failed');
     },
   );
 }, 15 * 60_000);

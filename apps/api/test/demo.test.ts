@@ -7,12 +7,19 @@ import {
   ingestDocument,
   type LlmProvider,
 } from '@finsmartdoc/core';
-import { EMBEDDING_DIMENSIONS, documents, usageEvents, users } from '@finsmartdoc/db';
+import {
+  EMBEDDING_DIMENSIONS,
+  authEvents,
+  documents,
+  queryLogs,
+  usageEvents,
+  users,
+} from '@finsmartdoc/db';
 import { startTestDatabase, type TestDatabase } from '@finsmartdoc/db/testing';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DEMO_OWNER_ID, SAMPLES_PRINCIPAL, type DemoLimits } from '../src/demo/config.js';
-import { pruneExpiredGuests } from '../src/demo/guests.js';
+import { EVENT_RETENTION_DAYS, pruneExpiredGuests, pruneOldEvents } from '../src/demo/guests.js';
 import { buildServer } from '../src/server.js';
 import {
   MemoryQueue,
@@ -406,6 +413,14 @@ describe('guest cleanup', () => {
     });
     const member = await createTestUser(app, tdb.db, 'member');
     expect(storage.objects.size).toBe(2); // sample + guest upload
+    const guestId = (await tdb.db.select({ id: users.id }).from(users)).find(
+      (u) => u.id !== member.id,
+    )?.id;
+    const logRow = { question: 'q', embeddingModel: 'fake', topK: 1 };
+    await tdb.db.insert(queryLogs).values([
+      { ...logRow, userId: guestId ?? '' },
+      { ...logRow, userId: member.id },
+    ]);
 
     const early = await pruneExpiredGuests({ db: tdb.db, storage, now: () => clock });
     expect(early.guests).toBe(0);
@@ -417,6 +432,9 @@ describe('guest cleanup', () => {
     const remaining = await tdb.db.select({ id: users.id }).from(users);
     expect(remaining).toEqual([{ id: member.id }]);
     expect((await tdb.db.select().from(documents)).map((d) => d.id)).toEqual([sampleId]);
+    // The guest's questions go with the account; other users' stay.
+    const logs = await tdb.db.select({ userId: queryLogs.userId }).from(queryLogs);
+    expect(logs).toEqual([{ userId: member.id }]);
   });
 
   it('keeps a guest whose files could not be deleted, to retry later', async () => {
@@ -434,5 +452,25 @@ describe('guest cleanup', () => {
     const result = await pruneExpiredGuests({ db: tdb.db, storage, now: () => clock });
     expect(result).toEqual({ guests: 0, documents: 0, storageErrors: 1 });
     expect(await tdb.db.select().from(users)).toHaveLength(1);
+  });
+
+  it('deletes sign-in and usage records older than the retention period', async () => {
+    const day = 24 * 3_600_000;
+    const old = new Date(clock.getTime() - (EVENT_RETENTION_DAYS + 1) * day);
+    const recent = new Date(clock.getTime() - day);
+    await tdb.db.insert(authEvents).values([
+      { type: 'login_success', ip: '192.0.2.1', createdAt: old },
+      { type: 'login_success', ip: '192.0.2.2', createdAt: recent },
+    ]);
+    await tdb.db.insert(usageEvents).values([
+      { kind: 'upload', status: 'succeeded', ip: '192.0.2.1', createdAt: old },
+      { kind: 'upload', status: 'succeeded', ip: '192.0.2.2', createdAt: recent },
+    ]);
+    const removed = await pruneOldEvents(tdb.db, clock);
+    expect(removed).toEqual({ authEvents: 1, usageEvents: 1 });
+    const ips = (await tdb.db.select({ ip: authEvents.ip }).from(authEvents)).map((r) => r.ip);
+    expect(ips).not.toContain('192.0.2.1');
+    const usage = await tdb.db.select({ ip: usageEvents.ip }).from(usageEvents);
+    expect(usage.map((r) => r.ip)).toEqual(['192.0.2.2']);
   });
 });
