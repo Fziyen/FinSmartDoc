@@ -18,6 +18,8 @@
     "@finsmartdoc/db": "workspace:*",
     "@finsmartdoc/storage": "workspace:*",
     "@node-rs/argon2": "^2.2.2",
+    "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^3.11.3",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
     "pg-boss": "^12.38.2",
