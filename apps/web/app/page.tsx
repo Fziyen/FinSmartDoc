@@ -267,7 +267,7 @@ export default function DashboardPage() {
           <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mx-auto max-w-5xl space-y-4">
               {isGuest && (
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm text-fg-muted">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-accent/15 bg-accent-soft px-4 py-2.5 text-sm text-fg-muted">
                   <p>
                     You are using a guest account. The sample documents are included, and you can
                     upload a few of your own. All of it is deleted when the guest account expires.

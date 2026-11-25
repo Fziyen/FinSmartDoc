@@ -202,7 +202,7 @@ export default function LoginPage() {
         <SubmitButton busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</SubmitButton>
       </form>
 
-      <div className="mt-8 rounded-md border border-line bg-surface p-4">
+      <div className="mt-6 rounded-lg bg-subtle p-4">
         <p className="text-sm font-medium text-fg">Try it without an account</p>
         <p className="mt-1 text-sm text-fg-subtle">
           A guest account comes with the sample documents. It is deleted, with anything you upload,
