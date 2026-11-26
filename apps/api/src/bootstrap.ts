@@ -77,11 +77,16 @@ export async function createApi(env: ApiEnv, runtime: ApiRuntime = {}): Promise<
   const runInBackground = runtime.runInBackground ?? ((work: Promise<unknown>) => void work);
 
   // The queue needs the app's logger and the app needs the queue: the app gets a
-  // forwarding queue, and the real one is assigned before the server takes requests.
-  let queue: PgBossIngestQueue | null = null;
-  const pending = () => {
-    if (!queue) throw new Error('The job queue is not ready yet');
-    return queue;
+  // forwarding queue that starts pg-boss on first use. Inline (Vercel), nothing waits
+  // for it at startup, so a slow or failing queue connection never blocks /health or
+  // sign-in; the worker deployment starts it before listening, as before.
+  let starting: Promise<PgBossIngestQueue> | null = null;
+  const getQueue = (): Promise<PgBossIngestQueue> => {
+    starting ??= startQueue().catch((err: unknown) => {
+      starting = null; // retry on the next use
+      throw err;
+    });
+    return starting;
   };
 
   const app = await buildServer(
@@ -89,11 +94,20 @@ export async function createApi(env: ApiEnv, runtime: ApiRuntime = {}): Promise<
       db: db.db,
       storage,
       queue: {
-        enqueueIngest: (job) => pending().enqueueIngest(job),
+        enqueueIngest: async (job) => (await getQueue()).enqueueIngest(job),
         ...(inline
           ? {
-              kick: () => pending().kick?.(),
-              maintain: (max: number) => pending().maintain?.(max) ?? Promise.resolve(0),
+              kick: () => {
+                runInBackground(
+                  getQueue().then(
+                    (q) => q.kick?.(),
+                    (err: unknown) => {
+                      app.log.error({ err }, 'job queue failed to start');
+                    },
+                  ),
+                );
+              },
+              maintain: async (max: number) => (await getQueue()).maintain?.(max) ?? 0,
             }
           : {}),
       },
@@ -126,25 +140,25 @@ export async function createApi(env: ApiEnv, runtime: ApiRuntime = {}): Promise<
   const onError = (err: Error) => {
     app.log.error({ err }, 'pg-boss error');
   };
-  queue = inline
-    ? await createInlineIngestQueue({
-        connectionString: env.DATABASE_URL,
-        onError,
-        deps: { db: db.db, storage, embedder },
-        options: { chunking, contextHeader: env.CHUNK_CONTEXT_HEADER },
-        log: app.log,
-        runInBackground,
-      })
-    : await createPgBossIngestQueue(env.DATABASE_URL, onError);
-
-  const ready = queue;
+  const startQueue = () =>
+    inline
+      ? createInlineIngestQueue({
+          connectionString: env.DATABASE_URL,
+          onError,
+          deps: { db: db.db, storage, embedder },
+          options: { chunking, contextHeader: env.CHUNK_CONTEXT_HEADER },
+          log: app.log,
+          runInBackground,
+        })
+      : createPgBossIngestQueue(env.DATABASE_URL, onError);
+  if (!inline) await getQueue();
   return {
     app,
     db,
     storage,
     async close() {
       await app.close();
-      await ready.stop();
+      if (starting) await (await starting.catch(() => null))?.stop();
       await db.close();
     },
   };
