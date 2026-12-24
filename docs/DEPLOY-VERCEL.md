@@ -89,9 +89,9 @@ With guest accounts on, the daily cron loads any missing sample documents itself
 the deployment's own keys. It also retries samples that failed. The first load sends them
 to Voyage for embedding once, a few thousand tokens.
 
-To load them right after the first deploy, open the API project's *Settings → Cron Jobs*
-in Vercel and run `/internal/cron` by hand. Its log line "sample documents loaded" lists
-the files.
+To load them right after the first deploy, open the API project's *Schedules → Cron
+Jobs* in Vercel and choose *Run* in the menu next to `/internal/cron`. Its log line "sample
+documents processed" lists the files; a file that failed has its own log line.
 
 You can also run the seed script from your machine. It needs the deployment's settings,
 so put them in a local `.env.vercel` (gitignored) with the unpooled database URL, and run:

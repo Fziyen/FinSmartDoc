@@ -49,7 +49,7 @@ export const internalRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
         samples = queued.length;
         if (samples > 0) {
           await deps.queue.maintain?.(samples);
-          request.log.info({ files: queued }, 'sample documents loaded');
+          request.log.info({ files: queued }, 'sample documents processed');
         }
       }
       return { ...report, processed, samples };

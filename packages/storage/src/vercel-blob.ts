@@ -23,6 +23,15 @@ const sdk: VercelBlobApi = {
 const PING_KEY = 'health/ping';
 
 /**
+ * get() pastes the pathname into a URL unescaped, while put() stores it exactly as given.
+ * A key with a percent sign (documents/system%3Ademo/…) would be decoded on the way and
+ * not found, so reads need each segment escaped.
+ */
+function readPath(key: string): string {
+  return key.split('/').map(encodeURIComponent).join('/');
+}
+
+/**
  * A private Vercel Blob store. Keys are blob pathnames; nothing is publicly
  * readable, so every read goes through the API with the store's token.
  */
@@ -46,13 +55,13 @@ export function createVercelBlobStorage(
     },
 
     async get(key) {
-      const res = await api.get(key, { access: 'private', token, useCache: false });
+      const res = await api.get(readPath(key), { access: 'private', token, useCache: false });
       if (res?.statusCode !== 200) throw new ObjectNotFoundError(key);
       return new Uint8Array(await new Response(res.stream).arrayBuffer());
     },
 
     async openStream(key) {
-      const res = await api.get(key, { access: 'private', token, useCache: false });
+      const res = await api.get(readPath(key), { access: 'private', token, useCache: false });
       if (res?.statusCode !== 200) throw new ObjectNotFoundError(key);
       return res.stream;
     },
