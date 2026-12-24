@@ -20,6 +20,7 @@ account settings such as 2FA.
 English, PDF and DOCX) owned by `system:demo` with `acl_principals = {group:demo-samples}`.
 Every session gets that principal, so the samples go through the same SQL access rule
 as any shared document (ADR 0004). No account owns them, so no one can delete them.
+On Vercel the daily cron loads any that are missing (ADR 0012).
 
 **Two model tiers, chosen per question.** `local` runs on the user's own computer
 (LM Studio, Ollama or any OpenAI-compatible server, called from their browser; see

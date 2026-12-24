@@ -9,9 +9,17 @@ import {
 } from '@finsmartdoc/core';
 import { PgBoss } from 'pg-boss';
 
+export interface EnqueueOptions {
+  /**
+   * Inline mode: false leaves the job waiting instead of processing it right away, for a
+   * caller that queues several and then runs them one at a time with `maintain`.
+   */
+  processNow?: boolean;
+}
+
 /** What the API needs from the job queue. Tests pass an in-memory fake. */
 export interface IngestQueue {
-  enqueueIngest(job: IngestDocumentJob): Promise<void>;
+  enqueueIngest(job: IngestDocumentJob, options?: EnqueueOptions): Promise<void>;
   /**
    * Inline mode only: a hint that documents are waiting (the web app is polling
    * them). Starts processing in the background if nothing has recently.
@@ -128,8 +136,9 @@ export async function createInlineIngestQueue(ctx: {
   }
 
   return {
-    async enqueueIngest(job) {
+    async enqueueIngest(job, options) {
       await send(boss, job);
+      if (options?.processNow === false) return;
       lastKick = now();
       background(() => drain(1));
     },

@@ -28,7 +28,7 @@ default.
 | `WORKER_CONCURRENCY` | `2` | Documents processed in parallel |
 | `DATABASE_POOL_MAX` | `10` | API connections per instance; use about 3 on serverless |
 | `INGEST_MODE` | `worker` | `inline`: the API processes uploads itself, with no worker (Vercel, ADR 0012) |
-| `CRON_SECRET` | none | Enables `/internal/cron` (daily maintenance on serverless); required with `INGEST_MODE=inline` in production |
+| `CRON_SECRET` | none | Enables `/internal/cron` (daily maintenance on serverless, which also loads missing demo samples when guest accounts are on); required with `INGEST_MODE=inline` in production |
 
 ## Storage
 

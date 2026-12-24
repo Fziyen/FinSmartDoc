@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { loadSampleLibrary } from '../demo/samples.js';
 import { AppError } from '../errors.js';
 import { runMaintenance } from '../maintenance.js';
 import type { ServerDeps } from '../server.js';
@@ -11,6 +12,10 @@ const CRON_DRAIN_MAX = 5;
  * The daily maintenance job for serverless deployments (Vercel Cron calls it with
  * `Authorization: Bearer $CRON_SECRET`). Without a secret configured the route does
  * not exist: the Docker deployment runs the same work on a timer.
+ *
+ * With guest accounts on, it also loads any missing sample documents, using the keys the
+ * deployment already has. They are indexed one at a time, to go easy on the embedding
+ * provider's rate limits. If that fails, the rest of the maintenance has already run.
  */
 export const internalRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app, { deps }) => {
   const secret = deps.config.cronSecret;
@@ -33,7 +38,21 @@ export const internalRoutes: FastifyPluginAsyncZod<{ deps: ServerDeps }> = (app,
       });
       const processed = deps.queue.maintain ? await deps.queue.maintain(CRON_DRAIN_MAX) : 0;
       request.log.info({ ...report, processed }, 'maintenance finished');
-      return { ...report, processed };
+
+      let samples = 0;
+      if (deps.config.demo.guest.enabled) {
+        const queued = await loadSampleLibrary({
+          db: deps.db,
+          storage: deps.storage,
+          enqueue: (job) => deps.queue.enqueueIngest(job, { processNow: false }),
+        });
+        samples = queued.length;
+        if (samples > 0) {
+          await deps.queue.maintain?.(samples);
+          request.log.info({ files: queued }, 'sample documents loaded');
+        }
+      }
+      return { ...report, processed, samples };
     },
   );
   return Promise.resolve();

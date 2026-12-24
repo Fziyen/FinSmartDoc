@@ -85,15 +85,20 @@ runs only on production deployments.
 
 ## 5. Load the sample documents (demo mode)
 
-There is no worker to index seeded documents. With `INGEST_MODE=inline`, the seed
-script indexes them itself, from your machine. It needs the deployment's settings, so
-put them in a local `.env.vercel` (gitignored) with the unpooled database URL, and run:
+With guest accounts on, the daily cron loads any missing sample documents itself, using
+the deployment's own keys. It also retries samples that failed. The first load sends them
+to Voyage for embedding once, a few thousand tokens.
+
+To load them right after the first deploy, open the API project's *Settings → Cron Jobs*
+in Vercel and run `/internal/cron` by hand. Its log line "sample documents loaded" lists
+the files.
+
+You can also run the seed script from your machine. It needs the deployment's settings,
+so put them in a local `.env.vercel` (gitignored) with the unpooled database URL, and run:
 
 ```bash
 pnpm --filter @finsmartdoc/api exec tsx --env-file=../../.env.vercel src/cli/seed-demo.ts
 ```
-
-This sends the samples to Voyage for embedding once, a few thousand tokens.
 
 ## 6. Check after the first deploy
 

@@ -94,7 +94,7 @@ export async function createApi(env: ApiEnv, runtime: ApiRuntime = {}): Promise<
       db: db.db,
       storage,
       queue: {
-        enqueueIngest: async (job) => (await getQueue()).enqueueIngest(job),
+        enqueueIngest: async (job, options) => (await getQueue()).enqueueIngest(job, options),
         ...(inline
           ? {
               kick: () => {
