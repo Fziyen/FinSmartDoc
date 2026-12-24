@@ -30,5 +30,17 @@ coverage/
 # eval run output
 packages/eval/runs/
 
+# local-only: assistant config, planning notes, tests and dev scripts
+.claude/
+AGENTS.md
+docs/PLAN.md
+docs/PHASE2-PLAN.md
+apps/*/test/
+packages/*/test/
+vitest.config.ts
+scripts/
+packages/eval/golden/REVIEW.md
+packages/eval/calibration/
+
 # Vercel CLI (vercel link / vercel build)
 .vercel/

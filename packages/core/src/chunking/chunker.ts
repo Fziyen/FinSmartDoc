@@ -8,7 +8,7 @@ import {
 import type { ParsedUnit } from '../parsing/types.js';
 
 /**
- * Structure-aware chunker (see docs/PLAN.md §5).
+ * Structure-aware chunker.
  *
  *  1. Chunks never cross a unit (PDF page / DOCX section / sheet), so every citation has one
  *     location.

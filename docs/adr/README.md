@@ -17,3 +17,14 @@ consequences. A new ADR replaces an old one instead of editing it.
 | [0010](0010-local-models-run-in-the-browser.md) | Local models run on the user's computer, called from the browser | Accepted |
 | [0011](0011-spreadsheets-as-sheet-units.md) | Spreadsheets (XLSX, CSV) as sheet units cited by row range | Accepted |
 | [0012](0012-serverless-deployment-on-vercel.md) | Serverless deployment on Vercel, next to the Docker deployment | Accepted |
+
+## Design rules
+
+Code comments refer to these by number.
+
+1. Every chunk stores its document, page (PDF), exact character offsets and language.
+2. Retrieval is hybrid: vector similarity plus full-text search, merged with reciprocal rank fusion.
+3. Retrieval is a plain function with injected dependencies, so the API and the evaluation harness run the same code.
+4. Access filtering happens inside the retrieval SQL, never afterwards in application code.
+5. Answers cite chunks by id, and say so when the context holds no answer. The server validates every citation.
+6. Every ingestion and every query logs its timings and token usage.

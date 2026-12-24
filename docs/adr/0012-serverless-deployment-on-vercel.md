@@ -86,7 +86,7 @@ and the retrieval SQL do not change.
   manageable. CI should type-check and test both paths.
 - The free tiers are small (1 GB database, 1 GB files). Plenty for a demo, and demo
   mode's quotas (ADR 0009) already bound what guests can upload.
-- AGENTS.md "hard constraints" change. pg-boss stays. S3 storage, the worker app and
+- The project's "hard constraints" change. pg-boss stays. S3 storage, the worker app and
   Docker Compose become the self-hosted and local-development path. The Vercel path
   adds Vercel Blob.
 - New dependencies: `@vercel/blob` and `@vercel/functions` (`waitUntil`). Versions are
@@ -111,7 +111,7 @@ Each step is one or more commits that pass typecheck and tests.
    (cron, function duration), the database pool size for serverless, and
    `productionProblems` rules for the new variables.
 6. **Docs:** a Vercel section in docs/DEPLOY.md (Marketplace setup, environment
-   variables, first migration, seeding the demo), docs/CONFIGURATION.md, AGENTS.md, and
+   variables, first migration, seeding the demo), docs/CONFIGURATION.md, and
    this ADR marked Accepted.
 7. **Check against a real Vercel preview deployment.** The project owner creates the
    Vercel, Neon and Blob resources; signing up and accepting terms is theirs to do.

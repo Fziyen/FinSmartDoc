@@ -9,7 +9,7 @@
  *   judge-check  known-negative checks for the judge
  *   calibrate compare human labels with the judge [--labels file] [--run dir]
  */
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { generateCorpus } from './corpus/generate.js';
@@ -254,6 +254,7 @@ async function answer(argv: string[]): Promise<number> {
     console.log(`wrote ${outDir}`);
     if (values.pilot) {
       const labelsPath = `${CALIBRATION_DIR}${variant}-labels.yaml`;
+      await mkdir(CALIBRATION_DIR, { recursive: true });
       await writeFile(labelsPath, calibrationTemplate(rows, `runs/answer/${variant}`));
       console.log(`wrote calibration template ${labelsPath}`);
     }

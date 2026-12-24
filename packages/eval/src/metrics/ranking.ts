@@ -1,5 +1,5 @@
 /**
- * Ranking metrics over graded relevance (docs/PHASE2-PLAN.md §6.1).
+ * Ranking metrics over graded relevance.
  *
  * Relevance comes from gold evidence spans, not chunk ids: for each span, a chunk
  * has grade 2 if it contains the whole span, 1 if it covers at least 30% of it,

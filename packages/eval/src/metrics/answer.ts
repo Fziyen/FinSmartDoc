@@ -1,5 +1,5 @@
 /**
- * Programmatic answer metrics (docs/PHASE2-PLAN.md §6.2). These are the headline
+ * Programmatic answer metrics. These are the headline
  * numbers of the answer suite; judge metrics are reported next to them.
  */
 import { detectLanguage, type Citation } from '@finsmartdoc/core';

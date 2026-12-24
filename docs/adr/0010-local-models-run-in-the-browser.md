@@ -56,5 +56,4 @@ LM Studio selected by default. Model lists come from each server (`/v1/models`,
   verified citations. LM Studio `qwen/qwen3.5-9b` answered correctly, but returned its
   JSON in `reasoning_content` (handled by the adapter) and omitted citations, which the
   server reports honestly as an uncited answer.
-- `pnpm smoke` uses the same three steps from Node (`SMOKE_LOCAL_PROVIDER`,
-  `SMOKE_LOCAL_URL`, `SMOKE_LOCAL_MODEL`; LM Studio by default).
+- Scripts can use the same three steps from Node.

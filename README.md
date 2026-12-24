@@ -8,7 +8,7 @@ opens the source text with the cited passage highlighted. The interface is avail
 English, Finnish and Swedish.
 
 A portfolio project built like a production system: TypeScript end to end, one
-PostgreSQL for everything, tested retrieval, and decisions written down as ADRs.
+PostgreSQL for everything, an evaluation harness for retrieval, and decisions written down as ADRs.
 
 ## How it works
 
@@ -48,7 +48,6 @@ Documents ingested before Swedish support (migration 0006) keep the `simple` con
 until they are uploaded again.
 
 Design decisions and their trade-offs: [docs/adr](docs/adr/README.md).
-Plan and schema: [docs/PLAN.md](docs/PLAN.md). Conventions: [AGENTS.md](AGENTS.md).
 
 ## Quick start
 
@@ -77,32 +76,29 @@ pnpm dev
 Open http://localhost:3000 for the landing page, or go straight to the app at
 http://localhost:3000/app (it asks you to sign in first). Upload a PDF, DOCX, XLSX or CSV and ask a
 question.
-Sample documents in all three languages are in
-[packages/core/test/fixtures](packages/core/test/fixtures).
+Invented sample documents in Finnish and English are in
+[packages/eval/corpus/files](packages/eval/corpus/files).
 
 ### Choosing providers
 
 Set these in `.env`:
 
-| Mode               | Settings                                                                    | Cost                                                       |
-| ------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **Default**        | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`                                       | Claude Haiku 5.5: about $0.0005 per question               |
-| **Local LLM**      | Start LM Studio (or Ollama), then pick it in the chat's _Local AI settings_ | Free; runs on the visitor's own machine, any model         |
-| **No keys at all** | `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake`                              | Free; deterministic stand-ins, good for UI demos and tests |
+| Mode               | Settings                                                                    | Cost                                               |
+| ------------------ | --------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Default**        | `ANTHROPIC_API_KEY`, `VOYAGE_API_KEY`                                       | Claude Haiku 5.5: about $0.0005 per question       |
+| **Local LLM**      | Start LM Studio (or Ollama), then pick it in the chat's _Local AI settings_ | Free; runs on the visitor's own machine, any model |
+| **No keys at all** | `LLM_PROVIDER=fake`, `EMBEDDING_PROVIDER=fake`                              | Free; deterministic stand-ins, good for UI demos   |
 
 Changing the embedding provider or model means re-uploading documents: retrieval uses
 only vectors produced by the current model.
 
 ## Commands
 
-| Command                                        | What it does                                                                 |
-| ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| `pnpm dev`                                     | API (:4000), worker and web (:3000) in watch mode                            |
-| `pnpm test`                                    | All Vitest suites; DB and S3 tests start containers (Docker required)        |
-| `pnpm smoke`                                   | End-to-end check against a running stack: upload, ingest, ask, open citation |
-| `pnpm typecheck` / `pnpm lint` / `pnpm format` | Type checking, ESLint + Prettier                                             |
-| `pnpm db:migrate` / `pnpm db:generate`         | Apply / generate Drizzle migrations                                          |
-| `pnpm fixtures`                                | Regenerate the Finnish/English test documents                                |
+| Command                                        | What it does                                      |
+| ---------------------------------------------- | ------------------------------------------------- |
+| `pnpm dev`                                     | API (:4000), worker and web (:3000) in watch mode |
+| `pnpm typecheck` / `pnpm lint` / `pnpm format` | Type checking, ESLint + Prettier                  |
+| `pnpm db:migrate` / `pnpm db:generate`         | Apply / generate Drizzle migrations               |
 
 Local services: Postgres `localhost:5432`, S3 API `localhost:9000`, RustFS console
 `localhost:9001` (credentials in `.env`). All settings: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
@@ -171,21 +167,9 @@ packages/
             (no HTTP server or framework dependencies; retrieval is a plain function)
   db/       Drizzle schema, SQL migrations, Testcontainers helper
   storage/  thin S3 wrapper
-docs/       PLAN.md and ADRs
-scripts/    fixture generator, smoke test
+  eval/     evaluation harness, golden questions and sample documents
+docs/       configuration, deployment guides and ADRs
 ```
-
-## Testing
-
-- **Parsers and chunker** are tested against generated fixture documents in all three
-  languages: page numbers, heading paths, Finnish characters, line-end hyphens, and the
-  invariant `unit.text.slice(charStart, charEnd) === chunk.content`.
-- **Retrieval** is tested against a real pgvector database (Testcontainers) seeded
-  through the real ingest path: Finnish, English and Swedish stemming, owner/ACL/group access
-  filtering, RRF scores, deterministic ordering.
-- **API, ingest and answer pipelines** run against Postgres with fake providers. No test
-  calls a paid API.
-- `pnpm smoke` checks a running stack end to end.
 
 ## Roadmap
 

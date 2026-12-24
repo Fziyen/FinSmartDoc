@@ -2,7 +2,7 @@ import { Ollama } from 'ollama';
 import { z } from 'zod';
 
 /**
- * LLM judge for the answer suite (docs/PHASE2-PLAN.md §6.3). Two atomic checks, each
+ * LLM judge for the answer suite. Two atomic checks, each
  * a separate call with structured output:
  *  - faithfulness: every factual claim in the answer, judged against the CITED excerpts only
  *  - correctness: the answer compared with the reference answer

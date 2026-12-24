@@ -7,7 +7,7 @@ next, behind the same session layer.
 Until now the API trusted an `x-user-id` header, so anyone could act as anyone. The
 app needs sign-in, sign-out and open self sign-up, with no weak link between the
 browser, the Next proxy and the API. Two clients exist: the Next web app (same origin
-through its `/api/*` rewrite) and scripts (`pnpm smoke`). There is no email service.
+through its `/api/*` rewrite) and scripts. There is no email service.
 
 ## Decision
 **Passwords**
@@ -118,7 +118,7 @@ through its `/api/*` rewrite) and scripts (`pnpm smoke`). There is no email serv
 
 ## Consequences
 - Tests create users and sessions directly and send the real cookie, so every API test
-  goes through the production guard. `test/auth.test.ts` covers cookie flags, hashing,
+  goes through the production guard. They cover cookie flags, hashing,
   expiry, lockout, rotation, revocation, CSRF, rate limits, headers and the audit log.
-- `pnpm smoke` signs up a throwaway account and checks that the old cookie fails
+- An end-to-end smoke script signs up a throwaway account and checks that the old cookie fails
   after logout.
